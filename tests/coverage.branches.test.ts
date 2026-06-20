@@ -161,7 +161,7 @@ describe('branch coverage — nullish coalescing & DAG conditionals', () => {
       const scraper = makeTool('t', 'web-scraper', { url: 'docs.example.com' })
       const orch = new DAGOrchestrator([chat, scraper], [edge('e', 'c', 't')], {})
       await orch.execute('')
-      expect(scrapeWebPage).toHaveBeenCalledWith('https://docs.example.com')
+      expect(scrapeWebPage).toHaveBeenCalledWith('https://docs.example.com/')
     })
 
     it('web scraper keeps https URL without double prefix', async () => {
@@ -170,7 +170,7 @@ describe('branch coverage — nullish coalescing & DAG conditionals', () => {
       const scraper = makeTool('t', 'web-scraper')
       const orch = new DAGOrchestrator([chat, scraper], [edge('e', 'c', 't')], {})
       await orch.execute('https://already.secure.com')
-      expect(scrapeWebPage).toHaveBeenCalledWith('https://already.secure.com')
+      expect(scrapeWebPage).toHaveBeenCalledWith('https://already.secure.com/')
     })
 
     it('runs speech tool with default STT mode in DAG', async () => {
@@ -246,13 +246,12 @@ describe('branch coverage — nullish coalescing & DAG conditionals', () => {
       expect(mockChat).not.toHaveBeenCalled()
     })
 
-    it('getNodeInput returns empty for isolated node with no parents', async () => {
+    it('skips agent not connected to chat trigger', async () => {
       const chat = makeChat('c')
       const agent = makeAgent('solo')
       const orch = new DAGOrchestrator([chat, agent], [], {})
       await orch.execute('hi')
-      const userMsg = mockChat.mock.calls[0][0].find((m: { role: string }) => m.role === 'user')
-      expect(userMsg.content).toMatch(/Input:\n/)
+      expect(mockChat).not.toHaveBeenCalled()
     })
   })
 })

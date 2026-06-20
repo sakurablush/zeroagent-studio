@@ -5,6 +5,7 @@ import { resolveAgentBrain } from '../lib/brainResolver'
 import type { ChatMessage } from '../engines/types'
 import { readLocalFile, scrapeWebPage, runSpeechTool } from '../tools'
 import type { SpeechMode } from '../tools/speech'
+import { normalizeHttpUrl } from '../lib/validateUrl'
 import { useDebugStore } from '../stores/debugStore'
 import { useExecutionStore } from '../stores/executionStore'
 import { useWorkflowStore } from '../stores/workflowStore'
@@ -51,6 +52,28 @@ function topologicalSort(nodes: Node[], edges: Edge[]): Node[] {
   return sorted
 }
 
+function getReachableNodeIds(startId: string, edges: Edge[]): Set<string> {
+  const reachable = new Set<string>([startId])
+  const queue = [startId]
+
+  while (queue.length > 0) {
+    const current = queue.shift()!
+    for (const next of getDownstreamNodes(current, edges)) {
+      if (!reachable.has(next)) {
+        reachable.add(next)
+        queue.push(next)
+      }
+    }
+  }
+
+  return reachable
+}
+
+function formatWorkflowErrors(errors: string[]): string {
+  if (errors.length === 0) return ''
+  return `\n\n⚠ Some workflow steps failed:\n${errors.map((e) => `• ${e}`).join('\n')}`
+}
+
 function getUpstreamNodes(nodeId: string, edges: Edge[]): string[] {
   return edges.filter((e) => e.target === nodeId).map((e) => e.source)
 }
@@ -94,7 +117,9 @@ export class DAGOrchestrator {
       this.log({ level: 'info', source: 'Orchestrator', message: `Starting execution with input: "${userInput.slice(0, 100)}..."` })
       this.context.variables[chatNode.id] = userInput
 
-      const sorted = topologicalSort(this.nodes, this.edges)
+      const reachable = getReachableNodeIds(chatNode.id, this.edges)
+      const sorted = topologicalSort(this.nodes, this.edges).filter((n) => reachable.has(n.id))
+      const nodeErrors: string[] = []
       let finalOutput = userInput
 
       for (const node of sorted) {
@@ -117,28 +142,45 @@ export class DAGOrchestrator {
           }
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
-          this.log({ level: 'error', source: node.id, message })
-          workflowStore.updateNodeData(node.id, { isThinking: false } as Partial<AgentNodeData>)
+          const label =
+            (node.data as AgentNodeData | ToolNodeData).label || node.id
+          nodeErrors.push(`${label}: ${message}`)
+          this.log({ level: 'error', source: label, message })
+          if (node.type === 'agent') {
+            workflowStore.updateNodeData(node.id, {
+              isThinking: false,
+              lastOutput: `Error: ${message}`,
+            } as Partial<AgentNodeData>)
+          } else {
+            workflowStore.updateNodeData(node.id, { isThinking: false } as Partial<AgentNodeData>)
+          }
         } finally {
           executionStore.removeThinkingNode(node.id)
         }
       }
 
-      const chatData = chatNode.data as ChatNodeData
+      const outputWithErrors = finalOutput + formatWorkflowErrors(nodeErrors)
+      const storeNodes = useWorkflowStore.getState().nodes ?? this.nodes
+      const freshChat = storeNodes.find((n) => n.id === chatNode.id)
+      const chatMessages =
+        (freshChat?.data as ChatNodeData | undefined)?.messages ??
+        (chatNode.data as ChatNodeData).messages ??
+        []
+
       const assistantMessage = {
         id: `msg-${Date.now()}`,
         role: 'assistant' as const,
-        content: finalOutput,
+        content: outputWithErrors,
         timestamp: Date.now(),
       }
 
       workflowStore.updateNodeData(chatNode.id, {
-        messages: [...(chatData.messages ?? []), assistantMessage],
+        messages: [...chatMessages, assistantMessage],
         isRunning: false,
       } as Partial<ChatNodeData>)
 
       this.log({ level: 'success', source: 'Orchestrator', message: 'Workflow execution completed' })
-      return finalOutput
+      return outputWithErrors
     } finally {
       executionStore.setRunning(false)
       executionStore.setCurrentNode(null)
@@ -147,6 +189,7 @@ export class DAGOrchestrator {
 
   private getNodeInput(nodeId: string): string {
     const upstream = getUpstreamNodes(nodeId, this.edges)
+    // v8 ignore next -- reachable nodes always have upstream from the chat trigger
     if (upstream.length === 0) return ''
 
     return upstream
@@ -255,8 +298,8 @@ export class DAGOrchestrator {
       }
       case 'web-scraper': {
         const url = input.trim() || data.config?.url || ''
-        if (!url) throw new Error('No URL provided for web scraper')
-        const scraped = await scrapeWebPage(url.startsWith('http') ? url : `https://${url}`)
+        const normalized = normalizeHttpUrl(url)
+        const scraped = await scrapeWebPage(normalized)
         result = `Title: ${scraped.title}\nURL: ${scraped.url}\n\n${scraped.text}`
         break
       }
@@ -296,4 +339,4 @@ export function getExecutionOrder(nodes: Node[], edges: Edge[]): Node[] {
   return topologicalSort(nodes, edges)
 }
 
-export { getUpstreamNodes, getDownstreamNodes }
+export { getUpstreamNodes, getDownstreamNodes, getReachableNodeIds }

@@ -4,6 +4,7 @@ import {
   getExecutionOrder,
   getUpstreamNodes,
   getDownstreamNodes,
+  getReachableNodeIds,
 } from '../../src/orchestrator/dag'
 import {
   buildStudentResearchWorkflow,
@@ -125,12 +126,33 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       expect(getDownstreamNodes('chat', edges).sort()).toEqual(['left', 'right'])
     })
 
+    it('getReachableNodeIds deduplicates diamond merge paths', () => {
+      const { edges } = buildDiamondWorkflow()
+      const reachable = getReachableNodeIds('chat', edges)
+      expect(reachable.has('merge')).toBe(true)
+      expect(reachable.size).toBe(4)
+    })
+
     it('returns empty for root chat node upstream', () => {
       expect(getUpstreamNodes('chat', [edge('e', 'chat', 'left')])).toEqual([])
     })
   })
 
   describe('DAGOrchestrator.execute — integration scenarios', () => {
+    it('logs tool failure using node id when label missing', async () => {
+      const logs: { level: string; source: string }[] = []
+      const chat = makeChat('c')
+      const scraper = makeTool('scraper-id', 'web-scraper')
+      Object.assign(scraper.data, { label: undefined })
+      const orch = new DAGOrchestrator(
+        [chat, scraper],
+        [edge('e', 'c', 'scraper-id')],
+        {},
+        (e) => logs.push({ level: e.level, source: e.source })
+      )
+      await orch.execute('   ')
+      expect(logs.some((l) => l.level === 'error' && l.source === 'scraper-id')).toBe(true)
+    })
     it('rejects workflow with no chat node (user only added agents)', async () => {
       const orch = new DAGOrchestrator(
         [makeAgent('solo')],
@@ -186,7 +208,7 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       )
 
       await orch.execute('')
-      expect(scrapeWebPage).toHaveBeenCalledWith('https://plants.org')
+      expect(scrapeWebPage).toHaveBeenCalledWith('https://plants.org/')
       const agentCall = mockChat.mock.calls[0][0].find((m: { role: string }) => m.role === 'user')
       expect(agentCall.content).toContain('Wikipedia')
     })
@@ -202,7 +224,7 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
         vi.fn()
       )
       await orch.execute('example.com')
-      expect(scrapeWebPage).toHaveBeenCalledWith('https://example.com')
+      expect(scrapeWebPage).toHaveBeenCalledWith('https://example.com/')
     })
 
     it('throws when web scraper has no URL anywhere', async () => {
@@ -219,7 +241,7 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       expect(logs.some((l) => l.level === 'error' && l.message.includes('URL'))).toBe(true)
     })
 
-    it('continues pipeline when one agent fails (logs error, does not crash orchestrator)', async () => {
+    it('continues pipeline when one agent fails and surfaces error in final output', async () => {
       mockChat
         .mockRejectedValueOnce(new Error('Rate limit exceeded'))
         .mockResolvedValueOnce({ content: 'Recovered summary', model: 'mock' })
@@ -234,7 +256,22 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
         vi.fn()
       )
       const result = await orch.execute('test')
-      expect(result).toBe('Recovered summary')
+      expect(result).toContain('Recovered summary')
+      expect(result).toContain('Rate limit exceeded')
+    })
+
+    it('skips orphan nodes not connected to chat', async () => {
+      const chat = makeChat('c')
+      const orphan = makeAgent('orphan')
+      const connected = makeAgent('connected')
+      const orch = new DAGOrchestrator(
+        [chat, orphan, connected],
+        [edge('e1', 'c', 'connected')],
+        {},
+        vi.fn()
+      )
+      await orch.execute('hello')
+      expect(mockChat).toHaveBeenCalledOnce()
     })
 
     it('logs fallback warning when OpenRouter requested without key', async () => {
