@@ -104,6 +104,20 @@ Vite · React · TypeScript · React Flow · Zustand · Dexie · WebLLM · Trans
 
 The **Guide** page (`#/guide`) is the full human-readable manual — kept inside the app so users never hunt for a PDF.
 
+### AI agent skills (Cursor, Kilo & more)
+
+This repo ships **Agent Skills** — portable workflow guides for coding assistants — in [`.cursor/skills/`](.cursor/skills/). Each skill is a folder with a `SKILL.md` file (`pre-commit-ci`, `ship-patch`, `add-brain-provider`, and others). They encode how we build ZeroAgent: Prometheus-first defaults, the `npm run ci` gate, and layer boundaries in `src/`.
+
+You do **not** need Cursor to use them. The format follows the open [Agent Skills](https://agentskills.io) spec, so any compatible tool can load the same files.
+
+| Tool | How to use these skills |
+|------|-------------------------|
+| **Cursor** | Already wired — skills live in `.cursor/skills/`; rules in [`.cursor/rules/`](.cursor/rules/). |
+| **[Kilo Code](https://kilo.ai)** | Our favourite way to run them outside Cursor. Copy or symlink skills into `.kilo/skills/`, *or* point Kilo at this folder in `kilo.jsonc`: `"skills": { "paths": [".cursor/skills"] }`. Rules map well to `AGENTS.md` or [custom agents](https://kilo.ai/docs/customize/agents-md) — see [Kilo’s Cursor migration guide](https://kilo.ai/articles/cursor-to-kilo-migration-guide) for the full picture. Open-source, 500+ models, IDE + CLI — genuinely lovely if you want portable agent config without editor lock-in. |
+| **Other agents** | Tools that read `.agents/skills/` or accept custom skill paths (Windsurf, Claude Code with compatibility, etc.) — copy the folders or add an equivalent path in that tool’s config. |
+
+**Tip:** Say *“use the pre-commit-ci skill”* or *“follow ship-patch”* when prompting — explicit names help any agent pick the right workflow.
+
 ---
 
 ## License
