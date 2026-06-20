@@ -127,7 +127,7 @@
 }
 
 .chat-messages {
-  max-height: 120px;
+  max-height: 200px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -158,6 +158,8 @@
 
 .message-content {
   color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .chat-input-area {

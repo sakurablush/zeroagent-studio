@@ -1,13 +1,14 @@
 import type { BrainEngine, ChatMessage, EngineOptions, EngineResult } from './types'
 
 const FREE_MODELS = [
-  'qwen/qwen-2-7b-instruct:free',
   'meta-llama/llama-3.2-3b-instruct:free',
+  'qwen/qwen-2-7b-instruct:free',
   'google/gemma-2-9b-it:free',
   'mistralai/mistral-7b-instruct:free',
 ]
 
 export { FREE_MODELS as OPENROUTER_FREE_MODELS }
+export const DEFAULT_OPENROUTER_FREE_MODEL = FREE_MODELS[0]
 
 export function createOpenRouterEngine(apiKey: string): BrainEngine {
   return {
@@ -16,7 +17,7 @@ export function createOpenRouterEngine(apiKey: string): BrainEngine {
     isAvailable: () => !!apiKey,
 
     async chat(messages: ChatMessage[], options?: EngineOptions): Promise<EngineResult> {
-      const model = options?.model ?? FREE_MODELS[0]
+      const model = options?.model ?? DEFAULT_OPENROUTER_FREE_MODEL
 
       const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',

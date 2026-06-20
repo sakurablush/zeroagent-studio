@@ -1,9 +1,10 @@
 import type { BrainType, ApiKeys } from '../types'
 import { isWebGPUAvailable } from '../engines/webllm'
+import { DEFAULT_OPENROUTER_FREE_MODEL } from '../engines/openrouter'
 
 export const DEFAULT_LOCAL_WEBLLM_MODEL = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC'
 export const DEFAULT_TRANSFORMERS_MODEL = 'Xenova/distilgpt2'
-export const DEFAULT_OPENROUTER_FREE_MODEL = 'meta-llama/llama-3.2-3b-instruct:free'
+export { DEFAULT_OPENROUTER_FREE_MODEL }
 
 export interface ResolvedBrain {
   brain: BrainType

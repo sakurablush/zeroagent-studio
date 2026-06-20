@@ -36,6 +36,16 @@ describe('workflowStore — student saves homework between sessions', () => {
     expect(useWorkflowStore.getState().isDirty).toBe(false)
   })
 
+  it('preserves createdAt when updating an existing workflow', async () => {
+    const { saveWorkflow } = await import('../../src/db')
+    vi.mocked(saveWorkflow).mockClear()
+    useWorkflowStore.setState({ workflowId: 1, workflowName: 'Updated' })
+    await useWorkflowStore.getState().saveCurrentWorkflow()
+    expect(saveWorkflow).toHaveBeenCalledWith(
+      expect.objectContaining({ createdAt: 1, id: 1 })
+    )
+  })
+
   it('loads workflow from IndexedDB', async () => {
     await useWorkflowStore.getState().loadWorkflow(1)
     expect(useWorkflowStore.getState().workflowName).toBe('Saved')

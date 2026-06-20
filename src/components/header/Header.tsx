@@ -58,6 +58,7 @@ export default function Header() {
     setNodes([chat, agent])
     setEdges([{ id: 'e1', source: chat.id, target: agent.id }])
     setWorkflowName('Free Demo — $0')
+    useWorkflowStore.getState().markDirty()
   }
 
   return (

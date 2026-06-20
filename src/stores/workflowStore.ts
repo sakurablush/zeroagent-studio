@@ -66,12 +66,17 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
 
   saveCurrentWorkflow: async () => {
     const { nodes, edges, workflowId, workflowName } = get()
+    let createdAt = Date.now()
+    if (workflowId != null) {
+      const existing = (await loadWorkflows()).find((w) => w.id === workflowId)
+      if (existing) createdAt = existing.createdAt
+    }
     const id = await saveWorkflow({
       id: workflowId ?? undefined,
       name: workflowName,
       nodes: nodes as never[],
       edges: edges as never[],
-      createdAt: Date.now(),
+      createdAt,
       updatedAt: Date.now(),
     })
     set({ workflowId: id, isDirty: false })

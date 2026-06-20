@@ -11,9 +11,6 @@ import './nodes.css'
 function ChatNodeComponent({ id, data, selected }: NodeProps) {
   const nodeData = data as ChatNodeData
   const updateNodeData = useWorkflowStore((s) => s.updateNodeData)
-  const nodes = useWorkflowStore((s) => s.nodes)
-  const edges = useWorkflowStore((s) => s.edges)
-  const apiKeys = useSettingsStore((s) => s.apiKeys)
   const isRunning = useExecutionStore((s) => s.isRunning)
 
   const handleInputChange = useCallback(
@@ -40,18 +37,23 @@ function ChatNodeComponent({ id, data, selected }: NodeProps) {
       isRunning: true,
     } as Partial<ChatNodeData>)
 
+    const { nodes: liveNodes, edges: liveEdges } = useWorkflowStore.getState()
+    const apiKeysLive = useSettingsStore.getState().apiKeys
+
     try {
-      await runWorkflow(nodes, edges, input, apiKeys)
+      await runWorkflow(liveNodes, liveEdges, input, apiKeysLive)
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : String(err)
       const help =
         errorMsg.includes('key') || errorMsg.includes('Brain')
           ? '\n\nTip: Click Free Demo or pick Transformers.js in the agent settings — no API key needed.'
           : ''
+      const freshNode = useWorkflowStore.getState().nodes.find((n) => n.id === id)
+      const currentMessages = (freshNode?.data as ChatNodeData | undefined)?.messages ?? []
+
       updateNodeData(id, {
         messages: [
-          ...(nodeData.messages ?? []),
-          userMessage,
+          ...currentMessages,
           {
             id: `msg-${Date.now()}-err`,
             role: 'assistant' as const,
@@ -62,7 +64,7 @@ function ChatNodeComponent({ id, data, selected }: NodeProps) {
         isRunning: false,
       } as Partial<ChatNodeData>)
     }
-  }, [id, nodeData, nodes, edges, apiKeys, isRunning, updateNodeData])
+  }, [id, nodeData, isRunning, updateNodeData])
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -88,10 +90,10 @@ function ChatNodeComponent({ id, data, selected }: NodeProps) {
       </div>
       <div className="node-body chat-body">
         <div className="chat-messages">
-          {(nodeData.messages ?? []).slice(-4).map((msg) => (
+          {(nodeData.messages ?? []).slice(-6).map((msg) => (
             <div key={msg.id} className={`chat-message ${msg.role}`}>
               <span className="message-role">{msg.role}</span>
-              <span className="message-content">{msg.content.slice(0, 200)}</span>
+              <span className="message-content">{msg.content}</span>
             </div>
           ))}
         </div>
