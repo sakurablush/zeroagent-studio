@@ -1,0 +1,8 @@
+---
+description: DEPRECATED — use zeroagent-planner.mdc in .cursor/rules/
+alwaysApply: false
+---
+
+# Moved
+
+Canonical rule: [`.cursor/rules/zeroagent-planner.mdc`](../../rules/zeroagent-planner.mdc)

@@ -1,0 +1,8 @@
+---
+description: DEPRECATED — use zeroagent-test-engineer.mdc in .cursor/rules/
+alwaysApply: false
+---
+
+# Moved
+
+Canonical rule: [`.cursor/rules/zeroagent-test-engineer.mdc`](../../rules/zeroagent-test-engineer.mdc)

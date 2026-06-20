@@ -1,0 +1,10 @@
+---
+description: DEPRECATED — use release-versioning.mdc in .cursor/rules/
+alwaysApply: false
+---
+
+# Moved
+
+Canonical rule: [`.cursor/rules/release-versioning.mdc`](../../rules/release-versioning.mdc)
+
+Skill: [`.cursor/skills/release-versioning/SKILL.md`](../../skills/release-versioning/SKILL.md)

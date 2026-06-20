@@ -1,0 +1,30 @@
+---
+description: Version and changelog guidance for ZeroAgent Studio releases.
+globs: package.json, README.md, CHANGELOG.md
+alwaysApply: false
+---
+
+# Release Versioning
+
+ZeroAgent Studio uses SemVer in `package.json`.
+
+## Bump guidance
+
+| Bump | When |
+|------|------|
+| **Major** | Breaking workflow format, removed brain providers, GitHub Pages path change |
+| **Minor** | New brain provider, new tool type, new node type |
+| **Patch** | Bug fixes, UI polish, dependency updates, docs |
+
+## Release checklist
+
+1. Update `CHANGELOG.md` (Keep a Changelog format) if shipping user-visible changes.
+2. Update `#/guide` / README if user-facing behavior changed.
+3. Bump `package.json` version.
+4. Run `npm ci` then `npm run ci`.
+5. Deploy: `npm run deploy` (gh-pages).
+
+## Current deployment
+
+- Static export to `dist/`
+- GitHub Pages project site at `/enigma/`

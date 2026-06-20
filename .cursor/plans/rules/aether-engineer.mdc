@@ -1,0 +1,10 @@
+---
+description: DEPRECATED — use zeroagent-engineer.mdc in .cursor/rules/
+alwaysApply: false
+---
+
+# Moved
+
+Canonical rule: [`.cursor/rules/zeroagent-engineer.mdc`](../../rules/zeroagent-engineer.mdc)
+
+Do not use this copy — it was imported from Banal and is outdated.

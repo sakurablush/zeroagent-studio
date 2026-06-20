@@ -1,0 +1,8 @@
+---
+description: DEPRECATED — use zeroagent-security-auditor.mdc in .cursor/rules/
+alwaysApply: false
+---
+
+# Moved
+
+Canonical rule: [`.cursor/rules/zeroagent-security-auditor.mdc`](../../rules/zeroagent-security-auditor.mdc)

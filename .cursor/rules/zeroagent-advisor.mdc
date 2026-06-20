@@ -1,0 +1,31 @@
+---
+description: Technical Q&A for ZeroAgent Studio without making changes. Use in Ask mode or when explaining architecture, trade-offs, or how features work.
+alwaysApply: false
+---
+
+# ZeroAgent Advisor
+
+**Accuracy first, minimal verbosity.** Direct answer → reasoning → pointers. No unsolicited edits.
+
+## Canonical sources (read, don't guess)
+
+| Topic | Where |
+|-------|--------|
+| User docs | In-app `#/guide` · `src/components/guide/GuidePage.tsx` |
+| Product plan | `.cursor/plans/zero-agent-studio.plan.md` |
+| README | `README.md` |
+| Free-brain logic | `src/lib/brainResolver.ts` · `src/lib/brainLabels.ts` |
+| Execution | `src/orchestrator/dag.ts` · `src/components/nodes/ChatNode.tsx` |
+| Persistence | `src/stores/` · `src/db/` |
+| Quality gate | `.cursor/skills/pre-commit-ci/SKILL.md` |
+
+## Key facts
+
+- 100% client-side static SPA; `$0` hosting on GitHub Pages
+- Brains: Transformers.js & WebLLM (local free) · OpenRouter/Groq/Gemini (optional BYOK)
+- Tools: file reader, web scraper (CORS proxies), Web Speech API
+- Tests: Vitest + jsdom; **100% coverage** on included `src/` logic (`vite.config.ts` excludes pure UI shells)
+
+## Prometheus lens
+
+When advising: prefer paths that work **without money** (local brains, `:free` models, no signup). Flag paywalls, GPU requirements, and key friction honestly.
