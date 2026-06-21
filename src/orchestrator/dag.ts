@@ -3,12 +3,14 @@ import type { AgentNodeData, ToolNodeData, ChatNodeData, ApiKeys, ExecutionConte
 import { getEngine } from '../engines'
 import { resolveAgentBrain } from '../lib/brainResolver'
 import type { ChatMessage } from '../engines/types'
-import { readLocalFile, scrapeWebPage, runSpeechTool } from '../tools'
-import type { SpeechMode } from '../tools/speech'
-import { normalizeHttpUrl } from '../lib/validateUrl'
+import { getTool, isToolRequirementMet, getToolRequirementMessage } from '../tools/registry'
+import type { ToolType } from '../tools/registry'
 import { useDebugStore } from '../stores/debugStore'
 import { useExecutionStore } from '../stores/executionStore'
 import { useWorkflowStore } from '../stores/workflowStore'
+import { getPrimaryInput, textPortValue, type PortValue } from '../lib/ports'
+import { getPrimaryOutputValue } from '../tools/registryHelpers'
+import { resolveEdgeSourceHandle, resolveEdgeTargetHandle } from '../lib/nodePorts'
 
 type LogFn = (entry: { level: 'info' | 'warn' | 'error' | 'success' | 'thought'; source: string; message: string; data?: unknown }) => void
 
@@ -32,14 +34,11 @@ function topologicalSort(nodes: Node[], edges: Edge[]): Node[] {
   while (queue.length > 0) {
     const node = queue.shift()!
     sorted.push(node)
-    // v8 ignore next -- all queued nodes are initialized in adjacency; empty list is defensive
-    for (const neighbor of adjacency.get(node.id) ?? []) {
-      // v8 ignore next -- external neighbor ids from corrupted edges default to degree 1
-      const deg = (inDegree.get(neighbor) ?? 1) - 1
+    for (const neighbor of adjacency.get(node.id)!) {
+      const deg = inDegree.get(neighbor)! - 1
       inDegree.set(neighbor, deg)
       if (deg === 0) {
         const n = nodes.find((nd) => nd.id === neighbor)
-        // v8 ignore next -- neighbor id may reference a deleted node in corrupted graphs
         if (n) queue.push(n)
       }
     }
@@ -74,13 +73,27 @@ function formatWorkflowErrors(errors: string[]): string {
   return `\n\n⚠ Some workflow steps failed:\n${errors.map((e) => `• ${e}`).join('\n')}`
 }
 
-function getUpstreamNodes(nodeId: string, edges: Edge[]): string[] {
-  return edges.filter((e) => e.target === nodeId).map((e) => e.source)
+function getUpstreamEdges(nodeId: string, edges: Edge[]): Edge[] {
+  return edges.filter((e) => e.target === nodeId)
 }
 
 function getDownstreamNodes(nodeId: string, edges: Edge[]): string[] {
   return edges.filter((e) => e.source === nodeId).map((e) => e.target)
 }
+
+function getNodeOutputValue(nodeId: string, context: ExecutionContext): string {
+  const toolPorts = context.toolResults[nodeId]
+  const varPorts = context.variables[nodeId]
+  const map = toolPorts ?? varPorts
+  if (map) {
+    if (map.out) return map.out.value
+    const first = Object.values(map)[0]
+    return first?.value ?? ''
+  }
+  return context.legacyVariables?.[nodeId] ?? ''
+}
+
+export const __testOnly = { getNodeOutputValue }
 
 export class DAGOrchestrator {
   private nodes: Node[]
@@ -94,7 +107,7 @@ export class DAGOrchestrator {
     this.edges = edges
     this.apiKeys = apiKeys
     this.log = log ?? (() => {})
-    this.context = { variables: {}, toolResults: {} }
+    this.context = { variables: {}, toolResults: {}, legacyVariables: {} }
   }
 
   async execute(userInput: string, startNodeId?: string): Promise<string> {
@@ -103,7 +116,7 @@ export class DAGOrchestrator {
 
     executionStore.setRunning(true)
     executionStore.clearThinking()
-    this.context = { variables: {}, toolResults: {} }
+    this.context = { variables: {}, toolResults: {}, legacyVariables: {} }
 
     try {
       const chatNode = startNodeId
@@ -115,7 +128,8 @@ export class DAGOrchestrator {
       }
 
       this.log({ level: 'info', source: 'Orchestrator', message: `Starting execution with input: "${userInput.slice(0, 100)}..."` })
-      this.context.variables[chatNode.id] = userInput
+      this.context.variables[chatNode.id] = { message: textPortValue(userInput) }
+      this.context.legacyVariables![chatNode.id] = userInput
 
       const reachable = getReachableNodeIds(chatNode.id, this.edges)
       const sorted = topologicalSort(this.nodes, this.edges).filter((n) => reachable.has(n.id))
@@ -127,18 +141,27 @@ export class DAGOrchestrator {
 
         executionStore.setCurrentNode(node.id)
         executionStore.addThinkingNode(node.id)
-        workflowStore.updateNodeData(node.id, { isThinking: true } as Partial<AgentNodeData>)
+        workflowStore.updateNodeData(node.id, {
+          isThinking: true,
+          isActive: node.type === 'tool',
+        } as Partial<AgentNodeData>)
 
         try {
           const output = await this.executeNode(node)
-          this.context.variables[node.id] = output
           finalOutput = output
 
           if (node.type === 'agent') {
             workflowStore.updateNodeData(node.id, {
               isThinking: false,
+              isActive: false,
               lastOutput: output,
             } as Partial<AgentNodeData>)
+          } else if (node.type === 'tool') {
+            workflowStore.updateNodeData(node.id, {
+              isThinking: false,
+              isActive: false,
+              lastOutput: output,
+            } as Partial<ToolNodeData>)
           }
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
@@ -149,10 +172,15 @@ export class DAGOrchestrator {
           if (node.type === 'agent') {
             workflowStore.updateNodeData(node.id, {
               isThinking: false,
+              isActive: false,
               lastOutput: `Error: ${message}`,
             } as Partial<AgentNodeData>)
           } else {
-            workflowStore.updateNodeData(node.id, { isThinking: false } as Partial<AgentNodeData>)
+            workflowStore.updateNodeData(node.id, {
+              isThinking: false,
+              isActive: false,
+              lastOutput: `Error: ${message}`,
+            } as Partial<ToolNodeData>)
           }
         } finally {
           executionStore.removeThinkingNode(node.id)
@@ -179,7 +207,14 @@ export class DAGOrchestrator {
         isRunning: false,
       } as Partial<ChatNodeData>)
 
-      this.log({ level: 'success', source: 'Orchestrator', message: 'Workflow execution completed' })
+      this.log({
+        level: nodeErrors.length > 0 ? 'warn' : 'success',
+        source: 'Orchestrator',
+        message:
+          nodeErrors.length > 0
+            ? 'Workflow finished with errors'
+            : 'Workflow execution completed',
+      })
       return outputWithErrors
     } finally {
       executionStore.setRunning(false)
@@ -187,15 +222,50 @@ export class DAGOrchestrator {
     }
   }
 
-  private getNodeInput(nodeId: string): string {
-    const upstream = getUpstreamNodes(nodeId, this.edges)
-    // v8 ignore next -- reachable nodes always have upstream from the chat trigger
-    if (upstream.length === 0) return ''
+  private getPortInputs(nodeId: string, inputPortIds: string[]): Record<string, PortValue> {
+    const inputs: Record<string, PortValue> = {}
+    const upstreamEdges = getUpstreamEdges(nodeId, this.edges)
 
-    return upstream
-      .map((id) => this.context.variables[id] ?? this.context.toolResults[id] ?? '')
-      .filter(Boolean)
-      .join('\n\n')
+    for (const portId of inputPortIds) {
+      const matching = upstreamEdges.filter((e) => resolveEdgeTargetHandle(e, this.nodes) === portId)
+
+      if (matching.length === 0) continue
+
+      const values = matching.map((e) => {
+        const sourceHandle = resolveEdgeSourceHandle(e, this.nodes)
+        const fromTool = this.context.toolResults[e.source]?.[sourceHandle]
+        const fromVar = this.context.variables[e.source]?.[sourceHandle]
+        return fromTool ?? fromVar ?? textPortValue(getNodeOutputValue(e.source, this.context))
+      })
+
+      inputs[portId] = {
+        type: values[0].type,
+        value: values.map((v) => v.value).filter(Boolean).join('\n\n'),
+      }
+    }
+
+    if (Object.keys(inputs).length === 0) {
+      const legacy = upstreamEdges
+        .map((e) => getNodeOutputValue(e.source, this.context))
+        .filter(Boolean)
+        .join('\n\n')
+      if (legacy && inputPortIds[0]) {
+        inputs[inputPortIds[0]] = textPortValue(legacy)
+      }
+    }
+
+    return inputs
+  }
+
+  private storeNodeOutput(nodeId: string, outputs: Record<string, PortValue>, isTool: boolean): string {
+    const primary = getPrimaryOutputValue(outputs)
+    if (isTool) {
+      this.context.toolResults[nodeId] = outputs
+    } else {
+      this.context.variables[nodeId] = outputs
+    }
+    this.context.legacyVariables![nodeId] = primary
+    return primary
   }
 
   private async executeNode(node: Node): Promise<string> {
@@ -205,7 +275,7 @@ export class DAGOrchestrator {
       case 'tool':
         return this.executeTool(node)
       case 'chat':
-        return this.context.variables[node.id] ?? ''
+        return this.context.legacyVariables?.[node.id] ?? ''
       default:
         return ''
     }
@@ -213,7 +283,8 @@ export class DAGOrchestrator {
 
   private async executeAgent(node: Node): Promise<string> {
     const data = node.data as AgentNodeData
-    const input = this.getNodeInput(node.id)
+    const inputs = this.getPortInputs(node.id, ['context', 'in'])
+    const input = getPrimaryInput(inputs)
 
     this.log({
       level: 'thought',
@@ -258,8 +329,15 @@ export class DAGOrchestrator {
     })
 
     const result = await engine.chat(messages, {
-      // v8 ignore next -- resolved.model is set when configured; data.model is the fallback
       model: resolved.model ?? data.model,
+      onModelRetry: (from, to, error) => {
+        this.log({
+          level: 'info',
+          source: data.label || node.id,
+          message: `${engine.name}: ${from} unavailable, trying ${to}…`,
+          data: { error: error.slice(0, 200) },
+        })
+      },
     })
 
     this.log({
@@ -275,52 +353,42 @@ export class DAGOrchestrator {
       message: result.content.slice(0, 500) + (result.content.length > 500 ? '...' : ''),
     })
 
-    return result.content
+    return this.storeNodeOutput(node.id, { out: textPortValue(result.content) }, false)
   }
 
   private async executeTool(node: Node): Promise<string> {
     const data = node.data as ToolNodeData
-    const input = this.getNodeInput(node.id)
+    const tool = getTool(data.toolType as ToolType)
+    const inputPortIds = tool.inputs.map((p) => p.id)
+    const portInputs = this.getPortInputs(node.id, inputPortIds)
 
     this.log({
       level: 'info',
       source: data.label || node.id,
-      message: `Running tool: ${data.toolType}`,
+      message: `Running tool: ${tool.id}`,
     })
 
-    let result: string
-
-    switch (data.toolType) {
-      case 'file-reader': {
-        const file = await readLocalFile()
-        result = `File: ${file.name}\nSize: ${file.size} bytes\n\n${file.content.slice(0, 4000)}`
-        break
-      }
-      case 'web-scraper': {
-        const url = input.trim() || data.config?.url || ''
-        const normalized = normalizeHttpUrl(url)
-        const scraped = await scrapeWebPage(normalized)
-        result = `Title: ${scraped.title}\nURL: ${scraped.url}\n\n${scraped.text}`
-        break
-      }
-      case 'speech': {
-        const mode = (data.config?.mode as SpeechMode) ?? 'stt'
-        const language = data.config?.language ?? 'en-US'
-        result = await runSpeechTool(input, { mode, language, text: input })
-        break
-      }
-      default:
-        result = input
+    if (!isToolRequirementMet(tool.requirement, this.apiKeys)) {
+      throw new Error(getToolRequirementMessage(tool.requirement))
     }
 
-    this.context.toolResults[node.id] = result
+    const ctx = {
+      apiKeys: this.apiKeys,
+      log: (level: 'info' | 'warn' | 'error', message: string) => {
+        this.log({ level, source: data.label || node.id, message })
+      },
+    }
+
+    const outputs = await tool.run(portInputs, data.config ?? {}, ctx)
+    const primary = this.storeNodeOutput(node.id, outputs, true)
+
     this.log({
       level: 'success',
       source: data.label || node.id,
-      message: `Tool completed (${result.length} chars output)`,
+      message: `Tool completed (${primary.length} chars output)`,
     })
 
-    return result
+    return primary
   }
 }
 
@@ -339,4 +407,8 @@ export function getExecutionOrder(nodes: Node[], edges: Edge[]): Node[] {
   return topologicalSort(nodes, edges)
 }
 
-export { getUpstreamNodes, getDownstreamNodes, getReachableNodeIds }
+export function getUpstreamNodes(nodeId: string, edges: Edge[]): string[] {
+  return edges.filter((e) => e.target === nodeId).map((e) => e.source)
+}
+
+export { getDownstreamNodes, getReachableNodeIds }

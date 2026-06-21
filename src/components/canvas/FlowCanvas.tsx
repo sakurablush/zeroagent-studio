@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useMemo } from 'react'
 import {
   ReactFlow,
   Background,
@@ -6,6 +6,8 @@ import {
   MiniMap,
   BackgroundVariant,
   type ReactFlowInstance,
+  type OnConnectStart,
+  type OnConnectEnd,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import AgentNode from '../nodes/AgentNode'
@@ -13,7 +15,12 @@ import ToolNode from '../nodes/ToolNode'
 import ChatNode from '../nodes/ChatNode'
 import AnimatedEdge from '../edges/AnimatedEdge'
 import { useWorkflowStore } from '../../stores/workflowStore'
-import { createAgentNode, createChatNode, createToolNode } from './nodeFactory'
+import { useConnectionStore } from '../../stores/connectionStore'
+import { createNodeFromPaletteType } from '../../lib/addPaletteNode'
+import { setFlowCanvasInstance } from '../../lib/flowCanvasRegistry'
+import { isValidWorkflowConnection } from '../../lib/connectionValidation'
+import CanvasHintBar from './CanvasHintBar'
+import CanvasEmptyState from './CanvasEmptyState'
 
 const nodeTypes = {
   agent: AgentNode,
@@ -25,13 +32,14 @@ const edgeTypes = {
   animated: AnimatedEdge,
 }
 
-export default function FlowCanvas() {
+export default function FlowCanvas({ suppressEmptyState = false }: { suppressEmptyState?: boolean }) {
   const nodes = useWorkflowStore((s) => s.nodes)
   const edges = useWorkflowStore((s) => s.edges)
   const onNodesChange = useWorkflowStore((s) => s.onNodesChange)
   const onEdgesChange = useWorkflowStore((s) => s.onEdgesChange)
   const onConnect = useWorkflowStore((s) => s.onConnect)
   const setNodes = useWorkflowStore((s) => s.setNodes)
+  const setConnectingFrom = useConnectionStore((s) => s.setConnectingFrom)
   const reactFlowRef = useRef<ReactFlowInstance | null>(null)
 
   const onDragOver = useCallback((e: React.DragEvent) => {
@@ -50,48 +58,61 @@ export default function FlowCanvas() {
         y: e.clientY,
       })
 
-      let newNode
-      switch (type) {
-        case 'agent':
-          newNode = createAgentNode(position)
-          break
-        case 'tool-file':
-          newNode = createToolNode(position, 'file-reader')
-          break
-        case 'tool-scraper':
-          newNode = createToolNode(position, 'web-scraper')
-          break
-        case 'tool-speech':
-          newNode = createToolNode(position, 'speech')
-          break
-        case 'chat':
-          newNode = createChatNode(position)
-          break
-        default:
-          return
-      }
+      const newNode = createNodeFromPaletteType(type, position)
+      if (!newNode) return
 
-      setNodes([...nodes, newNode])
+      const liveNodes = useWorkflowStore.getState().nodes
+      setNodes([...liveNodes, newNode])
     },
-    [nodes, setNodes]
+    [setNodes]
   )
 
-  const styledEdges = edges.map((e) => ({
-    ...e,
-    type: e.type ?? 'animated',
-  }))
+  const isValidConnection = useCallback(
+    (connection: { source: string; target: string; sourceHandle?: string | null; targetHandle?: string | null }) =>
+      isValidWorkflowConnection(connection, nodes, edges),
+    [nodes, edges]
+  )
+
+  const onConnectStart: OnConnectStart = useCallback(
+    (_event, { nodeId, handleId, handleType }) => {
+      if (nodeId && handleId && handleType) {
+        setConnectingFrom({
+          nodeId,
+          handleId,
+          handleType: handleType as 'source' | 'target',
+        })
+      }
+    },
+    [setConnectingFrom]
+  )
+
+  const onConnectEnd: OnConnectEnd = useCallback(() => {
+    setConnectingFrom(null)
+  }, [setConnectingFrom])
+
+  const styledEdges = useMemo(
+    () => edges.map((e) => ({ ...e, type: e.type ?? 'animated' })),
+    [edges]
+  )
 
   return (
-    <div className="flow-canvas">
+    <div className="flow-canvas" data-tutorial-target="canvas">
       <ReactFlow
         nodes={nodes}
         edges={styledEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
-        onInit={(instance) => { reactFlowRef.current = instance as ReactFlowInstance }}
+        onConnectStart={onConnectStart}
+        onConnectEnd={onConnectEnd}
+        isValidConnection={isValidConnection}
+        onInit={(instance) => {
+          reactFlowRef.current = instance as ReactFlowInstance
+          setFlowCanvasInstance(instance as ReactFlowInstance)
+        }}
         onDrop={onDrop}
         onDragOver={onDragOver}
+        deleteKeyCode={['Backspace', 'Delete']}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView
@@ -123,6 +144,8 @@ export default function FlowCanvas() {
           </defs>
         </svg>
       </ReactFlow>
+      <CanvasEmptyState hidden={suppressEmptyState} />
+      <CanvasHintBar />
     </div>
   )
 }

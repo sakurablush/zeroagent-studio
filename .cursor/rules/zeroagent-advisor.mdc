@@ -12,18 +12,26 @@ alwaysApply: false
 | Topic | Where |
 |-------|--------|
 | User docs | In-app `#/guide` · `src/components/guide/GuidePage.tsx` |
-| Product plan | `.cursor/plans/zero-agent-studio.plan.md` |
 | README | `README.md` |
+| Guided quests | `src/lib/tutorialQuests.ts` · `src/lib/tutorialValidators.ts` · Header / WelcomeBanner |
+| Tools & ports | `src/tools/registry.ts` · `src/lib/ports.ts` · `src/lib/nodePorts.ts` · `src/lib/connectionValidation.ts` |
+| Product architecture | `docs/ARCHITECTURE.md` |
+| Live catalog counts | `src/lib/siteStats.ts` (derived from registry — do not hardcode) |
 | Free-brain logic | `src/lib/brainResolver.ts` · `src/lib/brainLabels.ts` |
 | Execution | `src/orchestrator/dag.ts` · `src/components/nodes/ChatNode.tsx` |
 | Persistence | `src/stores/` · `src/db/` |
 | Quality gate | `.cursor/skills/pre-commit-ci/SKILL.md` |
+| Add tools | `.cursor/skills/add-browser-tool/SKILL.md` |
 
 ## Key facts
 
 - 100% client-side static SPA; `$0` hosting on GitHub Pages
+- **102 tools** in registry (`getSiteStats()`); typed ports on all blocks
+- **Default brain:** OpenRouter when a key is saved; otherwise Transformers.js (free local)
+- **Three guided quests:** Snack (Web Scraper) → Pipeline (JSON + script + ports lesson) → Encoding (Base64 chain)
 - Brains: Transformers.js & WebLLM (local free) · OpenRouter/Groq/Gemini (optional BYOK)
-- Tools: file reader, web scraper (CORS proxies), Web Speech API
+- Tools: file reader, web scraper (CORS proxies), Web Speech API, manifest transform presets
+- Curated **JSON Tool** uses text ports; manifest **JSON Pretty** etc. require JSON-typed wires
 - Tests: Vitest + jsdom; **100% coverage** on included `src/` logic (`vite.config.ts` excludes pure UI shells)
 
 ## Prometheus lens

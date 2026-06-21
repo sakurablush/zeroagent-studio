@@ -4,10 +4,11 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  base: '/enigma/',
+  base: './',
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    // Disabled for hosted builds — avoids publishing key-handling logic via .map files.
+    sourcemap: false,
   },
   test: {
     globals: true,
@@ -25,13 +26,24 @@ export default defineConfig({
         'src/components/nodes/ChatNode.tsx',
         'src/components/nodes/ToolNode.tsx',
         'src/components/canvas/FlowCanvas.tsx',
+        'src/components/canvas/CanvasHintBar.tsx',
         'src/components/header/Header.tsx',
         'src/components/sidebar/NodePalette.tsx',
         'src/components/inspector/NodeInspector.tsx',
+        'src/components/inspector/ToolInspectorFields.tsx',
+        'src/components/inspector/ToolSafetyNotice.tsx',
+        'src/components/inspector/InspectorSetupNotice.tsx',
+        'src/components/inspector/BaseInspectorShell.tsx',
+        'src/components/inspector/PortLegend.tsx',
+        'src/components/nodes/PortHandles.tsx',
         'src/components/settings/SettingsPanel.tsx',
+        'src/components/settings/CloudPrivacyGuide.tsx',
         'src/components/settings/ModelLoadBanner.tsx',
         'src/components/debugger/DebugTerminal.tsx',
         'src/components/onboarding/WelcomeBanner.tsx',
+        'src/components/dialog/ConfirmDialog.tsx',
+        'src/stores/connectionStore.ts',
+        'src/components/tutorial/**',
         'src/components/guide/**',
         'src/App.tsx',
       ],

@@ -1,12 +1,32 @@
-# ZeroAgent Studio 🔥
+# ZeroAgent Studio
+
+[![CI](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
+[![Deploy](https://github.com/sakurablush/zeroagent-studio/actions/workflows/deploy.yml/badge.svg)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/deploy.yml)
+[![CodeQL](https://github.com/sakurablush/zeroagent-studio/actions/workflows/codeql.yml/badge.svg)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/codeql.yml)
+[![license](https://img.shields.io/github/license/sakurablush/zeroagent-studio)](./LICENSE)
 
 **AI agents for everyone — $0 to start, runs in your browser.**
+
+[Live app](https://sakurablush.github.io/zeroagent-studio/) · [In-app Guide](https://sakurablush.github.io/zeroagent-studio/#/guide) · [Report a bug](https://github.com/sakurablush/zeroagent-studio/issues/new/choose) · [Contributing](docs/CONTRIBUTING.md)
 
 ZeroAgent Studio is a visual workshop where you connect blocks on a canvas to build small AI workflows — like drawing a flowchart, except some boxes can read files, browse the web, listen to your voice, and think.
 
 No install. No subscription. No expensive GPU required. Everything runs on your device or, if you choose, through free cloud tiers you control.
 
-> **New here?** Open the app and click **Guide** in the top bar — or go straight to **Free Demo** and send your first message in about two minutes.
+> **New here?** Open the [live app](https://sakurablush.github.io/zeroagent-studio/) and click **Guide** — or **Free Demo** and send your first message in about two minutes. Prefer learning by doing? Start **Snack Investigator** on the welcome screen.
+
+**Canonical repo:** [github.com/sakurablush/zeroagent-studio](https://github.com/sakurablush/zeroagent-studio)
+
+## Contents
+
+- [Who is this for?](#who-is-this-for)
+- [What you can do](#what-you-can-do)
+- [Quick start](#quick-start-users)
+- [Documentation](#documentation)
+- [Privacy](#privacy-in-plain-language)
+- [For developers](#for-developers)
+- [Community & support](#community--support)
+- [License](#license)
 
 ---
 
@@ -17,7 +37,7 @@ No install. No subscription. No expensive GPU required. Everything runs on your 
 - Anyone who cares about privacy and wants files to stay on their machine  
 - Developers who want a static, hackable orchestrator they can host for free on GitHub Pages  
 
-We built this with a simple rule: **the fire should be free.** Local models work out of the box. Cloud API keys are optional extras — never a paywall.
+We built this with a simple rule: **the fire should be free.** Local models work out of the box. Cloud API keys are optional — we recommend a free OpenRouter key for speed, but we will never upsell you, sell your data, or run a backend that sees your chats. See [Privacy](#privacy-in-plain-language).
 
 ---
 
@@ -30,29 +50,133 @@ We built this with a simple rule: **the fire should be free.** Local models work
 | Read a web page and get a brief | Chat → **Web Scraper** → **Agent** |
 | Speak instead of type | Chat → **Speech** → **Agent** |
 | Chain two AI steps (draft → polish) | Chat → Agent → Agent |
+| Transform or parse text | Chat → **Text Transform** or **JSON Tool** → **Agent** |
+| Format dates or do quick math | Chat → **Date & Time** or **Calculator** → **Agent** |
+| Copy/paste in a workflow step | Chat → **Clipboard** → **Agent** |
+| Encode or hash text | Chat → **Base64 Encode** / **SHA-256** / … → **Agent** |
+| Transcribe audio (Groq key) | Chat → **Groq Transcribe** → **Agent** |
+| Ask about an image (Gemini key) | Chat → **Gemini Vision** → **Agent** |
+| Compare text similarity (embeddings) | Chat → **Gemini** or **OpenRouter Embeddings** → **Agent** |
+| Run your own logic (sandbox) | Chat → **Custom Script** → **Agent** |
+| Learn web scraping step-by-step | Welcome **Snack** card or header **Quests** → Snack Investigator |
+| Learn JSON + script chaining | Welcome **Pipeline** card or **Quests** → Pipeline Apprentice |
+| Learn typed ports + encoding | Welcome **Encoding** card or **Quests** → Encoding Chain |
 
-All palette items are **$0**. Drag them from the left, connect the dots, hit send.
+All palette items are **$0** on-device or use your own free API keys. The left sidebar lists **100+ tools** (exact count in the in-app **Guide**) — search at the top, then browse **Browser** sub-groups (Essentials, Text, Encoding & Hash, JSON, Lists, Math, Date & Time, Validate, Flow), **Cloud** (API tools), and **Custom Script**. Cloud tools without a matching key show **locked** (dashed border, cannot drag) until you paste the key in **Keys**; unlocked ones sort to the top of the Cloud group. Each block has **typed ports** (colored dots) — incompatible connections are blocked while you wire, with a plain-English hint in the Activity log. Drag blocks onto the canvas, **double-click** a palette item to add at center, connect matching ports, hit send.
+
+### Guided quests (recommended order)
+
+| Order | Quest | Flow | What you learn |
+|-------|-------|------|----------------|
+| 1 | **Snack** — Late-Night Snack Investigator | Chat → Web Scraper → Agent | First pipeline, web fetch, agent role |
+| 2 | **Pipeline** — Data Pipeline Apprentice | Chat → JSON Tool → Custom Script → Agent | Typed ports lesson, JSON, sandbox script |
+| 3 | **Encoding** — Encoding Chain | Chat → Base64 Encode → Base64 Decode → Agent | Manifest presets, text port chaining |
+
+Replay anytime from the header **Quests** menu. Progress is saved per quest in your browser (no account).
+
+### Typed ports (quick reference)
+
+| Block | Ports | Notes |
+|-------|-------|-------|
+| **Chat** | `Message` (text out) | Only sends — cannot be wired *to* |
+| **Agent** | `Context` (text in, multiple OK), `Out` (text out) | Sees all upstream text combined |
+| **Tools** | From registry — usually `In` / `Out` | Types: text, json, number, embedding, … |
+
+**Rules:** JSON output can feed text inputs. Text cannot feed strict JSON inputs — use **JSON Tool** (curated, accepts text) or a parse step first. Compatible ports highlight while dragging; mismatches log a warning and do not connect. Legacy saved workflows auto-migrate to default handles.
+
+### Tool reference
+
+The palette includes **curated modules** with rich inspector UIs (browser essentials, cloud APIs, Custom Script) plus **manifest presets** (Base64, Trim Text, SHA-256, Slugify, JSON Pretty, validators, etc.). Open the in-app **Guide** for live tool counts from `src/lib/siteStats.ts`. Use the sidebar **search** to find a tool by name.
+
+| Group | API key | Examples |
+|-------|---------|----------|
+| Browser essentials | — | File Reader, Web Scraper, Speech, Text Transform, JSON Tool |
+| Browser presets | — | Base64 Encode, Trim Text, JSON Pretty, SHA-256, Slugify |
+| Cloud | Groq / Gemini / OpenRouter | Transcribe, Vision, Embeddings |
+| Custom | — | Custom Script (sandboxed Web Worker) |
+
+See **Guide → Tools explained** in the app for per-tool details. Curated **JSON Tool** accepts text (paste JSON in Chat). Manifest **JSON Pretty** / **JSON Minify** require a JSON-typed upstream wire.
 
 ---
 
 ## Quick start (users)
 
-1. Open the app ([local dev](http://localhost:5173/enigma/) or your GitHub Pages URL).
-2. Click **Free Demo** — a Chat and Agent appear, already connected.
-3. Type a question in the Chat box and press **Enter**.
-4. Wait once while the AI model downloads (progress bar at the top). Next time is faster.
-5. Read the reply in Chat. Stuck? Open **Guide** or the activity log at the bottom.
+1. Open the [live app](https://sakurablush.github.io/zeroagent-studio/) (or [local dev](http://localhost:5173/) after `npm run dev`).
+2. **Recommended:** click **Keys** and paste a free [OpenRouter](https://openrouter.ai/keys) key (`sk-or-…`). Agents auto-rotate between $0 models when one hits a limit.
+3. Click **Free Demo** — a Chat and Agent appear, already connected. Explore **100+ tools** in the left palette (exact count in the in-app **Guide**).
+4. Type a question in the Chat box and press **Enter**.
+5. Read the reply in Chat. For a guided tour, try **Snack Investigator** → **Pipeline Apprentice** → **Encoding Chain** from the welcome banner or header **Quests** — or open **Guide** for the full manual.
 
-**Optional:** click **Keys** to add a free API key from OpenRouter, Groq, or Gemini — only if you want faster or smarter cloud models. Keys stay in your browser; we never see them.
+**No key?** Transformers.js runs locally on any PC (slower first download). WebLLM is a slow fallback — OpenRouter free tier is the best experience.
+
+**Optional:** Groq or Gemini keys also work with auto-rotation on rate limits. Keys stay in your browser; we never see them.
+
+### Save, export, and import
+
+| Action | Where | Notes |
+|--------|-------|-------|
+| **Save** | Header | Stores the canvas in browser storage (IndexedDB). |
+| **Load** | Header → Load | Picks a saved workflow; confirms if you have unsaved canvas work. |
+| **Export** | Header | Downloads `.zeroagent.json` — portable backup or share. |
+| **Import** | Header | Opens a file picker; validates format and confirms before replacing the canvas. |
+| **New** | Header | Clears the canvas after confirmation when work exists. |
+| **Keys** | Header → Keys | Optional cloud keys. Default: forgotten when you close the browser. |
+
+Starting **Free Demo**, a **Quest**, or **Import** also warns when it would discard your current flow.
+
+### API key safety (plain language)
+
+| Mode | Default? | What it means |
+|------|----------|---------------|
+| **Forget when I close the browser** | Yes | Keys live only for this browsing session — good for shared or borrowed computers. |
+| **Remember on this device** | Opt-in | Keys stay in browser storage until you clear site data. Fine on a laptop that is only yours. |
+
+Keys are never sent to ZeroAgent — only directly to OpenRouter, Groq, or Google when you run a cloud step. Do not paste keys into Custom Script blocks (they can end up in saved/exported workflows).
+
+---
+
+## Documentation
+
+| Document | Audience | Link |
+| -------- | -------- | ---- |
+| **In-app Guide** | Everyone | [#/guide](https://sakurablush.github.io/zeroagent-studio/#/guide) on the live site |
+| **Architecture** | Contributors | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| **Deployment** | Host your own copy | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| **Security** | Trust & keys | [docs/SECURITY.md](docs/SECURITY.md) |
+| **Tool safety** | Risky tools (scraping, cloud, clipboard) | [docs/TOOL-SAFETY.md](docs/TOOL-SAFETY.md) |
+| **CI & automation** | Maintainers | [docs/CI-AND-AUTOMATION.md](docs/CI-AND-AUTOMATION.md) |
+| **Contributing** | PR authors | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) |
+| **Release checklist** | Maintainers | [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) |
+| **Changelog** | Release history | [CHANGELOG.md](CHANGELOG.md) |
+
+GitHub Actions: **CI** on every PR, **Deploy** to Pages on `main`, **CodeQL** weekly. No npm publish — this is a static app only.
 
 ---
 
 ## Privacy in plain language
 
-- Your workflows are saved **inside your browser** — not on our servers. There is no account.
-- **File Reader** never uploads your files anywhere.
-- **Local AI** runs entirely on your device after the first download.
-- If you add a cloud key, your browser talks **directly** to that provider (OpenRouter, Groq, Google). We are not in the middle.
+- Your workflows are saved **inside your browser** — not on our servers. There is no account, no analytics SDK, and no telemetry endpoint in this app.
+- **We never receive your chats, files, API keys, or prompts.** If you use cloud AI, your browser talks **directly** to that provider — we are not in the middle and cannot monetize your usage.
+- **API keys** default to **session storage** (forgotten when you close the browser). You can opt in to **Remember on this device** in the Keys panel.
+- **Export** downloads a `.zeroagent.json` file you can back up or share — keys from Settings are **not** included (accidental keys in block config are redacted).
+- **Web Scraper** only fetches URLs you choose — respect site rules; see [docs/TOOL-SAFETY.md](docs/TOOL-SAFETY.md). Third-party CORS helpers may see the URL you requested.
+- **File Reader** never uploads your files to us — but if you wire it to a **cloud Agent**, file text goes to that provider under their terms.
+- **Local AI** runs on your device after model weights download from public CDNs (Hugging Face, MLC). That download is not private cloud inference, but your prompts stay on-device for those steps.
+- **Intelligent setup:** engines, models, and cloud tools you cannot run yet are **locked in the UI** with a plain explanation and an **Open Keys** button — not hidden, not bait-and-switch.
+
+### Cloud APIs — configure privacy on their sites
+
+Open **Keys** in the app → scroll to **Privacy & cloud providers**. That section is the honest checklist:
+
+| Provider | What you should verify |
+| -------- | ---------------------- |
+| **OpenRouter** | [Privacy settings](https://openrouter.ai/settings/privacy) — training/routing toggles; [Observability](https://openrouter.ai/settings/observability) — keep prompt logging OFF unless you want it; [data-collection docs](https://openrouter.ai/docs/guides/privacy/data-collection). |
+| **Groq** | [Legal & DPA](https://console.groq.com/docs/legal); [Privacy Policy](https://groq.com/privacy-policy/). Audio sent to Groq Transcribe is a cloud upload. |
+| **Gemini** | [API Terms](https://ai.google.dev/gemini-api/terms) — **free / AI Studio keys are often “Unpaid Services”** where Google may use prompts to improve products; paid tiers differ. See [abuse monitoring & retention](https://ai.google.dev/gemini-api/docs/usage-policies) and [ZDR](https://ai.google.dev/gemini-api/docs/zdr). |
+
+When your workflow includes a cloud Agent or cloud tool, the **Chat** block shows a warning before you send — your message and anything wired upstream (files, web pages, audio) may leave the browser.
+
+Provider rules change. If our in-app text disagrees with their documentation, **trust their documentation**.
 
 ---
 
@@ -61,11 +185,13 @@ All palette items are **$0**. Drag them from the left, connect the dots, hit sen
 ### Run locally
 
 ```bash
+git clone https://github.com/sakurablush/zeroagent-studio.git
+cd zeroagent-studio
 npm install
 npm run dev
 ```
 
-Open [http://localhost:5173/enigma/](http://localhost:5173/enigma/)
+Open [http://localhost:5173/](http://localhost:5173/)
 
 ### Quality gate
 
@@ -78,48 +204,84 @@ Requires **0 npm audit vulnerabilities** (moderate+). Keep `package-lock.json` i
 
 ### Deploy to GitHub Pages
 
-```bash
-npm run deploy
-```
+**Recommended:** enable **Settings → Pages → GitHub Actions**, then push to `main`.
+The [deploy workflow](.github/workflows/deploy.yml) publishes `dist/` automatically.
 
-The app expects to live at `/enigma/` (see `base` in `vite.config.ts`). Rename the repo or change `base` if yours differs.
+Manual fallback: `npm run deploy` (uses `gh-pages` CLI).
+
+`vite.config.ts` uses `base: './'` so the bundle works on any GitHub Pages subpath.
 
 ### Project layout
 
 ```
 src/
-  components/   UI — canvas, nodes, guide, settings
+  components/   UI — canvas, nodes, guide, settings, tutorial overlay
   stores/       App state (Zustand)
   db/           Browser storage (IndexedDB via Dexie)
   engines/      AI backends — WebLLM, Transformers.js, OpenRouter, Groq, Gemini
-  tools/        File reader, web scraper, speech
+  tools/        Tool registry (`registry.ts`) + manifest presets + runner engines
+  lib/          Port types, node ports, connection validation, workflow migration,
+                tutorial quests/validators, brain resolver
   orchestrator/ Workflow runner (executes your graph in order)
+docs/           Maintainer documentation (architecture, security, deployment, CI)
+.github/        Workflows — CI, Pages deploy, CodeQL, Dependabot, issue templates
 ```
+
+### Adding tools
+
+- **Manifest preset** (preferred for transforms): row in `src/tools/manifests/index.ts` + engine in `src/tools/engines/*Runner.ts`
+- **Curated module** (file picker, mic, fetch, cloud API): `src/tools/<name>.ts` + entry in `CURATED_TOOLS` inside `registry.ts`
+
+See [`.cursor/skills/add-browser-tool/SKILL.md`](.cursor/skills/add-browser-tool/SKILL.md). Do not hardcode tools in `dag.ts` or `NodePalette.tsx` — the registry drives palette, ports, inspector, and execution.
+
+### Tutorials & docs sync
+
+When changing quests, tools, or ports, update together:
+
+| Artifact | Path |
+|----------|------|
+| Quest steps & copy | `src/lib/tutorialQuests.ts` |
+| Auto-advance validators | `src/lib/tutorialValidators.ts` |
+| In-app manual | `src/components/guide/GuidePage.tsx` |
+| Repo overview | `README.md` (this file) |
+| Entry points | `WelcomeBanner.tsx`, `Header.tsx`, `App.tsx` |
 
 ### Tech stack
 
 Vite · React · TypeScript · React Flow · Zustand · Dexie · WebLLM · Transformers.js · Framer Motion
 
-### In-app documentation
-
-The **Guide** page (`#/guide`) is the full human-readable manual — kept inside the app so users never hunt for a PDF.
-
 ### AI agent skills (Cursor, Kilo & more)
 
-This repo ships **Agent Skills** — portable workflow guides for coding assistants — in [`.cursor/skills/`](.cursor/skills/). Each skill is a folder with a `SKILL.md` file (`pre-commit-ci`, `ship-patch`, `add-brain-provider`, and others). They encode how we build ZeroAgent: Prometheus-first defaults, the `npm run ci` gate, and layer boundaries in `src/`.
-
-You do **not** need Cursor to use them. The format follows the open [Agent Skills](https://agentskills.io) spec, so any compatible tool can load the same files.
+Portable workflow guides live in [`.cursor/skills/`](.cursor/skills/) — `pre-commit-ci`, `ship-patch`, `add-brain-provider`, `add-browser-tool`, and others.
 
 | Tool | How to use these skills |
 |------|-------------------------|
-| **Cursor** | Already wired — skills live in `.cursor/skills/`; rules in [`.cursor/rules/`](.cursor/rules/). |
-| **[Kilo Code](https://kilo.ai)** | Our favourite way to run them outside Cursor. Copy or symlink skills into `.kilo/skills/`, *or* point Kilo at this folder in `kilo.jsonc`: `"skills": { "paths": [".cursor/skills"] }`. Rules map well to `AGENTS.md` or [custom agents](https://kilo.ai/docs/customize/agents-md) — see [Kilo’s Cursor migration guide](https://kilo.ai/articles/cursor-to-kilo-migration-guide) for the full picture. Open-source, 500+ models, IDE + CLI — genuinely lovely if you want portable agent config without editor lock-in. |
-| **Other agents** | Tools that read `.agents/skills/` or accept custom skill paths (Windsurf, Claude Code with compatibility, etc.) — copy the folders or add an equivalent path in that tool’s config. |
+| **Cursor** | Skills in `.cursor/skills/`; rules in [`.cursor/rules/`](.cursor/rules/). |
+| **Kilo Code** | Symlink or point `kilo.jsonc` at `.cursor/skills`. |
+| **Other agents** | Copy folders or set custom skill paths per tool docs. |
 
-**Tip:** Say *“use the pre-commit-ci skill”* or *“follow ship-patch”* when prompting — explicit names help any agent pick the right workflow.
+---
+
+## Community & support
+
+| Resource | Link |
+| -------- | ---- |
+| **Bug reports** | [Issue templates](https://github.com/sakurablush/zeroagent-studio/issues/new/choose) |
+| **Contributing** | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) |
+| **Contributors** | [CONTRIBUTORS.md](CONTRIBUTORS.md) |
+| **Changelog** | [CHANGELOG.md](CHANGELOG.md) |
+| **Agent instructions** | [AGENTS.md](AGENTS.md) — for Cursor / Kilo / other coding assistants |
+| **Code of Conduct** | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
+| **Security** | [SECURITY.md](SECURITY.md) |
+| **Support the project** | [`.github/FUNDING.yml`](.github/FUNDING.yml) — sponsor button + crypto addresses |
+
+Forks welcome. If you ship something cool, open a PR or tell us in [Discussions](https://github.com/sakurablush/zeroagent-studio/discussions).
+
+**First time publishing this repo?** See [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
 
 ---
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
+

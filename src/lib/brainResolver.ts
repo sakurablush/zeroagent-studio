@@ -1,10 +1,14 @@
 import type { BrainType, ApiKeys } from '../types'
 import { isWebGPUAvailable } from '../engines/webllm'
-import { DEFAULT_OPENROUTER_FREE_MODEL } from '../engines/openrouter'
+import {
+  DEFAULT_OPENROUTER_FREE_MODEL,
+  OPENROUTER_FREE_ROUTER,
+} from '../engines/openrouter'
+import { AUTO_ROTATE_MODEL } from './modelRotation'
 
 export const DEFAULT_LOCAL_WEBLLM_MODEL = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC'
 export const DEFAULT_TRANSFORMERS_MODEL = 'Xenova/distilgpt2'
-export { DEFAULT_OPENROUTER_FREE_MODEL }
+export { DEFAULT_OPENROUTER_FREE_MODEL, OPENROUTER_FREE_ROUTER, AUTO_ROTATE_MODEL }
 
 export interface ResolvedBrain {
   brain: BrainType
@@ -12,7 +16,8 @@ export interface ResolvedBrain {
   fallbackNote?: string
 }
 
-function isBrainConfigured(brain: BrainType, apiKeys: ApiKeys): boolean {
+/** Whether the user can run this brain as configured (key, WebGPU, etc.). */
+export function isBrainAvailable(brain: BrainType, apiKeys: ApiKeys = {}): boolean {
   switch (brain) {
     case 'local':
       return isWebGPUAvailable()
@@ -29,23 +34,19 @@ function isBrainConfigured(brain: BrainType, apiKeys: ApiKeys): boolean {
   }
 }
 
-/** Best fully-free brain for this device — no API key, no credit card. */
+/** CPU-friendly local fallback — avoids heavy WebLLM download. */
 export function pickBestFreeBrain(): ResolvedBrain {
-  if (isWebGPUAvailable()) {
-    return {
-      brain: 'local',
-      model: DEFAULT_LOCAL_WEBLLM_MODEL,
-      fallbackNote: undefined,
-    }
-  }
   return {
     brain: 'transformers',
     model: DEFAULT_TRANSFORMERS_MODEL,
   }
 }
 
-/** Default for newly created agent nodes — always $0. */
-export function getDefaultAgentBrain(): ResolvedBrain {
+/** Default for newly created agent nodes — OpenRouter-first when key is saved. */
+export function getDefaultAgentBrain(apiKeys: ApiKeys = {}): ResolvedBrain {
+  if (apiKeys.openrouter?.trim()) {
+    return { brain: 'openrouter', model: OPENROUTER_FREE_ROUTER }
+  }
   return pickBestFreeBrain()
 }
 
@@ -58,7 +59,13 @@ export function resolveAgentBrain(
   apiKeys: ApiKeys,
   model?: string
 ): ResolvedBrain {
-  if (isBrainConfigured(requested, apiKeys)) {
+  if (isBrainAvailable(requested, apiKeys)) {
+    if (requested === 'openrouter' && (!model || model === AUTO_ROTATE_MODEL)) {
+      return { brain: requested, model: OPENROUTER_FREE_ROUTER }
+    }
+    if ((requested === 'groq' || requested === 'gemini') && model === AUTO_ROTATE_MODEL) {
+      return { brain: requested, model: undefined }
+    }
     return { brain: requested, model }
   }
 
@@ -91,7 +98,7 @@ export function resolveAgentBrain(
 
   return {
     ...free,
-    // v8 ignore next -- free.model is always set by pickBestFreeBrain; model is a legacy fallback
+    // v8 ignore next -- pickBestFreeBrain always supplies model; branch keeps API stable if that changes
     model: free.model ?? model,
     fallbackNote:
       `${labels[requested]} unavailable on this device.${hint} ` +
@@ -102,10 +109,11 @@ export function resolveAgentBrain(
 export function getBrainCostLabel(brain: BrainType): string {
   switch (brain) {
     case 'local':
+      return '$0 · slow local fallback'
     case 'transformers':
       return '$0 · local'
     case 'openrouter':
-      return '$0 · free models'
+      return '$0 · recommended'
     case 'groq':
     case 'gemini':
       return 'free tier'

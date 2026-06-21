@@ -24,7 +24,7 @@ npm run ci      # full gate
 
 ## Pitfalls
 
-- `base: '/enigma/'` must match GitHub Pages
+- `base: './'` in `vite.config.ts` — works on any GitHub Pages subpath
 - Dynamic `import()` for WebLLM / Transformers.js
 - No backend packages (express, prisma, …)
 - Deprecation warnings: check `overrides` in `package.json` if `npm ci` warns

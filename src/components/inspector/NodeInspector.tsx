@@ -1,11 +1,22 @@
+import { useShallow } from 'zustand/react/shallow'
 import { useWorkflowStore } from '../../stores/workflowStore'
-import type { AgentNodeData, ToolNodeData } from '../../types'
-import { OPENROUTER_FREE_MODELS } from '../../engines/openrouter'
+import { useSettingsStore } from '../../stores/settingsStore'
+import type { AgentNodeData, ChatNodeData, ToolNodeData } from '../../types'
+import {
+  getCachedOpenRouterFreeModels,
+} from '../../engines/openrouter'
 import { GROQ_MODELS } from '../../engines/groq'
 import { GEMINI_MODELS } from '../../engines/gemini'
 import { AVAILABLE_LOCAL_MODELS } from '../../engines/webllm'
 import { TRANSFORMERS_MODELS } from '../../engines/transformers'
 import { getBrainCostLabel } from '../../lib/brainResolver'
+import { getBrainSetupMessage, listBrainOptions } from '../../lib/brainSetup'
+import { AUTO_ROTATE_MODEL, OPENROUTER_FREE_ROUTER } from '../../lib/modelRotation'
+import { getChatPorts, getAgentPorts } from '../../lib/nodePorts'
+import { BaseInspectorShell } from './BaseInspectorShell'
+import { PortLegend } from './PortLegend'
+import { ToolInspectorFields } from './ToolInspectorFields'
+import { InspectorSetupNotice } from './InspectorSetupNotice'
 
 function getModelsForBrain(brain: AgentNodeData['brain']): string[] {
   switch (brain) {
@@ -14,176 +25,201 @@ function getModelsForBrain(brain: AgentNodeData['brain']): string[] {
     case 'transformers':
       return TRANSFORMERS_MODELS
     case 'groq':
-      return GROQ_MODELS
+      return [AUTO_ROTATE_MODEL, ...GROQ_MODELS]
     case 'gemini':
-      return GEMINI_MODELS
+      return [AUTO_ROTATE_MODEL, ...GEMINI_MODELS]
+    case 'openrouter':
+      return [OPENROUTER_FREE_ROUTER, ...getCachedOpenRouterFreeModels()]
     default:
-      return OPENROUTER_FREE_MODELS
+      return [AUTO_ROTATE_MODEL, ...getCachedOpenRouterFreeModels()]
   }
 }
 
+function resolveInspectorModel(
+  brain: AgentNodeData['brain'],
+  model: string | undefined,
+  models: string[]
+): string {
+  if (brain === 'openrouter' && (!model || model === AUTO_ROTATE_MODEL)) {
+    return OPENROUTER_FREE_ROUTER
+  }
+  return model ?? models[0] ?? ''
+}
+
+function modelLabel(model: string): string {
+  if (model === AUTO_ROTATE_MODEL) return 'Auto (rotate on rate limit)'
+  if (model === OPENROUTER_FREE_ROUTER) return 'Auto (rotate free models)'
+  return model
+}
+
 export default function NodeInspector() {
-  const nodes = useWorkflowStore((s) => s.nodes)
+  const selectedNode = useWorkflowStore(
+    useShallow((s) => {
+      const node = s.nodes.find((n) => n.selected)
+      if (!node) return null
+      return { id: node.id, type: node.type, data: node.data }
+    })
+  )
   const updateNodeData = useWorkflowStore((s) => s.updateNodeData)
+  const apiKeys = useSettingsStore((s) => s.apiKeys)
+  const openSettings = useSettingsStore((s) => s.openSettings)
 
-  const selectedNode = nodes.find((n) => n.selected)
-
-  if (!selectedNode || selectedNode.type === 'chat') {
+  if (!selectedNode) {
     return (
       <aside className="sidebar inspector">
         <h3 className="sidebar-title">Block settings</h3>
-        <p className="inspector-empty">Click an Agent or Tool on the canvas to edit it here</p>
+        <div className="inspector-empty-state">
+          <span className="inspector-empty-icon" aria-hidden>
+            ◇
+          </span>
+          <p className="inspector-empty-title">Nothing selected</p>
+          <p className="inspector-empty">
+            Click a block on the canvas to rename it, tune its AI brain, or see its port types.
+          </p>
+        </div>
       </aside>
+    )
+  }
+
+  if (selectedNode.type === 'chat') {
+    const data = selectedNode.data as ChatNodeData
+    const messageCount = data.messages?.length ?? 0
+
+    return (
+      <BaseInspectorShell
+        title="Chat settings"
+        nodeId={selectedNode.id}
+        nodeType="chat"
+        label={data.label || 'Chat'}
+        onLabelChange={(label) => updateNodeData(selectedNode.id, { label })}
+      >
+        <p className="inspector-summary">
+          {messageCount} message{messageCount === 1 ? '' : 's'} in history. Type and send on the
+          canvas.
+        </p>
+        <PortLegend inputs={[]} outputs={getChatPorts()} />
+      </BaseInspectorShell>
     )
   }
 
   if (selectedNode.type === 'agent') {
     const data = selectedNode.data as AgentNodeData
-    const models = getModelsForBrain(data.brain)
+    const brainOptions = listBrainOptions(apiKeys)
+    const brainSetupMessage = getBrainSetupMessage(data.brain, apiKeys)
+    const brainAvailable = !brainSetupMessage
+    const models = brainAvailable ? getModelsForBrain(data.brain) : []
+    const currentModel = brainAvailable
+      ? resolveInspectorModel(data.brain, data.model, models)
+      : ''
 
     return (
-      <aside className="sidebar inspector">
-        <h3 className="sidebar-title">Agent settings</h3>
-        <div className="inspector-fields">
-          <label>
-            Display name
-            <input
-              value={data.label}
-              onChange={(e) => updateNodeData(selectedNode.id, { label: e.target.value })}
-              placeholder="e.g. Homework helper"
-            />
-          </label>
-          <label>
-            Role
-            <input
-              value={data.role}
-              onChange={(e) => updateNodeData(selectedNode.id, { role: e.target.value })}
-              placeholder="e.g. Patient tutor"
-            />
-            <span className="inspector-hint">Short job title the AI sees</span>
-          </label>
-          <label>
-            AI engine
-            <select
-              value={data.brain}
-              onChange={(e) =>
-                updateNodeData(selectedNode.id, {
-                  brain: e.target.value as AgentNodeData['brain'],
-                  model: undefined,
-                })
-              }
-            >
-              <option value="transformers">Transformers.js — $0, works on any PC</option>
-              <option value="local">WebLLM — $0, faster with modern graphics</option>
-              <option value="openrouter">OpenRouter — $0 if you pick :free models</option>
-              <option value="groq">Groq — optional free cloud key</option>
-              <option value="gemini">Gemini — optional free cloud key</option>
-            </select>
-            <span className="inspector-hint">{getBrainCostLabel(data.brain)}</span>
-          </label>
-          <label>
-            Model version
-            <select
-              value={data.model ?? models[0] ?? ''}
-              onChange={(e) => updateNodeData(selectedNode.id, { model: e.target.value })}
-            >
-              {models.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-            <span className="inspector-hint">Smaller = faster on weak laptops</span>
-          </label>
-          <label>
-            Instructions (system prompt)
-            <textarea
-              rows={5}
-              value={data.systemPrompt}
-              onChange={(e) => updateNodeData(selectedNode.id, { systemPrompt: e.target.value })}
-              placeholder="How should this agent behave? Tone, rules, format…"
-            />
-            <span className="inspector-hint">This is the most important field — be specific</span>
-          </label>
-        </div>
-      </aside>
+      <BaseInspectorShell
+        title="Agent settings"
+        nodeId={selectedNode.id}
+        nodeType="agent"
+        label={data.label}
+        onLabelChange={(label) => updateNodeData(selectedNode.id, { label })}
+      >
+        <PortLegend inputs={getAgentPorts().filter((p) => p.direction === 'in')} outputs={getAgentPorts().filter((p) => p.direction === 'out')} />
+        <label>
+          Role
+          <input
+            data-tutorial-target="inspector-role"
+            value={data.role}
+            onChange={(e) => updateNodeData(selectedNode.id, { role: e.target.value })}
+            placeholder="e.g. Patient tutor"
+          />
+          <span className="inspector-hint">Short job title the AI sees</span>
+        </label>
+        <label>
+          AI engine
+          <select
+            value={data.brain}
+            onChange={(e) =>
+              updateNodeData(selectedNode.id, {
+                brain: e.target.value as AgentNodeData['brain'],
+                model: undefined,
+              })
+            }
+          >
+            {brainOptions.map((opt) => (
+              <option key={opt.brain} value={opt.brain} disabled={!opt.available}>
+                {opt.optionLabel}
+                {!opt.available ? ' — locked' : ''}
+              </option>
+            ))}
+          </select>
+          <span className="inspector-hint">{getBrainCostLabel(data.brain)}</span>
+        </label>
+        {brainSetupMessage && (
+          <InspectorSetupNotice
+            message={brainSetupMessage}
+            onOpenKeys={() => openSettings()}
+            onOpenPrivacy={
+              data.brain === 'openrouter' || data.brain === 'groq' || data.brain === 'gemini'
+                ? () => openSettings('privacy')
+                : undefined
+            }
+          />
+        )}
+        {brainAvailable &&
+          (data.brain === 'openrouter' || data.brain === 'groq' || data.brain === 'gemini') && (
+          <aside className="inspector-safety inspector-safety--cloud" aria-label="Cloud AI privacy notice">
+            <p className="inspector-safety-title">Cloud engine — data leaves your browser</p>
+            <p className="inspector-safety-summary">
+              Everything wired into this Agent (files, web pages, clipboard text) is sent to your chosen
+              provider using your API key. Open <strong>Keys → Privacy &amp; cloud providers</strong> for
+              official per-provider settings and risks. Do not send secrets you would not paste into their chat.
+            </p>
+          </aside>
+        )}
+        <label>
+          Model version
+          <select
+            value={currentModel}
+            disabled={!brainAvailable}
+            onChange={(e) => updateNodeData(selectedNode.id, { model: e.target.value })}
+          >
+            {brainAvailable ? (
+              models.map((m) => (
+                <option key={m} value={m}>
+                  {modelLabel(m)}
+                </option>
+              ))
+            ) : (
+              <option value="">Locked — configure engine above first</option>
+            )}
+          </select>
+          <span className="inspector-hint">
+            {!brainAvailable
+              ? 'Models unlock when the selected engine is configured'
+              : data.brain === 'openrouter'
+                ? 'Auto rotates between free models when one hits a limit'
+                : 'Smaller = faster on weak laptops'}
+          </span>
+        </label>
+        <label>
+          Instructions (system prompt)
+          <textarea
+            rows={5}
+            value={data.systemPrompt}
+            onChange={(e) => updateNodeData(selectedNode.id, { systemPrompt: e.target.value })}
+            placeholder="How should this agent behave? Tone, rules, format…"
+          />
+          <span className="inspector-hint">This is the most important field — be specific</span>
+        </label>
+      </BaseInspectorShell>
     )
   }
 
   if (selectedNode.type === 'tool') {
-    const data = selectedNode.data as ToolNodeData
-
     return (
-      <aside className="sidebar inspector">
-        <h3 className="sidebar-title">Tool settings</h3>
-        <div className="inspector-fields">
-          <label>
-            Label
-            <input
-              value={data.label}
-              onChange={(e) => updateNodeData(selectedNode.id, { label: e.target.value })}
-            />
-          </label>
-          <label>
-            Tool Type
-            <select
-              value={data.toolType}
-              onChange={(e) =>
-                updateNodeData(selectedNode.id, {
-                  toolType: e.target.value as ToolNodeData['toolType'],
-                })
-              }
-            >
-              <option value="file-reader">File Reader</option>
-              <option value="web-scraper">Web Scraper</option>
-              <option value="speech">Speech</option>
-            </select>
-          </label>
-          {data.toolType === 'web-scraper' && (
-            <label>
-              Default URL
-              <input
-                value={data.config?.url ?? ''}
-                onChange={(e) =>
-                  updateNodeData(selectedNode.id, {
-                    config: { ...data.config, url: e.target.value },
-                  })
-                }
-                placeholder="https://example.com"
-              />
-            </label>
-          )}
-          {data.toolType === 'speech' && (
-            <>
-              <label>
-                Mode
-                <select
-                  value={data.config?.mode ?? 'stt'}
-                  onChange={(e) =>
-                    updateNodeData(selectedNode.id, {
-                      config: { ...data.config, mode: e.target.value },
-                    })
-                  }
-                >
-                  <option value="stt">Speech-to-Text (listen)</option>
-                  <option value="tts">Text-to-Speech (speak)</option>
-                  <option value="both">Listen then speak</option>
-                </select>
-              </label>
-              <label>
-                Language
-                <input
-                  value={data.config?.language ?? 'en-US'}
-                  onChange={(e) =>
-                    updateNodeData(selectedNode.id, {
-                      config: { ...data.config, language: e.target.value },
-                    })
-                  }
-                  placeholder="en-US"
-                />
-              </label>
-            </>
-          )}
-        </div>
-      </aside>
+      <ToolInspectorFields
+        key={selectedNode.id}
+        nodeId={selectedNode.id}
+        data={selectedNode.data as ToolNodeData}
+        updateNodeData={updateNodeData}
+      />
     )
   }
 

@@ -29,9 +29,9 @@ function AnimatedEdgeComponent({
     targetPosition,
   })
 
-  const thinkingNodes = useExecutionStore((s) => s.thinkingNodes)
-  const isActive =
-    thinkingNodes.has(source) || thinkingNodes.has(target)
+  const isActive = useExecutionStore(
+    (s) => s.thinkingNodes.has(source) || s.thinkingNodes.has(target)
+  )
 
   return (
     <>

@@ -18,20 +18,19 @@ vi.mock('../../src/engines', () => ({
   getEngine: vi.fn(() => mockEngine),
 }))
 
-vi.mock('../../src/tools', () => ({
+vi.mock('../../src/tools/fileReader', () => ({
   readLocalFile: vi.fn(async () => ({
     name: 'essay.txt',
     content: 'My homework content',
     size: 100,
     type: 'text/plain',
   })),
-  scrapeWebPage: vi.fn(async () => ({
-    url: 'https://x.com',
-    title: 'T',
-    text: 'body',
-    links: [],
-  })),
+}))
+
+vi.mock('../../src/tools/speech', () => ({
   runSpeechTool: vi.fn(async () => 'Transcript: test'),
+  isSpeechRecognitionAvailable: vi.fn(() => true),
+  isSpeechSynthesisAvailable: vi.fn(() => true),
 }))
 
 vi.mock('../../src/stores/executionStore', () => ({
@@ -69,7 +68,7 @@ describe('DAG orchestrator — remaining paths', () => {
   })
 
   it('executes file-reader tool (student uploads homework locally)', async () => {
-    const { readLocalFile } = await import('../../src/tools')
+    const { readLocalFile } = await import('../../src/tools/fileReader')
     const chat = makeChat('c')
     const tool = makeTool('t', 'file-reader')
     const agent = makeAgent('a')
@@ -86,7 +85,7 @@ describe('DAG orchestrator — remaining paths', () => {
   })
 
   it('executes speech tool with STT config', async () => {
-    const { runSpeechTool } = await import('../../src/tools')
+    const { runSpeechTool } = await import('../../src/tools/speech')
     const chat = makeChat('c')
     const tool = makeTool('t', 'speech', { mode: 'stt', language: 'pl-PL' })
     const orch = new DAGOrchestrator([chat, tool], [edge('e', 'c', 't')], {}, vi.fn())
@@ -115,5 +114,42 @@ describe('DAG orchestrator — remaining paths', () => {
     )
     const result = await orch.execute('x')
     expect(result).toBe('')
+  })
+
+  it('rejects cloud tools without API keys', async () => {
+    const chat = makeChat('c')
+    const tool = makeTool('t', 'groq-transcribe')
+    const orch = new DAGOrchestrator([chat, tool], [edge('e', 'c', 't')], {}, vi.fn())
+    const out = await orch.execute('audio')
+    expect(out).toContain('Groq API key')
+  })
+
+  it('forwards tool context log to orchestrator', async () => {
+    const logs: { level: string; message: string }[] = []
+    const registry = await import('../../src/tools/registry')
+    const baseGetTool = registry.getTool
+    vi.spyOn(registry, 'getTool').mockImplementation((id) => {
+      const tool = baseGetTool(id)
+      if (id !== 'text-transform') return tool
+      return {
+        ...tool,
+        run: async (input, config, ctx) => {
+          ctx.log('warn', 'tool diagnostic')
+          return baseGetTool('text-transform').run(input, config, ctx)
+        },
+      }
+    })
+
+    const chat = makeChat('c')
+    const tool = makeTool('t', 'text-transform', { mode: 'trim' })
+    const orch = new DAGOrchestrator(
+      [chat, tool],
+      [edge('e', 'c', 't')],
+      {},
+      (e) => logs.push({ level: e.level, message: e.message })
+    )
+    await orch.execute('  hi  ')
+    expect(logs.some((l) => l.level === 'warn' && l.message === 'tool diagnostic')).toBe(true)
+    vi.restoreAllMocks()
   })
 })

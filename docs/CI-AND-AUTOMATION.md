@@ -1,0 +1,95 @@
+# CI and automation
+
+How GitHub Actions, Dependabot, and labels work in this repo.
+
+---
+
+## Workflows overview
+
+| Workflow | Trigger | Purpose |
+| -------- | ------- | ------- |
+| **CI** | Push/PR to `main`, manual | `npm run ci` + coverage artifact |
+| **Deploy** | Push to `main`, manual | Build `dist/` → GitHub Pages |
+| **CodeQL** | Push/PR, weekly Mon 06:00 UTC, manual | TypeScript security scan |
+| **Labeler** | PR opened/sync | Path-based labels |
+
+There is **no npm publish workflow** — this project is not an npm package.
+
+Workflow files: [`.github/workflows/`](../.github/workflows/README.md).
+
+---
+
+## CI merge gate
+
+The `ci` script in `package.json`:
+
+```text
+npm audit --audit-level=moderate
+  → lint
+  → typecheck
+  → test:coverage (100% statements/branches/functions/lines)
+  → build
+```
+
+**Recommended branch protection:** require status check **CI** before merge.
+
+Deploy trusts CI on `main` and only runs `npm run build` for defense-in-depth.
+
+---
+
+## Deploy
+
+See [DEPLOYMENT.md](DEPLOYMENT.md). Uses `actions/deploy-pages` + OIDC —
+no long-lived `GITHUB_TOKEN` in secrets for Pages.
+
+Live site (canonical): <https://sakurablush.github.io/zeroagent-studio/>
+
+---
+
+## CodeQL
+
+- Language: TypeScript, `build-mode: none` (no compile step for analysis).
+- Query pack: `security-and-quality`.
+- Results appear under **Security → Code scanning**.
+
+---
+
+## Dependabot
+
+[`.github/dependabot.yml`](../.github/dependabot.yml) — weekly npm updates,
+grouped (Vite/React, testing, TypeScript/ESLint, AI runtimes, security).
+
+Verify every Dependabot PR with **CI** before merge.
+
+---
+
+## Labels
+
+[`.github/labeler.yml`](../.github/labeler.yml) applies on PRs:
+
+| Label | Paths |
+| ----- | ----- |
+| `ci` / `infrastructure` | `.github/**` |
+| `dependencies` | `package.json`, lockfile |
+| `code` | `src/**` |
+| `tests` | `tests/**` |
+| `tools` | `src/tools/**` |
+| `security` | SECURITY docs, key storage, custom script |
+| `documentation` | `docs/**`, `*.md` |
+
+---
+
+## Coverage artifact
+
+CI uploads `coverage/` for 30 days — useful when reviewing PRs without a local run.
+
+---
+
+## Local parity
+
+```bash
+npm ci
+npm run ci
+```
+
+Must match GitHub Actions before you push.

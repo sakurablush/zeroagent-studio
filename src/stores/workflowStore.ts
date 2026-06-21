@@ -3,6 +3,20 @@ import type { Node, Edge, OnNodesChange, OnEdgesChange, OnConnect, Connection } 
 import { applyNodeChanges, applyEdgeChanges, addEdge } from '@xyflow/react'
 import type { AgentNodeData, ToolNodeData, ChatNodeData } from '../types'
 import { saveWorkflow, loadWorkflows, deleteWorkflow } from '../db'
+import { migrateWorkflow } from '../lib/workflowMigration'
+import {
+  applyImportedWorkflow,
+  buildWorkflowExportDocument,
+  downloadWorkflowExport,
+  type WorkflowExportDocument,
+} from '../lib/workflowIo'
+import {
+  describeConnectionRejection,
+  isValidWorkflowConnection,
+  normalizeConnection,
+} from '../lib/connectionValidation'
+import { useConnectionStore } from './connectionStore'
+import { useDebugStore } from './debugStore'
 
 interface WorkflowState {
   nodes: Node[]
@@ -24,6 +38,11 @@ interface WorkflowState {
   newWorkflow: () => void
   getWorkflowList: () => Promise<{ id: number; name: string; updatedAt: number }[]>
   removeWorkflow: (id: number) => Promise<void>
+  deleteNode: (nodeId: string) => void
+  deleteSelectedNodes: () => void
+  exportWorkflowFile: () => void
+  importWorkflowDocument: (document: WorkflowExportDocument) => void
+  hasCanvasWork: () => boolean
 }
 
 export const useWorkflowStore = create<WorkflowState>((set, get) => ({
@@ -42,7 +61,25 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   },
 
   onConnect: (connection: Connection) => {
-    set({ edges: addEdge(connection, get().edges), isDirty: true })
+    const nodes = get().nodes
+    const edges = get().edges
+    const normalized = normalizeConnection(connection, nodes)
+    if (!normalized || !isValidWorkflowConnection(normalized, nodes, edges)) {
+      const reason = describeConnectionRejection(connection, nodes, edges)
+      if (reason) {
+        useConnectionStore.getState().recordRejection(reason)
+        useDebugStore.getState().addLog({
+          level: 'warn',
+          source: 'Canvas',
+          message: reason,
+        })
+      }
+      return
+    }
+    set({
+      edges: addEdge({ ...normalized, type: 'animated' }, edges),
+      isDirty: true,
+    })
   },
 
   setNodes: (nodes) => set({ nodes }),
@@ -86,9 +123,11 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     const workflows = await loadWorkflows()
     const workflow = workflows.find((w) => w.id === id)
     if (workflow) {
+      const nodes = workflow.nodes as unknown as Node[]
+      const migrated = migrateWorkflow(nodes, workflow.edges as Edge[])
       set({
-        nodes: workflow.nodes as unknown as Node[],
-        edges: workflow.edges as Edge[],
+        nodes: migrated.nodes,
+        edges: migrated.edges,
         workflowId: workflow.id ?? null,
         workflowName: workflow.name,
         isDirty: false,
@@ -120,5 +159,55 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     if (get().workflowId === id) {
       get().newWorkflow()
     }
+  },
+
+  deleteNode: (nodeId) => {
+    set({
+      nodes: get().nodes.filter((n) => n.id !== nodeId),
+      edges: get().edges.filter((e) => e.source !== nodeId && e.target !== nodeId),
+      isDirty: true,
+    })
+  },
+
+  deleteSelectedNodes: () => {
+    const ids = new Set(get().nodes.filter((n) => n.selected).map((n) => n.id))
+    if (ids.size === 0) return
+    set({
+      nodes: get().nodes.filter((n) => !ids.has(n.id)),
+      edges: get().edges.filter((e) => !ids.has(e.source) && !ids.has(e.target)),
+      isDirty: true,
+    })
+  },
+
+  hasCanvasWork: () => {
+    const { nodes, isDirty } = get()
+    return nodes.length > 0 || isDirty
+  },
+
+  exportWorkflowFile: () => {
+    const { nodes, edges, workflowName } = get()
+    const doc = buildWorkflowExportDocument(workflowName, nodes, edges)
+    downloadWorkflowExport(doc)
+    useDebugStore.getState().addLog({
+      level: 'success',
+      source: 'Workflow',
+      message: `Exported "${doc.workflow.name}" to .zeroagent.json`,
+    })
+  },
+
+  importWorkflowDocument: (document) => {
+    const applied = applyImportedWorkflow(document)
+    set({
+      nodes: applied.nodes,
+      edges: applied.edges,
+      workflowName: applied.name,
+      workflowId: null,
+      isDirty: true,
+    })
+    useDebugStore.getState().addLog({
+      level: 'success',
+      source: 'Workflow',
+      message: `Imported "${applied.name}" (${applied.nodes.length} blocks)`,
+    })
   },
 }))

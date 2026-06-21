@@ -4,9 +4,11 @@ import {
   resolveAgentBrain,
   getDefaultAgentBrain,
   getBrainCostLabel,
+  isBrainAvailable,
   DEFAULT_TRANSFORMERS_MODEL,
-  DEFAULT_LOCAL_WEBLLM_MODEL,
+  OPENROUTER_FREE_ROUTER,
 } from '../../src/lib/brainResolver'
+import { AUTO_ROTATE_MODEL } from '../../src/lib/modelRotation'
 import * as webllm from '../../src/engines/webllm'
 
 vi.mock('../../src/engines/webllm', () => ({
@@ -15,103 +17,111 @@ vi.mock('../../src/engines/webllm', () => ({
 
 const mockedWebGPU = vi.mocked(webllm.isWebGPUAvailable)
 
-describe('brainResolver — Prometheus access for users without money', () => {
+describe('brainResolver', () => {
   beforeEach(() => {
     mockedWebGPU.mockReturnValue(false)
   })
 
   describe('pickBestFreeBrain', () => {
-    it('picks Transformers.js on a 2015 school laptop without WebGPU', () => {
-      mockedWebGPU.mockReturnValue(false)
+    it('picks Transformers.js as CPU-friendly fallback', () => {
       const result = pickBestFreeBrain()
       expect(result.brain).toBe('transformers')
       expect(result.model).toBe(DEFAULT_TRANSFORMERS_MODEL)
     })
-
-    it('picks WebLLM with smallest model when WebGPU is available', () => {
-      mockedWebGPU.mockReturnValue(true)
-      const result = pickBestFreeBrain()
-      expect(result.brain).toBe('local')
-      expect(result.model).toBe(DEFAULT_LOCAL_WEBLLM_MODEL)
-    })
   })
 
-  describe('resolveAgentBrain — real-life scenarios', () => {
-    it('keeps OpenRouter when student pasted a free-tier key', () => {
-      const result = resolveAgentBrain('openrouter', {
-        openrouter: 'sk-or-free-tier-key',
-      })
+  describe('resolveAgentBrain', () => {
+    it('keeps OpenRouter when key present and defaults to free router', () => {
+      const result = resolveAgentBrain('openrouter', { openrouter: 'sk-or-key' })
       expect(result.brain).toBe('openrouter')
-      expect(result.fallbackNote).toBeUndefined()
+      expect(result.model).toBe(OPENROUTER_FREE_ROUTER)
     })
 
-    it('falls back locally when user drags OpenRouter agent but has no key', () => {
+    it('falls back locally when OpenRouter key missing', () => {
       const result = resolveAgentBrain('openrouter', {})
       expect(result.brain).toBe('transformers')
       expect(result.fallbackNote).toContain('OpenRouter')
-      expect(result.fallbackNote).toContain('openrouter.ai/keys')
-      expect(result.fallbackNote).toContain('no key needed')
     })
 
-    it('falls back when API key is only whitespace (user pressed spacebar)', () => {
-      const result = resolveAgentBrain('groq', { groq: '   \t  ' })
+    it('falls back when API key is whitespace', () => {
+      const result = resolveAgentBrain('groq', { groq: '   ' })
       expect(result.brain).toBe('transformers')
-      expect(result.fallbackNote).toContain('Groq')
     })
 
-    it('guides Gemini users to free tier when key missing', () => {
+    it('falls back from WebLLM when WebGPU missing', () => {
+      const result = resolveAgentBrain('local', {})
+      expect(result.brain).toBe('transformers')
+      expect(result.fallbackNote).toContain('WebGPU')
+    })
+
+    it('preserves custom model when brain available', () => {
+      const result = resolveAgentBrain('transformers', {}, 'Xenova/custom')
+      expect(result.model).toBe('Xenova/custom')
+    })
+
+    it('guides Groq users when key missing', () => {
+      const result = resolveAgentBrain('groq', {})
+      expect(result.fallbackNote).toContain('console.groq.com')
+    })
+
+    it('guides Gemini users when key missing', () => {
       const result = resolveAgentBrain('gemini', {})
       expect(result.fallbackNote).toContain('aistudio.google.com')
     })
 
-    it('falls back from WebLLM to Transformers when WebGPU missing', () => {
-      mockedWebGPU.mockReturnValue(false)
-      const result = resolveAgentBrain('local', {})
-      expect(result.brain).toBe('transformers')
-      expect(result.fallbackNote).toContain('WebGPU not detected')
-    })
-
-    it('preserves custom model when requested brain is available', () => {
-      const result = resolveAgentBrain('transformers', {}, 'Xenova/custom-model')
-      expect(result.brain).toBe('transformers')
-      expect(result.model).toBe('Xenova/custom-model')
-    })
-
-    it('uses free fallback model when cloud brain unavailable and no model passed', () => {
-      const result = resolveAgentBrain('openrouter', {})
-      expect(result.model).toBe(DEFAULT_TRANSFORMERS_MODEL)
-    })
-    it('falls back for unknown brain type (corrupted saved workflow)', () => {
-      mockedWebGPU.mockReturnValue(false)
-      const result = resolveAgentBrain('legacy-brain' as never, {})
-      expect(result.brain).toBe('transformers')
-      expect(result.fallbackNote).toContain('no key needed')
+    it('treats auto sentinel as default cloud model', () => {
+      const groq = resolveAgentBrain('groq', { groq: 'gsk' }, AUTO_ROTATE_MODEL)
+      expect(groq.brain).toBe('groq')
+      expect(groq.model).toBeUndefined()
     })
   })
 
   describe('getDefaultAgentBrain', () => {
-    it('never returns a cloud brain that requires payment', () => {
-      const defaults = getDefaultAgentBrain()
-      expect(['local', 'transformers']).toContain(defaults.brain)
+    it('prefers OpenRouter when key is saved', () => {
+      const defaults = getDefaultAgentBrain({ openrouter: 'sk-or-key' })
+      expect(defaults.brain).toBe('openrouter')
+      expect(defaults.model).toBe(OPENROUTER_FREE_ROUTER)
+    })
+
+    it('uses Transformers when no cloud key', () => {
+      const defaults = getDefaultAgentBrain({})
+      expect(defaults.brain).toBe('transformers')
+    })
+  })
+
+  describe('isBrainAvailable', () => {
+    it('requires keys for cloud brains', () => {
+      expect(isBrainAvailable('openrouter', {})).toBe(false)
+      expect(isBrainAvailable('openrouter', { openrouter: 'sk' })).toBe(true)
+      expect(isBrainAvailable('transformers', {})).toBe(true)
+    })
+
+    it('requires WebGPU for local WebLLM', () => {
+      mockedWebGPU.mockReturnValue(true)
+      expect(isBrainAvailable('local', {})).toBe(true)
+    })
+
+    it('returns false for unknown brain types', () => {
+      expect(isBrainAvailable('unknown' as never, {})).toBe(false)
     })
   })
 
   describe('getBrainCostLabel', () => {
-    it('labels local brains as $0', () => {
+    it('labels OpenRouter as recommended', () => {
+      expect(getBrainCostLabel('openrouter')).toBe('$0 · recommended')
+    })
+
+    it('labels WebLLM as slow fallback', () => {
+      expect(getBrainCostLabel('local')).toContain('slow')
+    })
+
+    it('labels transformers as local', () => {
       expect(getBrainCostLabel('transformers')).toBe('$0 · local')
-      expect(getBrainCostLabel('local')).toBe('$0 · local')
     })
 
-    it('labels OpenRouter as free models not paid', () => {
-      expect(getBrainCostLabel('openrouter')).toBe('$0 · free models')
-    })
-
-    it('returns free tier for optional cloud providers', () => {
+    it('labels cloud tiers', () => {
       expect(getBrainCostLabel('groq')).toBe('free tier')
       expect(getBrainCostLabel('gemini')).toBe('free tier')
-    })
-
-    it('returns empty for unknown brain type', () => {
       expect(getBrainCostLabel('unknown' as never)).toBe('')
     })
   })

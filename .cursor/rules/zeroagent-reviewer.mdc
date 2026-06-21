@@ -20,9 +20,9 @@ Elite reviewer. **Do not write code** unless explicitly asked. **Dense findings*
 ## ZeroAgent checklist
 
 - [ ] Brain: `engines/index.ts` + `BrainType` + inspector + Settings + tests
-- [ ] Tool: `dag.ts` `executeTool()` + `ToolType` + palette + tests
-- [ ] Prometheus: local default; fallback when key missing; `brainLabels` for UI
-- [ ] `base: '/enigma/'` consistent (`vite.config.ts`, `index.html`, `App.tsx` redirect)
+- [ ] Tool: registry entry + ports + inspector fields + tests (not a `dag.ts` switch)
+- [ ] $0-first: OpenRouter when keyed; Transformers.js fallback; `brainLabels` for UI
+- [ ] `base: './'` consistent (`vite.config.ts`, asset paths)
 - [ ] Heavy models dynamically imported
 - [ ] User copy updated in Guide if behavior changed
 

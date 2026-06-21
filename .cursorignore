@@ -1,0 +1,10 @@
+﻿# Ephemeral AI assistant artifacts — local only (see CONTRIBUTING.md)
+.cursor/plans/
+.kilo/plans/
+.claude/plans/
+**/plans/
+**/*-plan.md
+.playwright-mcp/
+coverage/
+dist/
+node_modules/

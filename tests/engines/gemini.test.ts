@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createGeminiEngine, GEMINI_MODELS } from '../../src/engines/gemini'
+import { AUTO_ROTATE_MODEL } from '../../src/lib/modelRotation'
 
 describe('Gemini engine', () => {
   beforeEach(() => {
@@ -42,7 +43,11 @@ describe('Gemini engine', () => {
 
     const engine = createGeminiEngine('AIza_test')
     await engine.chat([{ role: 'user', content: 'Hi' }])
-    expect(String(vi.mocked(fetch).mock.calls[0][0])).toContain(GEMINI_MODELS[0])
+    const url = String(vi.mocked(fetch).mock.calls[0][0])
+    const init = vi.mocked(fetch).mock.calls[0][1] as RequestInit
+    expect(url).toContain(GEMINI_MODELS[0])
+    expect(url).not.toContain('AIza_test')
+    expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('AIza_test')
   })
 
   it('parses usageMetadata from Gemini response', async () => {
@@ -96,5 +101,35 @@ describe('Gemini engine', () => {
     await expect(
       createGeminiEngine('bad').chat([{ role: 'user', content: 'Hi' }])
     ).rejects.toThrow(/403/)
+  })
+
+  it('uses explicit model when specified', async () => {
+    const fetchMock = vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Lite' }] } }],
+      }),
+    } as Response)
+
+    await createGeminiEngine('AIza_test').chat(
+      [{ role: 'user', content: 'Hi' }],
+      { model: GEMINI_MODELS[1] }
+    )
+    expect(String(fetchMock.mock.calls[0][0])).toContain(GEMINI_MODELS[1])
+  })
+
+  it('honors auto rotate sentinel model option', async () => {
+    const fetchMock = vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Auto' }] } }],
+      }),
+    } as Response)
+
+    await createGeminiEngine('AIza_test').chat(
+      [{ role: 'user', content: 'Hi' }],
+      { model: AUTO_ROTATE_MODEL }
+    )
+    expect(String(fetchMock.mock.calls[0][0])).toContain(GEMINI_MODELS[0])
   })
 })

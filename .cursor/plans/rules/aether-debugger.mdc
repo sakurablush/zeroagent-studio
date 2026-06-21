@@ -1,8 +1,0 @@
----
-description: DEPRECATED — use zeroagent-debugger.mdc in .cursor/rules/
-alwaysApply: false
----
-
-# Moved
-
-Canonical rule: [`.cursor/rules/zeroagent-debugger.mdc`](../../rules/zeroagent-debugger.mdc)

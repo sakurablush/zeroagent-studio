@@ -11,6 +11,10 @@ type RecognitionResultList = {
   length: number
 }
 
+interface RecognitionErrorEvent extends Event {
+  error: string
+}
+
 interface RecognitionEvent extends Event {
   results: RecognitionResultList
 }
@@ -20,7 +24,7 @@ interface RecognitionInstance extends EventTarget {
   interimResults: boolean
   maxAlternatives: number
   onresult: ((event: RecognitionEvent) => void) | null
-  onerror: (() => void) | null
+  onerror: ((event: RecognitionErrorEvent) => void) | null
   onend: (() => void) | null
   start: () => void
   stop: () => void
@@ -43,6 +47,21 @@ export function isSpeechRecognitionAvailable(): boolean {
 
 export function isSpeechSynthesisAvailable(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window
+}
+
+function mapRecognitionError(error: string): string {
+  switch (error) {
+    case 'not-allowed':
+      return 'Microphone permission denied'
+    case 'no-speech':
+      return 'No speech detected'
+    case 'audio-capture':
+      return 'No microphone found'
+    case 'network':
+      return 'Speech recognition network error'
+    default:
+      return 'Speech recognition failed'
+  }
 }
 
 export function listenForSpeech(language = 'en-US', timeoutMs = 15000): Promise<string> {
@@ -68,9 +87,9 @@ export function listenForSpeech(language = 'en-US', timeoutMs = 15000): Promise<
       resolve(transcript)
     }
 
-    recognition.onerror = () => {
+    recognition.onerror = (event) => {
       clearTimeout(timer)
-      reject(new Error('Speech recognition failed'))
+      reject(new Error(mapRecognitionError(event.error)))
     }
 
     recognition.onend = () => clearTimeout(timer)
@@ -84,6 +103,7 @@ export function speakText(text: string, language = 'en-US'): Promise<void> {
   }
 
   return new Promise((resolve, reject) => {
+    window.speechSynthesis.cancel?.()
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = language
     utterance.onend = () => resolve()
@@ -92,19 +112,38 @@ export function speakText(text: string, language = 'en-US'): Promise<void> {
   })
 }
 
+export function stopSpeaking(): void {
+  if (isSpeechSynthesisAvailable()) {
+    window.speechSynthesis.cancel?.()
+  }
+}
+
+export async function previewListen(language = 'en-US'): Promise<string> {
+  return listenForSpeech(language)
+}
+
+export async function previewSpeak(text: string, language = 'en-US'): Promise<void> {
+  if (!text.trim()) throw new Error('No text to speak')
+  await speakText(text, language)
+}
+
 export async function runSpeechTool(input: string, options: SpeechOptions = {}): Promise<string> {
   const mode = options.mode ?? 'stt'
   const language = options.language ?? 'en-US'
   const parts: string[] = []
+  let transcript = ''
 
   if (mode === 'stt' || mode === 'both') {
     parts.push(input.trim() || 'Listening... (speak now)')
-    const transcript = await listenForSpeech(language)
+    transcript = await listenForSpeech(language)
     parts.push(`Transcript: ${transcript}`)
   }
 
   if (mode === 'tts' || mode === 'both') {
-    const textToSpeak = options.text?.trim() || input.trim()
+    const textToSpeak =
+      mode === 'both'
+        ? transcript || options.text?.trim() || input.trim()
+        : options.text?.trim() || input.trim()
     if (!textToSpeak) throw new Error('No text provided for speech synthesis')
     await speakText(textToSpeak, language)
     parts.push(`Spoken: ${textToSpeak.slice(0, 500)}`)

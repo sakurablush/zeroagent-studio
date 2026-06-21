@@ -7,6 +7,7 @@ export interface EngineOptions {
   model?: string
   temperature?: number
   maxTokens?: number
+  onModelRetry?: (from: string, to: string, error: string) => void
 }
 
 export interface EngineResult {

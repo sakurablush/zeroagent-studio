@@ -1,8 +1,9 @@
 import type { Node, Edge } from '@xyflow/react'
+import type { ToolType } from '../tools/registry'
+
+export type { ToolType } from '../tools/registry'
 
 export type BrainType = 'local' | 'transformers' | 'openrouter' | 'groq' | 'gemini'
-
-export type ToolType = 'file-reader' | 'web-scraper' | 'speech'
 
 export interface AgentNodeData extends Record<string, unknown> {
   label: string
@@ -19,6 +20,8 @@ export interface ToolNodeData extends Record<string, unknown> {
   toolType: ToolType
   config?: Record<string, string>
   isActive?: boolean
+  isThinking?: boolean
+  lastOutput?: string
 }
 
 export interface ChatNodeData extends Record<string, unknown> {
@@ -63,6 +66,8 @@ export interface DebugLogEntry {
 }
 
 export interface ExecutionContext {
-  variables: Record<string, string>
-  toolResults: Record<string, string>
+  variables: Record<string, Record<string, import('../lib/ports').PortValue>>
+  toolResults: Record<string, Record<string, import('../lib/ports').PortValue>>
+  /** @deprecated Legacy flat string lookup — use port maps */
+  legacyVariables?: Record<string, string>
 }

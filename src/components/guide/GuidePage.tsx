@@ -2,20 +2,25 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import './guide.css'
 import { navigateTo } from '../../lib/appRoute'
+import { getSiteStats } from '../../lib/siteStats'
 
 const SECTIONS = [
   { id: 'welcome', label: 'Welcome' },
   { id: 'quick-start', label: 'Quick start' },
+  { id: 'quests', label: 'Guided quests' },
   { id: 'interface', label: 'The screen' },
   { id: 'nodes', label: 'Building blocks' },
   { id: 'wiring', label: 'Connecting blocks' },
   { id: 'running', label: 'When you press send' },
   { id: 'brains', label: 'Choosing an AI' },
   { id: 'tools', label: 'Tools explained' },
+  { id: 'staying-safe', label: 'Staying safe' },
+  { id: 'privacy', label: 'Privacy & trust' },
   { id: 'examples', label: 'Ideas to try' },
   { id: 'debug', label: 'Activity log' },
   { id: 'save', label: 'Saving your work' },
   { id: 'tips', label: 'When something breaks' },
+  { id: 'opensource', label: 'Open source & support' },
   { id: 'faq', label: 'FAQ' },
 ] as const
 
@@ -24,6 +29,7 @@ function scrollToSection(id: string) {
 }
 
 export default function GuidePage() {
+  const stats = getSiteStats()
   const [activeSection, setActiveSection] = useState<string>('welcome')
 
   useEffect(() => {
@@ -79,8 +85,10 @@ export default function GuidePage() {
           <p className="guide-lead">
             Imagine a flowchart where each box can do something useful — read your notes, open a web
             page, listen to you speak, or ask an AI a question. You draw the chart, connect the boxes
-            with lines, and the app runs them in order. All of this happens in your browser. You can
-            start for <strong>$0</strong>: no credit card, no API key, no new computer.
+            with typed ports (colored dots), and the app runs them in order. All of this happens in your
+            browser. You can start for <strong>$0</strong>: no credit card, no API key, no new computer.
+            Three <strong>guided quests</strong> walk you through real workflows if you prefer learning
+            by doing.
           </p>
           <div className="guide-hero-cards">
             <div className="guide-mini-card">
@@ -95,8 +103,8 @@ export default function GuidePage() {
             </div>
             <div className="guide-mini-card">
               <span className="guide-mini-icon">🔒</span>
-              <strong>Your files & keys</strong>
-              <span>Stay on your device</span>
+              <strong>Your data</strong>
+              <span>No account · no analytics · keys never sent to us</span>
             </div>
           </div>
         </motion.section>
@@ -141,10 +149,77 @@ export default function GuidePage() {
             </li>
           </ol>
           <div className="guide-callout guide-callout--tip">
+            <strong>Want a guided tour?</strong> On the welcome screen, pick{' '}
+            <strong>Snack Investigator</strong>, <strong>Pipeline Apprentice</strong>, or{' '}
+            <strong>Encoding Chain</strong>. Replay any time from the header <strong>Quests</strong> menu.
+          </div>
+          <div className="guide-callout guide-callout--tip">
             <strong>Feels slow the first time?</strong> Totally normal. You are pulling a small AI
             brain into browser storage. Coffee break length on slow Wi‑Fi. Later runs are much
             snappier.
           </div>
+        </section>
+
+        <section id="quests" className="guide-section">
+          <h2>Guided quests — learn by doing</h2>
+          <p>
+            Three interactive walkthroughs ship with the app. Each one clears the canvas, spotlights the
+            right UI element, and advances when you complete the step — like a quest log in a game.
+            Progress is saved per quest in your browser (no account).
+          </p>
+
+          <div className="guide-grid-2">
+            <div className="guide-card">
+              <h3>Late-Night Snack Investigator</h3>
+              <p className="guide-example-flow">Snack Investigator · Chat → Web Scraper → Agent</p>
+              <p>
+                Best first quest. You drag three blocks, wire typed ports (**Message**, **In**, **Context**),
+                paste a food URL (e.g. Wikipedia pizza), and let an AI play snack critic. No API key required.
+              </p>
+              <p className="guide-muted">
+                Start: welcome banner <strong>Snack Investigator</strong> or header <strong>Quests</strong>.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Data Pipeline Apprentice</h3>
+              <p className="guide-example-flow">Pipeline Apprentice · Chat → JSON Tool → Custom Script → Agent</p>
+              <p>
+                Second quest. Includes a **typed ports** lesson — incompatible connections dim red and log a
+                hint. Paste JSON in Chat, pretty-print with <strong>JSON Tool</strong>, extract a field with{' '}
+                <strong>Custom Script</strong>, then let an Agent explain.
+              </p>
+              <p className="guide-muted">
+                Start: welcome banner <strong>Pipeline Apprentice</strong> or header <strong>Quests</strong>.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Encoding Chain</h3>
+              <p className="guide-example-flow">Encoding Chain · Chat → Base64 Encode → Base64 Decode → Agent</p>
+              <p>
+                Short third quest. Search the palette for Base64 tools, wire a four-block text pipeline, and
+                watch text round-trip through encode and decode before the agent replies.
+              </p>
+              <p className="guide-muted">
+                Start: welcome banner <strong>Encoding Chain</strong> or header <strong>Quests</strong>.
+              </p>
+            </div>
+          </div>
+
+          <ul className="guide-rules">
+            <li>
+              <strong>Recommended order:</strong> Snack → Pipeline → Encoding. Each builds on the last
+              (basic wiring → typed ports + script → manifest preset chain).
+            </li>
+            <li>
+              <strong>Skip anytime</strong> — every tooltip has <em>Skip quest</em>; your canvas stays as-is.
+            </li>
+            <li>
+              <strong>Replay</strong> — header buttons restart the quest with a fresh canvas.
+            </li>
+            <li>
+              <strong>Epilogue links</strong> — finish a quest to jump to this Guide or GitHub.
+            </li>
+          </ul>
         </section>
 
         <section id="interface" className="guide-section">
@@ -154,23 +229,34 @@ export default function GuidePage() {
             <div className="guide-card">
               <h3>Left — building blocks</h3>
               <p>
-                Drag Chat, Agent, and Tools onto the canvas. Everything here is free. Start with
-                Chat; add an Agent when you want AI; add Tools when you need files, web pages, or
-                voice.
+                Drag <strong>Chat</strong>, <strong>Agent</strong>, and <strong>Tools</strong> onto the
+                canvas. The palette lists <strong>{stats.totalTools} tools</strong> (plus Chat and Agent
+                blocks) — use the <strong>search box</strong>{' '}
+                at the top to find one by name (e.g. &ldquo;Base64&rdquo; or &ldquo;Slug&rdquo;). Browser
+                tools are grouped into sub-sections: Essentials, Text, Encoding &amp; Hash, JSON, Lists,
+                Math, Date &amp; Time, Validate, and Flow. Cloud and Custom groups sit below. Badges show{' '}
+                Badges show <code>$0</code>, <code>locked</code>, <code>key ✓</code>, or{' '}
+                <code>sandbox</code>. Cloud tools without a matching key appear <strong>locked</strong>{' '}
+                (dashed border, 🔒) — you cannot drag them until you paste the key in{' '}
+                <strong>Keys</strong>. Unlocked cloud tools sort to the top of the Cloud group. The
+                inspector explains what is missing and offers an <strong>Open Keys</strong> button.
               </p>
             </div>
             <div className="guide-card">
               <h3>Center — your canvas</h3>
               <p>
-                Drag the background to pan. Scroll to zoom. Click a block to select it. To connect two
-                blocks, drag from the small dot on the <em>right</em> of one to the next block.
+                Drag the background to pan. Scroll to zoom. Click a block to select it — use the trash
+                icon or press <kbd>Del</kbd> / <kbd>Backspace</kbd> to remove. To connect two blocks,
+                drag from the small dot on the <em>right</em> of one to the next block.
               </p>
             </div>
             <div className="guide-card">
               <h3>Right — settings for the selected block</h3>
               <p>
-                Click an Agent or Tool to edit it here: name, instructions, which AI to use, URLs,
-                speech language, and more. Chat is edited directly on the canvas.
+                Click any block to open the inspector: rename it, see its type, or delete it. Agents and
+                Tools also show role, instructions, URLs, speech language, port legend, and a{' '}
+                <strong>Test</strong> button where applicable. Chat shows a read-only summary — edit
+                messages directly on the canvas.
               </p>
             </div>
             <div className="guide-card">
@@ -183,8 +269,9 @@ export default function GuidePage() {
             </div>
           </div>
           <p className="guide-muted">
-            Top bar: name your project, save/load, try <strong>Free Demo</strong>, open{' '}
-            <strong>Keys</strong> for optional cloud AI, or come back here with <strong>Guide</strong>.
+            Top bar: name your project, save/load, try <strong>Free Demo</strong>, open the{' '}
+            <strong>Quests</strong> menu for guided walkthroughs, add optional keys under{' '}
+            <strong>Keys</strong>, or return here with <strong>Guide</strong>.
           </p>
         </section>
 
@@ -238,6 +325,31 @@ export default function GuidePage() {
               <span>🛠️</span>
               <h3>Tools — hands for your workflow</h3>
             </div>
+            <p>
+              The palette lists <strong>{stats.totalTools} tools</strong> in three top-level groups. Most are
+              single-purpose presets (trim, encode, hash, validate, …) — drag, connect, done.{' '}
+              {stats.curatedModules} curated modules (eight browser essentials, four cloud APIs, Custom
+              Script) have richer inspector panels. Full settings for curated tools are in{' '}
+              <button type="button" className="guide-inline-link" onClick={() => scrollToSection('tools')}>
+                Tools explained
+              </button>{' '}
+              below.
+            </p>
+            <ul>
+              <li>
+                <strong>Browser ({stats.browserTools})</strong> — Essentials plus Text, Encoding, JSON, Lists, Math,
+                Date, Validate, and Flow presets. No API key. Includes File Reader, Web Scraper,
+                Speech, Text Transform, JSON Tool, Calculator, Clipboard, and many one-click utilities.
+              </li>
+              <li>
+                <strong>Cloud ({stats.cloudTools})</strong> — Groq Transcribe, Gemini Vision, Gemini Embeddings,
+                OpenRouter Embeddings. Add the matching key under <strong>Keys</strong>.
+              </li>
+              <li>
+                <strong>Custom ({stats.customTools})</strong> — Custom Script: your own short JavaScript in a sandboxed
+                worker (no network).
+              </li>
+            </ul>
             <div className="guide-tool-list">
               <div>
                 <strong>📄 File Reader</strong>
@@ -263,6 +375,14 @@ export default function GuidePage() {
                 </p>
               </div>
             </div>
+            <p className="guide-muted">
+              The other browser utilities (text, JSON, dates, math, clipboard) and cloud tools are
+              documented in the{' '}
+              <button type="button" className="guide-inline-link" onClick={() => scrollToSection('tools')}>
+                Tools explained
+              </button>{' '}
+              section — click any tool on the canvas to configure it in the inspector.
+            </p>
           </div>
         </section>
 
@@ -270,7 +390,8 @@ export default function GuidePage() {
           <h2>Connecting blocks</h2>
           <p>
             Information flows <strong>left to right</strong> along the lines you draw — like reading a
-            comic panel by panel.
+            comic panel by panel. Each block shows <strong>typed ports</strong>: small colored dots with
+            labels. Drag from an <em>output</em> port to a compatible <em>input</em> port.
           </p>
           <div className="guide-flow-diagram" aria-hidden="true">
             <span className="guide-flow-node">💬 Chat</span>
@@ -279,17 +400,50 @@ export default function GuidePage() {
             <span className="guide-flow-arrow">→</span>
             <span className="guide-flow-node">🤖 Agent</span>
           </div>
+          <h3>Port types</h3>
           <ul className="guide-rules">
             <li>
-              Drag from the <strong>right dot</strong> on one block to the next block on its left side.
+              <strong>Text</strong> (default) — chat messages, scraped pages, transformed strings.
+              Chat outputs on <code>Message</code>; Agents accept <code>Context</code> (multiple wires
+              OK) and output <code>Out</code>.
+            </li>
+            <li>
+              <strong>JSON</strong> — structured data. Manifest tools like <strong>JSON Pretty</strong>{' '}
+              use JSON inputs — connect JSON → Text freely, but not raw Chat text. The curated{' '}
+              <strong>JSON Tool</strong> (Essentials) accepts <em>text</em> so you can paste JSON in Chat
+              and wire <code>Message → In</code> directly.
+            </li>
+            <li>
+              <strong>Number / Boolean / Binary / Embedding</strong> — reserved for specialized cloud
+              tools; only connect matching types.
+            </li>
+          </ul>
+          <p>
+            While dragging a wire, compatible ports <strong>highlight</strong>; mismatched types cannot
+            connect. A plain-English reason appears in the <strong>Activity log</strong> (e.g. wrong port
+            type, duplicate input, or Chat wired as a target). Legacy saved workflows auto-migrate to
+            default handles (<code>message</code>, <code>context</code>, <code>in</code>, <code>out</code>).
+          </p>
+          <div className="guide-callout guide-callout--tip">
+            <strong>Pipeline quest tip:</strong> one step asks you to try an invalid wire on purpose —
+            watch the Activity log, then connect <strong>Message → In</strong> on each block in order.
+          </div>
+          <ul className="guide-rules">
+            <li>
+              Drag from an <strong>output</strong> dot on one block to an <strong>input</strong> dot on
+              the next.
             </li>
             <li>One block can split into several (e.g. Chat → two different Agents).</li>
             <li>
-              Several blocks can feed one Agent — their text is combined with blank lines between.
+              Several blocks can feed one Agent&apos;s <code>Context</code> port — their text is combined
+              with blank lines between.
             </li>
             <li>
               <strong>No loops.</strong> If you wire A → B → A in a circle, the app will stop and ask
               you to remove the loop. Flow must go one way.
+            </li>
+            <li>
+              <strong>Chat cannot be a target.</strong> It only sends — never receives wires.
             </li>
             <li>
               Blocks left floating alone still sit on the canvas but might not get any input — fine
@@ -330,6 +484,12 @@ export default function GuidePage() {
             </li>
           </ol>
           <div className="guide-callout guide-callout--warn">
+            <strong>Cloud path?</strong> If your workflow includes a cloud Agent or cloud tool{' '}
+            <em>and</em> you saved the matching API key, Chat shows a yellow banner before send —
+            your message and anything wired upstream (files, web pages, audio) may leave the browser.
+            Open <strong>Keys → Privacy &amp; cloud providers</strong> for official per-vendor settings.
+          </div>
+          <div className="guide-callout guide-callout--warn">
             <strong>While a run is active</strong>, Save / Load / New are paused. If it feels stuck,
             peek at the activity log — a model download on slow internet can take several minutes.
           </div>
@@ -337,8 +497,16 @@ export default function GuidePage() {
 
         <section id="brains" className="guide-section">
           <h2>Choosing an AI (&ldquo;brain&rdquo;)</h2>
+          <div className="guide-callout guide-callout--tip">
+            <strong>Recommended setup:</strong> Get a free key at{' '}
+            <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">
+              openrouter.ai/keys
+            </a>{' '}
+            and pick <strong>Auto (rotate free models)</strong> in the agent inspector. The app
+            switches models when one hits a rate limit or disappears — no manual babysitting.
+          </div>
           <p>
-            In the right panel, each Agent has a <strong>Brain</strong> dropdown — that is simply{' '}
+            In the right panel, each Agent has an <strong>AI engine</strong> dropdown — that is simply{' '}
             <em>which service generates the text</em>. We label costs honestly:
           </p>
           <table className="guide-table">
@@ -352,14 +520,25 @@ export default function GuidePage() {
             <tbody>
               <tr>
                 <td>
+                  <strong>OpenRouter</strong>
+                </td>
+                <td>
+                  <span className="guide-tag guide-tag--cyan">$0 models</span>
+                </td>
+                <td>
+                  <strong>Best choice.</strong> Free key + auto-rotation across :free models. Fast,
+                  smart, and self-healing when quotas bite.
+                </td>
+              </tr>
+              <tr>
+                <td>
                   <strong>Transformers.js</strong>
                 </td>
                 <td>
                   <span className="guide-tag guide-tag--green">$0</span>
                 </td>
                 <td>
-                  You have an older laptop or no fancy graphics chip. Runs on plain CPU. Pick the
-                  smallest model if it feels sluggish.
+                  Offline / no key. Older laptop or no signup. Pick the smallest model if sluggish.
                 </td>
               </tr>
               <tr>
@@ -370,20 +549,8 @@ export default function GuidePage() {
                   <span className="guide-tag guide-tag--green">$0</span>
                 </td>
                 <td>
-                  Your browser reports &ldquo;WebGPU available&rdquo; (most newer laptops/phones). Same
-                  $0 price, usually faster than Transformers.js.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>OpenRouter</strong>
-                </td>
-                <td>
-                  <span className="guide-tag guide-tag--cyan">$0 models</span>
-                </td>
-                <td>
-                  You created a free key and pick models ending in <code>:free</code> — those never
-                  charge you.
+                  <strong>Slow local fallback only.</strong> Large download, needs WebGPU. Not
+                  recommended unless you cannot use OpenRouter.
                 </td>
               </tr>
               <tr>
@@ -394,20 +561,25 @@ export default function GuidePage() {
                   <span className="guide-tag guide-tag--purple">Free tier</span>
                 </td>
                 <td>
-                  You want snappy cloud answers and pasted a free key from their website. Still
-                  optional.
+                  Snappy cloud with a free key. Auto-rotates models on rate limits.
                 </td>
               </tr>
             </tbody>
           </table>
           <div className="guide-callout guide-callout--tip">
-            <strong>No key? Still works.</strong> Pick a cloud brain without pasting a key and the app
-            quietly switches to a free local AI instead — with a yellow note in the activity log so
-            you know what happened.
+            <strong>Intelligent setup.</strong> Engines and cloud tools you cannot run yet are{' '}
+            <strong>locked in the UI</strong> — not hidden, so you always see what exists. Paste the
+            matching free key in <strong>Keys</strong> (or enable WebGPU for WebLLM) and they unlock
+            instantly. At run time, if you somehow picked a cloud brain without a key, the app still
+            falls back to free local Transformers.js and logs a yellow note in the activity log.
           </div>
           <p>
-            Optional keys live under <strong>Keys</strong> in the header. They are saved only inside
-            your browser. Sign-up links in that panel all offer free tiers.
+            Optional keys live under <strong>Keys</strong> in the header. Scroll to{' '}
+            <strong>Privacy &amp; cloud providers</strong> for an honest per-provider checklist (what
+            leaves your browser, risks, official settings links). By default keys are
+            <strong> forgotten when you close the browser</strong> — like logging out on a shared
+            PC. Choose <strong>Remember on this device</strong> only on a computer that is truly
+            yours. Sign-up links in that panel all offer free tiers.
           </p>
         </section>
 
@@ -423,20 +595,221 @@ export default function GuidePage() {
 
           <h3>Web Scraper</h3>
           <p>
-            Tries to read the page directly. If the site blocks that (many do for security), the app
-            tries public helper services that fetch on your behalf. You get the page title and main
-            text — ads and scripts stripped. Huge pages are trimmed so your browser does not choke.
+            You choose the URL — the app does not decide what is allowed. <strong>Check the site&apos;s
+            Terms of Service and robots.txt before scraping.</strong> Many sites forbid bots; login walls
+            and paywalls mean you should not fetch that page. If you see <strong>403 Forbidden</strong>,
+            stop — that is the site refusing automated access, not a puzzle to bypass.
+          </p>
+          <p>
+            Technically: Wikipedia uses the public API; other pages may go through your browser, then
+            optional public CORS helper services if needed — <strong>those helpers can see the URL you
+            requested</strong>. Local/private addresses (localhost, home routers) are blocked. You get
+            title and main text; huge pages are trimmed.
           </p>
           <p>
             Where does the URL come from? (1) Text from earlier blocks, (2) default URL in the tool
-            settings, (3) error if neither exists.
+            settings, (3) error if neither exists. Scraped text is untrusted — be careful wiring it
+            straight into a cloud Agent with sensitive keys.
+          </p>
+          <p>
+            Each Web Scraper block shows a <strong>safety notice</strong> in the inspector with the
+            full checklist. Maintainer docs:{' '}
+            <a
+              href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/TOOL-SAFETY.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Tool safety guide
+            </a>
+            .
           </p>
 
           <h3>Speech</h3>
           <p>
             <strong>Listen</strong> — microphone → text. <strong>Speak</strong> — reads earlier text
             aloud. <strong>Both</strong> — listen, then speak the result. Set language in the tool
-            settings (default <code>en-US</code>).
+            settings (default <code>en-US</code>). Works best in Chrome or Edge.
+          </p>
+
+          <h3>Browser utilities</h3>
+          <p>
+            Beyond the curated <strong>Text Transform</strong>, <strong>JSON Tool</strong>,{' '}
+            <strong>Date &amp; Time</strong>, and <strong>Calculator</strong> blocks, the palette offers
+            dozens of presets: trim/upper/slugify, Base64 and URL encoding, SHA hashes, JSON
+            pretty/minify/get-path, line split/dedupe/sort, math round/min/max, date diff, validators
+            (is JSON, is URL, is email), and flow helpers (template, default-if-empty). Search the
+            sidebar to find them — most need no extra config.
+          </p>
+          <div className="guide-callout guide-callout--tip">
+            <strong>JSON Tool vs JSON Pretty:</strong> the curated <strong>JSON Tool</strong> (Essentials)
+            accepts text from Chat — paste JSON and wire <code>Message → In</code>. Manifest presets like{' '}
+            <strong>JSON Pretty</strong> require a JSON-typed upstream port; use JSON Tool first or chain
+            through another JSON block.
+          </div>
+          <p>
+            <strong>Text Transform</strong> — trim, change case, split on a separator, regex extract,
+            find/replace, or slice a substring. <strong>JSON Tool</strong> — pretty-print, minify, or
+            pull a field by dot path (e.g. <code>user.name</code>). <strong>Date &amp; Time</strong> —
+            format the current time or parse ISO dates. <strong>Calculator</strong> — safe math on
+            upstream numbers (digits and <code>+ - * / ( ) . %</code> only — evaluated in a strict
+            sandbox, not a full expression language; no variables or words). <strong>Clipboard</strong>{' '}
+            — read or write the system clipboard when you explicitly run the step (your browser may ask
+            permission).
+          </p>
+
+          <h3>Cloud tools (optional keys)</h3>
+          <p>
+            These talk directly from your browser to the provider — add keys under <strong>Keys</strong>{' '}
+            in the header. Without a key, the step fails with a clear message in the activity log.
+          </p>
+          <ul>
+            <li>
+              <strong>Groq Transcribe</strong> — pick an audio file when the step runs; uses Whisper
+              (<code>whisper-large-v3-turbo</code>). Max ~25&nbsp;MB.
+            </li>
+            <li>
+              <strong>Gemini Vision</strong> — pick an image; upstream text is your question about the
+              image. Uses <code>gemini-2.0-flash</code>.
+            </li>
+            <li>
+              <strong>Gemini Embeddings</strong> / <strong>OpenRouter Embeddings</strong> — embed text
+              or compare cosine similarity to a reference string you set in the tool inspector.
+            </li>
+          </ul>
+
+          <h3>Custom Script</h3>
+          <p>
+            Write a short JavaScript snippet in the inspector. It runs in an isolated{' '}
+            <strong>Web Worker</strong> on your device — no network, no access to the page DOM. You get{' '}
+            <code>input</code> (upstream text), <code>config</code> (tool settings), and{' '}
+            <code>helpers</code> (<code>jsonParse</code>, <code>jsonStringify</code>, <code>trim</code>,{' '}
+            <code>regex</code>). Use <code>return …</code> to pass a string to the next block. Scripts are
+            capped at 8&nbsp;KB and time out after 8 seconds. The Pipeline quest walks through a minimal
+            example.
+          </p>
+          <div className="guide-callout guide-callout--warn">
+            <strong>Safety:</strong> Custom Script runs in an isolated worker (no DOM). Network is
+            blocked — do not paste API keys or secrets into scripts; they are stored in your workflow
+            JSON when you save.
+          </div>
+        </section>
+
+        <section id="staying-safe" className="guide-section">
+          <h2>Staying safe</h2>
+          <p>
+            ZeroAgent Studio runs in <strong>your</strong> browser. We do not host your files, keys, or
+            workflows on a central server — but some blocks still need care.
+          </p>
+          <div className="guide-callout guide-callout--warn">
+            <strong>Inspector safety notices.</strong> Select any tool block on the canvas. When a tool
+            can fetch the web, read the clipboard, use the microphone, call a cloud API, or run your
+            code, a colored notice appears at the top of the settings panel — plain English, no jargon.
+          </div>
+          <h3>Quick rules</h3>
+          <ul>
+            <li>
+              <strong>Web Scraper</strong> — Only pages you are allowed to access. Respect ToS,
+              robots.txt, and 403 responses.
+            </li>
+            <li>
+              <strong>File Reader / Speech / Clipboard</strong> — Fine on-device; if wired to a cloud
+              Agent, content may leave your browser.
+            </li>
+            <li>
+              <strong>Cloud tools</strong> (Groq, Gemini, OpenRouter) — Your key, your data, their
+              privacy policy. Read <strong>Keys → Privacy &amp; cloud providers</strong> before
+              sending sensitive text.
+            </li>
+            <li>
+              <strong>Custom Script</strong> — Sandboxed (no network), but never paste API keys into
+              scripts.
+            </li>
+            <li>
+              <strong>Keys panel</strong> — Default is forget on browser close. Clear keys on shared
+              PCs.
+            </li>
+            <li>
+              <strong>Export</strong> — Downloads workflow JSON, not Settings keys. Accidental keys in
+              config are redacted on export — still avoid storing secrets in blocks.
+            </li>
+            <li>
+              <strong>Locked tools &amp; engines</strong> — Cloud items without your key cannot be
+              dragged from the palette; cloud engines show <strong>Setup required</strong> in the
+              inspector. This is intentional — we teach what is missing instead of failing silently.
+            </li>
+          </ul>
+          <p>
+            Full per-tool reference:{' '}
+            <a
+              href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/TOOL-SAFETY.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              docs/TOOL-SAFETY.md
+            </a>
+            . Security model &amp; vulnerability reporting:{' '}
+            <a
+              href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/SECURITY.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              docs/SECURITY.md
+            </a>
+            .
+          </p>
+        </section>
+
+        <section id="privacy" className="guide-section">
+          <h2>Privacy &amp; trust — no token games</h2>
+          <p>
+            ZeroAgent Studio is <strong>static open-source code</strong> served from GitHub Pages (or
+            your own fork). We are not trying to resell AI credits or harvest your prompts.
+          </p>
+          <div className="guide-callout guide-callout--tip">
+            <strong>What we do NOT do:</strong> no account system, no analytics SDK, no central server
+            that receives your chats, files, or API keys. We cannot see what you type — and we designed
+            it that way on purpose.
+          </div>
+          <h3>What can leave your browser</h3>
+          <ul>
+            <li>
+              <strong>Cloud AI</strong> (OpenRouter, Groq, Gemini) — only if you paste a key and run a
+              cloud Agent or cloud tool. Your browser talks <em>directly</em> to that company.
+            </li>
+            <li>
+              <strong>Web Scraper</strong> — URLs you choose; optional third-party CORS helpers may see
+              the URL.
+            </li>
+            <li>
+              <strong>Local model download</strong> — first run pulls public weights from Hugging Face /
+              MLC CDNs. Inference then stays on-device for Transformers.js / WebLLM.
+            </li>
+          </ul>
+          <h3>Read before you send secrets</h3>
+          <p>
+            Open <strong>Keys → Privacy &amp; cloud providers</strong> in the app. Each vendor has an
+            honest checklist: what we send, risks in plain language, and links to <em>their</em> privacy
+            settings. Free Gemini / AI Studio keys are often &ldquo;Unpaid Services&rdquo; — Google may use
+            prompts to improve products unless you are on paid terms. <strong>Trust their docs if ours
+            disagrees.</strong>
+          </p>
+          <p>
+            Maintainer references:{' '}
+            <a
+              href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/SECURITY.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              docs/SECURITY.md
+            </a>
+            {' · '}
+            <a
+              href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/TOOL-SAFETY.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              docs/TOOL-SAFETY.md
+            </a>
           </p>
         </section>
 
@@ -463,6 +836,58 @@ export default function GuidePage() {
               <p className="guide-example-flow">Chat → Speech (listen) → Agent</p>
               <p>Speak your question; read the answer in Chat.</p>
             </div>
+            <div className="guide-card">
+              <h3>Parse API JSON</h3>
+              <p className="guide-example-flow">Chat → JSON Tool → Agent</p>
+              <p>Paste JSON in chat; use JSON Tool to pretty-print or extract a field before the agent reads it.</p>
+            </div>
+            <div className="guide-card">
+              <h3>Transcribe a recording</h3>
+              <p className="guide-example-flow">Chat → Groq Transcribe → Agent</p>
+              <p>Add a free Groq key, then pick an audio file when the step runs. Agent summarizes the transcript.</p>
+            </div>
+            <div className="guide-card">
+              <h3>Ask about a photo</h3>
+              <p className="guide-example-flow">Chat → Gemini Vision → Agent</p>
+              <p>Type your question in chat; pick an image when the vision step runs (Gemini key required).</p>
+            </div>
+            <div className="guide-card">
+              <h3>Custom transform</h3>
+              <p className="guide-example-flow">Chat → Custom Script → Agent</p>
+              <p>Write a tiny script in the inspector to reshape upstream text — runs locally, no network.</p>
+            </div>
+            <div className="guide-card">
+              <h3>Encoding round-trip</h3>
+              <p className="guide-example-flow">Chat → Base64 Encode → Base64 Decode → Agent</p>
+              <p>
+                Type a message in Chat; encode and decode tools restore readable text before the agent
+                replies. Same pattern as the <strong>Encoding quest</strong>.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Snack Investigator walkthrough</h3>
+              <p className="guide-example-flow">Header → Quests → Snack Investigator</p>
+              <p>
+                Guided tour for <strong>Chat → Web Scraper → Agent</strong> — great first project if
+                you prefer learning in-app over reading docs.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Pipeline Apprentice walkthrough</h3>
+              <p className="guide-example-flow">Header → Quests → Pipeline Apprentice</p>
+              <p>
+                In-app walkthrough for <strong>Chat → JSON Tool → Custom Script → Agent</strong> — includes
+                a typed-ports lesson. Best second step after Snack Investigator.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Encoding Chain walkthrough</h3>
+              <p className="guide-example-flow">Header → Quests → Encoding Chain</p>
+              <p>
+                Short third quest for <strong>Chat → Base64 Encode → Base64 Decode → Agent</strong> —
+                great after Pipeline when you want more manifest preset practice.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -483,7 +908,7 @@ export default function GuidePage() {
             </li>
             <li>
               <span className="guide-log guide-log--warn">warn</span> — heads-up (switched to free
-              local AI, missing key)
+              local AI, missing key, <strong>rejected canvas connection</strong>)
             </li>
             <li>
               <span className="guide-log guide-log--error">error</span> — something failed at that
@@ -507,19 +932,28 @@ export default function GuidePage() {
           </p>
           <ul>
             <li>
-              <strong>Save</strong> — remembers your blocks, lines, and project name. A dot beside the
-              name means unsaved changes.
+              <strong>Save</strong> — remembers your blocks, lines, and project name in the browser. A
+              dot beside the name means unsaved changes.
             </li>
             <li>
-              <strong>Load</strong> — open something you saved before.
+              <strong>Load</strong> — open something you saved before (you will be asked to confirm if
+              the current canvas has work on it).
             </li>
             <li>
-              <strong>New</strong> — blank canvas. Save first if you care about the current one!
+              <strong>Export</strong> — download the current canvas as a <code>.zeroagent.json</code>{' '}
+              file (share, backup, or open in another browser).
+            </li>
+            <li>
+              <strong>Import</strong> — load a <code>.zeroagent.json</code> file from disk. Invalid files
+              show a clear error; valid imports ask before replacing your canvas.
+            </li>
+            <li>
+              <strong>New</strong> — blank canvas. Save or export first if you care about the current one!
             </li>
           </ul>
           <div className="guide-callout guide-callout--warn">
-            <strong>Heads-up:</strong> clearing browser data deletes saved projects. There is no
-            export button yet — duplicate important workflows while you experiment.
+            <strong>Heads-up:</strong> clearing browser data deletes saved workflows. Use{' '}
+            <strong>Export</strong> for backups you can keep outside the browser.
           </div>
         </section>
 
@@ -562,9 +996,125 @@ export default function GuidePage() {
               </p>
             </div>
             <div className="guide-card">
+              <h3>Cloud tool is &ldquo;locked&rdquo;?</h3>
+              <p>
+                Open <strong>Keys</strong> in the header and add a Groq, Gemini, or OpenRouter key (free
+                tiers exist). Locked palette items cannot be dragged until the key is saved — the
+                inspector shows <strong>Setup required</strong> with an <strong>Open Keys</strong> button.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Cannot connect two ports?</h3>
+              <p>
+                Check port types in the inspector <strong>Ports</strong> legend — text, json, number, etc.
+                Wire output → input on compatible types. Chat only sends (<code>Message</code> out).
+                Read the yellow <strong>warn</strong> line in the Activity log for the exact reason.
+              </p>
+            </div>
+            <div className="guide-card">
               <h3>Laptop fan screaming?</h3>
               <p>
                 AI is heavy. Use smaller models, shorter instructions, fewer Agents in one chain.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section id="opensource" className="guide-section">
+          <h2>Open source &amp; support</h2>
+          <p className="guide-lead">
+            ZeroAgent Studio is free software. Fork it, host your own copy, or send improvements back.
+          </p>
+          <div className="guide-card-grid">
+            <div className="guide-card">
+              <h3>Source code</h3>
+              <p>
+                <a
+                  href="https://github.com/sakurablush/zeroagent-studio"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  github.com/sakurablush/zeroagent-studio
+                </a>{' '}
+                — MIT license. No npm package; deploy the static <code>dist/</code> folder to GitHub
+                Pages or any host.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Documentation</h3>
+              <p>
+                This Guide is the user manual. Maintainers also publish{' '}
+                <a
+                  href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/ARCHITECTURE.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  architecture
+                </a>
+                ,{' '}
+                <a
+                  href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/DEPLOYMENT.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  deployment
+                </a>
+                ,{' '}
+                <a
+                  href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/TOOL-SAFETY.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  tool safety
+                </a>
+                ,{' '}
+                <a
+                  href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/SECURITY.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  security
+                </a>
+                , and{' '}
+                <a
+                  href="https://github.com/sakurablush/zeroagent-studio/blob/main/docs/CONTRIBUTING.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  contributing
+                </a>{' '}
+                guides in the repo.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Report bugs &amp; contribute</h3>
+              <p>
+                Use GitHub{' '}
+                <a
+                  href="https://github.com/sakurablush/zeroagent-studio/issues/new/choose"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  issue templates
+                </a>{' '}
+                for bugs and feature ideas. Pull requests welcome — run <code>npm run ci</code>{' '}
+                locally first.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Support the project</h3>
+              <p>
+                If this saved you time or money, you can sponsor via the GitHub{' '}
+                <strong>Sponsor</strong> button on the repo (on GitHub: repo <strong>Settings →
+                Sponsorships</strong>) or the crypto addresses listed in{' '}
+                <a
+                  href="https://github.com/sakurablush/zeroagent-studio/blob/main/.github/FUNDING.yml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  FUNDING.yml
+                </a>
+                . Totally optional — the app stays free either way.
               </p>
             </div>
           </div>
@@ -580,8 +1130,28 @@ export default function GuidePage() {
             </dd>
             <dt>Do you see my chats or files?</dt>
             <dd>
-              No. We do not run servers for your data. Local AI stays on your device. Cloud AI talks
-              directly from your browser to the provider whose key you added.
+              No. We do not run servers for your data — there is no analytics endpoint in this app.
+              Local AI stays on your device. Cloud AI talks directly from your browser to the provider
+              whose key you added; we are not in the middle.
+            </dd>
+            <dt>Are you trying to sell me tokens or steal my key?</dt>
+            <dd>
+              No. We have no billing, no proxy, and no way to charge your API account. Keys live in{' '}
+              <em>your</em> browser storage and are sent only to the vendor you chose. We recommend free
+              tiers because they help students — not because we earn a cut (we do not).
+            </dd>
+            <dt>What does &ldquo;locked&rdquo; mean in the palette?</dt>
+            <dd>
+              That tool needs something you have not set up yet — usually a free API key in{' '}
+              <strong>Keys</strong>, or a browser feature (e.g. speech on Chrome/Edge). Locked items stay
+              visible so you know what exists; the inspector explains how to unlock them.
+            </dd>
+            <dt>Where do my API keys live?</dt>
+            <dd>
+              Only in your browser. The default is <strong>session storage</strong> — keys disappear
+              when you close the tab or browser (great for shared computers). You can switch to{' '}
+              <strong>Remember on this device</strong> in the Keys panel if this laptop is only yours.
+              Exported workflows never include your keys.
             </dd>
             <dt>Does it work offline?</dt>
             <dd>
@@ -593,10 +1163,39 @@ export default function GuidePage() {
               Recent Chrome, Edge, or Firefox. Voice and the faster local AI path work best on
               Chromium (Chrome/Edge).
             </dd>
+            <dt>How many tools are there?</dt>
+            <dd>
+              <strong>{stats.totalTools}</strong> in the palette — search at the top, then browse Browser sub-groups
+              (Essentials, Text, Encoding, JSON, Lists, Math, Date &amp; Time, Validate, Flow), four cloud tools,
+              and Custom Script. {stats.curatedModules} curated modules with rich inspectors plus{' '}
+              {stats.manifestPresets} one-click manifest presets.
+            </dd>
+            <dt>What are the guided quests?</dt>
+            <dd>
+              <strong>Snack Investigator</strong> (Chat → Web Scraper → Agent),{' '}
+              <strong>Pipeline Apprentice</strong> (JSON + Custom Script, includes a typed-ports lesson), and{' '}
+              <strong>Encoding Chain</strong> (Base64 round-trip). All are replayable from the header{' '}
+              <strong>Quests</strong> menu; see{' '}
+              <button type="button" className="guide-inline-link" onClick={() => scrollToSection('quests')}>
+                Guided quests
+              </button>{' '}
+              above.
+            </dd>
             <dt>I am a developer — where is the code?</dt>
             <dd>
-              Open source on GitHub. Run <code>npm run dev</code> locally or host the built files on
-              GitHub Pages. See README in the repo for details.
+              Open source at{' '}
+              <a
+                href="https://github.com/sakurablush/zeroagent-studio"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                github.com/sakurablush/zeroagent-studio
+              </a>
+              . Run <code>npm run dev</code> locally or host <code>dist/</code> on GitHub Pages — see{' '}
+              <button type="button" className="guide-inline-link" onClick={() => scrollToSection('opensource')}>
+                Open source &amp; support
+              </button>{' '}
+              above.
             </dd>
           </dl>
           <div className="guide-footer-cta">

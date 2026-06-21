@@ -1,8 +1,0 @@
----
-description: DEPRECATED — use zeroagent-advisor.mdc in .cursor/rules/
-alwaysApply: false
----
-
-# Moved
-
-Canonical rule: [`.cursor/rules/zeroagent-advisor.mdc`](../../rules/zeroagent-advisor.mdc)

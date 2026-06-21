@@ -304,7 +304,7 @@ describe('coverage gaps — edge paths & branch completeness', () => {
       expect(out).toBe('')
     })
 
-    it('passes through unknown tool type as passthrough input', async () => {
+    it('reports error for unknown tool type while preserving trigger input', async () => {
       const chat = makeChat('c')
       const customTool = {
         id: 't',
@@ -318,7 +318,8 @@ describe('coverage gaps — edge paths & branch completeness', () => {
         {}
       )
       const out = await orch.execute('raw document text')
-      expect(out).toBe('raw document text')
+      expect(out).toContain('raw document text')
+      expect(out).toContain('Unknown tool: legacy-plugin')
     })
 
     it('works with default noop logger when log omitted', async () => {

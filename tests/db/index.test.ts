@@ -6,6 +6,8 @@ import {
   deleteWorkflow,
   saveApiKeys,
   loadApiKeys,
+  deleteApiKeys,
+  hasIndexedDbApiKeys,
 } from '../../src/db'
 
 describe('IndexedDB — offline persistence for users without servers', () => {
@@ -71,6 +73,20 @@ describe('IndexedDB — offline persistence for users without servers', () => {
 
   it('returns empty keys for first-time user', async () => {
     expect(await loadApiKeys()).toEqual({})
+    expect(await hasIndexedDbApiKeys()).toBe(false)
+  })
+
+  it('deletes stored API keys', async () => {
+    await saveApiKeys({ openrouter: 'sk-or-secret' })
+    expect(await hasIndexedDbApiKeys()).toBe(true)
+    await deleteApiKeys()
+    expect(await loadApiKeys()).toEqual({})
+    expect(await hasIndexedDbApiKeys()).toBe(false)
+  })
+
+  it('treats whitespace-only keys as absent', async () => {
+    await saveApiKeys({ openrouter: '   ', groq: '' })
+    expect(await hasIndexedDbApiKeys()).toBe(false)
   })
 
   it('orders workflows by most recently updated (student finds latest draft)', async () => {

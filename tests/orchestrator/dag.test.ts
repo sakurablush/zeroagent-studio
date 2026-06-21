@@ -27,19 +27,25 @@ vi.mock('../../src/engines', () => ({
   getEngine: vi.fn(() => mockEngine),
 }))
 
-vi.mock('../../src/tools', () => ({
+vi.mock('../../src/tools/fileReader', () => ({
   readLocalFile: vi.fn(async () => ({
     name: 'notes.txt',
     content: 'Chapter 1: Photosynthesis',
     size: 28,
     type: 'text/plain',
   })),
+}))
+
+vi.mock('../../src/tools/webScraper', () => ({
   scrapeWebPage: vi.fn(async (url: string) => ({
     url,
     title: 'Wikipedia',
     text: 'Long article about plants',
     links: ['https://example.com/ref'],
   })),
+}))
+
+vi.mock('../../src/tools/speech', () => ({
   runSpeechTool: vi.fn(async () => 'Transcript: hello world'),
 }))
 
@@ -196,7 +202,7 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
     })
 
     it('passes scraped content from tool into downstream agent input', async () => {
-      const { scrapeWebPage } = await import('../../src/tools')
+      const { scrapeWebPage } = await import('../../src/tools/webScraper')
       const chat = makeChat('c')
       const scraper = makeTool('t', 'web-scraper', { url: 'plants.org' })
       const agent = makeAgent('a')
@@ -214,7 +220,7 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
     })
 
     it('prepends https when user types bare domain in scraper upstream', async () => {
-      const { scrapeWebPage } = await import('../../src/tools')
+      const { scrapeWebPage } = await import('../../src/tools/webScraper')
       const chat = makeChat('c')
       const scraper = makeTool('t', 'web-scraper')
       const orch = new DAGOrchestrator(
@@ -260,6 +266,22 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       expect(result).toContain('Rate limit exceeded')
     })
 
+    it('logs warn not success when workflow finishes with errors', async () => {
+      mockChat.mockRejectedValueOnce(new Error('OpenRouter API error: 404 - gone'))
+      const logs: { level: string; message: string }[] = []
+      const chat = makeChat('c')
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator(
+        [chat, agent],
+        [edge('e', 'c', 'a')],
+        {},
+        (e) => logs.push({ level: e.level, message: e.message })
+      )
+      await orch.execute('hi')
+      expect(logs.some((l) => l.level === 'warn' && l.message.includes('errors'))).toBe(true)
+      expect(logs.some((l) => l.level === 'success' && l.message.includes('completed'))).toBe(false)
+    })
+
     it('skips orphan nodes not connected to chat', async () => {
       const chat = makeChat('c')
       const orphan = makeAgent('orphan')
@@ -272,6 +294,40 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       )
       await orch.execute('hello')
       expect(mockChat).toHaveBeenCalledOnce()
+    })
+
+    it('passes undefined model when resolver omits explicit model', async () => {
+      const chat = makeChat('c')
+      const agent = makeAgent('a', { brain: 'groq', model: undefined })
+      const orch = new DAGOrchestrator(
+        [chat, agent],
+        [edge('e', 'c', 'a')],
+        { groq: 'gsk-key' }
+      )
+      await orch.execute('hi')
+      expect(mockChat).toHaveBeenCalledWith(
+        expect.any(Array),
+        expect.objectContaining({ model: undefined })
+      )
+    })
+
+    it('passes onModelRetry callback to engine.chat', async () => {
+      const logs: { level: string; message: string; data?: unknown }[] = []
+      const chat = makeChat('c')
+      const agent = makeAgent('a', { brain: 'openrouter', label: undefined })
+      const orch = new DAGOrchestrator(
+        [chat, agent],
+        [edge('e', 'c', 'a')],
+        { openrouter: 'sk-or-key' },
+        (e) => logs.push({ level: e.level, message: e.message, data: e.data })
+      )
+      await orch.execute('hi')
+      const options = mockChat.mock.calls[0]?.[1] as {
+        onModelRetry?: (from: string, to: string, error: string) => void
+      }
+      expect(options?.onModelRetry).toBeTypeOf('function')
+      options?.onModelRetry?.('stale/model', 'openrouter/free', 'x'.repeat(250))
+      expect(logs.some((l) => l.message.includes('trying openrouter/free'))).toBe(true)
     })
 
     it('logs fallback warning when OpenRouter requested without key', async () => {

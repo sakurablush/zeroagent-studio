@@ -21,13 +21,13 @@ Focused branch → green gate → optional review → version/docs → commit (u
 5. **Document** — user-visible → `CHANGELOG.md` + `#/guide` if behavior changed
 6. **Version** — `.cursor/skills/release-versioning/SKILL.md` when shipping
 7. **Commit** — only after green gate; **user must ask**
-8. **Deploy** — `npm run deploy` when user asks (GitHub Pages `/enigma/`)
+8. **Deploy** — push to `main` (GitHub Actions) or `npm run deploy` when user asks
 
 ## Do not
 
 - Commit on red CI
 - Add server deps or repo-stored secrets
-- Store API keys outside Dexie (`src/db/`)
+- Store API keys outside `src/lib/keyStorage.ts` / Settings panel
 
 ## Final reply (token-efficient)
 

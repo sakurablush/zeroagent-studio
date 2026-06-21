@@ -40,6 +40,16 @@ export function edge(id: string, source: string, target: string): Edge {
   return { id, source, target }
 }
 
+export function edgeWithHandles(
+  id: string,
+  source: string,
+  target: string,
+  sourceHandle: string,
+  targetHandle: string
+): Edge {
+  return { id, source, target, sourceHandle, targetHandle }
+}
+
 /** Real-life: student research pipeline */
 export function buildStudentResearchWorkflow() {
   const chat = makeChat('chat-1')

@@ -26,7 +26,7 @@ describe('nodeFactory — defaults favor free local brains', () => {
   it('creates tool nodes for each browser capability', () => {
     const speech = createToolNode({ x: 0, y: 0 }, 'speech')
     expect(speech.data.toolType).toBe('speech')
-    expect(speech.data.label).toBe('Speech I/O')
+    expect(speech.data.label).toBe('Speech')
   })
 
   it('creates empty chat node ready for first message', () => {

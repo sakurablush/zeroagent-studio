@@ -1,11 +1,13 @@
 import type { AgentNodeData, ToolNodeData, ChatNodeData } from '../../types'
 import { getDefaultAgentBrain } from '../../lib/brainResolver'
+import { getTool } from '../../tools/registry'
+import { useSettingsStore } from '../../stores/settingsStore'
 
 let nodeIdCounter = 0
 
 export function createAgentNode(position: { x: number; y: number }) {
   const id = `agent-${++nodeIdCounter}`
-  const defaults = getDefaultAgentBrain()
+  const defaults = getDefaultAgentBrain(useSettingsStore.getState().apiKeys)
   return {
     id,
     type: 'agent',
@@ -25,17 +27,13 @@ export function createToolNode(
   toolType: ToolNodeData['toolType'] = 'file-reader'
 ) {
   const id = `tool-${++nodeIdCounter}`
-  const labels: Record<string, string> = {
-    'file-reader': 'Read File',
-    'web-scraper': 'Web Scraper',
-    speech: 'Speech I/O',
-  }
+  const meta = getTool(toolType)
   return {
     id,
     type: 'tool',
     position,
     data: {
-      label: labels[toolType],
+      label: meta.label,
       toolType,
     } satisfies ToolNodeData,
   }

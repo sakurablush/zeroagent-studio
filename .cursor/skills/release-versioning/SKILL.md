@@ -13,7 +13,10 @@ paths:
 
 - Version: `package.json`
 - Changelog: `CHANGELOG.md` (Keep a Changelog)
-- Deploy: `npm run deploy` → GitHub Pages `/enigma/`
+- Deploy: push to `main` → `.github/workflows/deploy.yml` (GitHub Pages)
+- Fallback: `npm run deploy` (gh-pages CLI)
+- Live URL: `https://sakurablush.github.io/zeroagent-studio/`
+- Tool counts in copy: `src/lib/siteStats.ts` (never hardcode)
 
 ## Bump decision
 
@@ -22,7 +25,7 @@ paths:
 | **None** | Internal rules/skills only; user deferred release |
 | **Patch** | Bug fixes, copy, deps, test-only |
 | **Minor** | New brain, tool, node type, major Guide feature |
-| **Major** | Breaking workflow format; removed provider; `base` path change |
+| **Major** | Breaking workflow format; removed provider; deploy path change |
 
 ## Workflow
 
@@ -30,7 +33,7 @@ paths:
 2. `CHANGELOG.md` — `[Unreleased]` or new version section
 3. Bump `package.json`
 4. `npm ci` + `npm run ci`
-5. Deploy when user requests
+5. Push to `main` when user requests (triggers Pages deploy)
 
 ## Rule reference
 

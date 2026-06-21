@@ -30,9 +30,9 @@ Use `uncommitted changes` for dirty tree. `Base Branch: main` if branch not from
 ## ZeroAgent checklist
 
 - [ ] Brains: engine + `BrainType` + Settings + inspector + tests + `brainLabels`
-- [ ] Tools: `dag.ts` + `ToolType` + palette + tests
-- [ ] Keys Dexie-only; no hardcoded secrets
-- [ ] `base: '/enigma/'` unchanged or documented
+- [ ] Tools: registry (`src/tools/registry.ts`) + tests — no hardcoded palette entries
+- [ ] Keys via `keyStorage.ts` (session default); no hardcoded secrets
+- [ ] `base: './'` in `vite.config.ts` unchanged or documented
 - [ ] Heavy engines lazy-loaded
 - [ ] Guide/README if user-facing behavior changed
 - [ ] Coverage 100% on new logic

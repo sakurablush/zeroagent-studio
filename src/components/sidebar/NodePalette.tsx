@@ -1,46 +1,215 @@
+import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
+import { addPaletteNodeAt } from '../../lib/addPaletteNode'
+import { getViewportCenterPosition } from '../../lib/flowCanvasRegistry'
+import { getQuestSteps } from '../../lib/tutorialQuests'
+import { useTutorialStore } from '../../stores/tutorialStore'
+import { useSettingsStore } from '../../stores/settingsStore'
+import {
+  listToolsForPalette,
+  getToolBadge,
+  getPaletteTutorialTarget,
+  getPaletteItemLock,
+  BROWSER_SUBCATEGORY_LABELS,
+  type BrowserSubcategory,
+} from '../../tools/registry'
 
-const PALETTE_ITEMS = [
+const CORE_ITEMS = [
   { type: 'chat', icon: '💬', label: 'Chat', desc: 'Type here to start', badge: '$0' },
   { type: 'agent', icon: '🤖', label: 'Agent', desc: 'AI that reads & writes', badge: '$0' },
-  { type: 'tool-file', icon: '📄', label: 'File Reader', desc: 'Pick a file — stays local', badge: '$0' },
-  { type: 'tool-scraper', icon: '🌐', label: 'Web Scraper', desc: 'Grab text from a page', badge: '$0' },
-  { type: 'tool-speech', icon: '🎤', label: 'Speech', desc: 'Listen or speak aloud', badge: '$0' },
 ]
 
+const GROUP_LABELS: Record<string, string> = {
+  browser: 'Browser tools',
+  cloud: 'Cloud tools (API key)',
+  custom: 'Custom',
+}
+
+function paletteTarget(type: string): string {
+  return getPaletteTutorialTarget(type)
+}
+
+function matchesSearch(text: string, query: string): boolean {
+  return text.toLowerCase().includes(query.toLowerCase())
+}
+
 export default function NodePalette() {
+  const [search, setSearch] = useState('')
+  const stepIndex = useTutorialStore((s) => s.stepIndex)
+  const questId = useTutorialStore((s) => s.questId)
+  const tutorialActive = useTutorialStore((s) => s.active)
+  const apiKeys = useSettingsStore((s) => s.apiKeys)
+  const highlight = tutorialActive
+    ? getQuestSteps(questId)[stepIndex]?.highlightPalette
+    : undefined
+
+  const tools = listToolsForPalette(apiKeys)
+  const groups = ['browser', 'cloud', 'custom'] as const
+  const query = search.trim()
+
+  const filteredTools = useMemo(() => {
+    if (!query) return tools
+    return tools.filter(
+      (t) =>
+        matchesSearch(t.label, query) ||
+        matchesSearch(t.description, query) ||
+        matchesSearch(t.id, query)
+    )
+  }, [tools, query])
+
   const onDragStart = (e: React.DragEvent, type: string) => {
     e.dataTransfer.setData('application/reactflow', type)
     e.dataTransfer.effectAllowed = 'move'
   }
 
+  const onDoubleClickAdd = (type: string) => {
+    addPaletteNodeAt(type, getViewportCenterPosition())
+  }
+
+  const renderItem = (
+    item: { type: string; icon: string; label: string; desc: string; badge: string },
+    index: number,
+    animated = false,
+    lockReason?: string
+  ) => {
+    const locked = !!lockReason
+    const className = `palette-item ${locked ? 'palette-item--locked' : ''} ${highlight?.includes(item.type) ? 'tutorial-palette-highlight' : ''}`
+    const props = {
+      key: item.type,
+      className,
+      'data-tutorial-target': paletteTarget(item.type),
+      title: locked
+        ? lockReason
+        : 'Drag onto canvas, or double-click to add at center',
+      draggable: !locked,
+      onDragStart: locked
+        ? (e: React.DragEvent) => {
+            e.preventDefault()
+            e.stopPropagation()
+          }
+        : (e: React.DragEvent) => onDragStart(e, item.type),
+      onDoubleClick: locked ? undefined : () => onDoubleClickAdd(item.type),
+    }
+    const content = (
+      <>
+        <span className="palette-icon">{item.icon}</span>
+        <div className="palette-info">
+          <span className="palette-label">
+            {locked && <span className="palette-lock-icon" aria-hidden>🔒</span>}
+            {item.label}
+            <span
+              className={`palette-badge ${item.badge.includes('locked') || locked ? 'palette-badge-warn' : ''}`}
+            >
+              {locked ? 'locked' : item.badge}
+            </span>
+          </span>
+          <span className="palette-desc">{locked ? lockReason : item.desc}</span>
+        </div>
+      </>
+    )
+    if (!animated) {
+      return <div {...props}>{content}</div>
+    }
+    return (
+      <motion.div
+        initial={{ opacity: 0, x: -12 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ delay: Math.min(index * 0.02, 0.12) }}
+      >
+        <div {...props}>{content}</div>
+      </motion.div>
+    )
+  }
+
+  let itemIndex = 0
+
+  const browserBySub = useMemo(() => {
+    const map = new Map<BrowserSubcategory, typeof filteredTools>()
+    for (const tool of filteredTools.filter((t) => t.paletteGroup === 'browser')) {
+      const sub = tool.browserSubcategory ?? 'curated'
+      const list = map.get(sub) ?? []
+      list.push(tool)
+      map.set(sub, list)
+    }
+    return map
+  }, [filteredTools])
+
   return (
     <aside className="sidebar palette">
       <h3 className="sidebar-title">Building blocks</h3>
-      <p className="palette-intro">All free. Drag onto the canvas, then connect the dots.</p>
+      <p className="palette-intro">Drag onto the canvas, or double-click to add at center.</p>
+      <input
+        type="search"
+        className="palette-search"
+        placeholder="Search tools…"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        aria-label="Search tools"
+      />
       <div className="palette-items">
-        {PALETTE_ITEMS.map((item, i) => (
-          <motion.div
-            key={item.type}
-            className="palette-item"
-            draggable
-            onDragStart={(e) => onDragStart(e as unknown as React.DragEvent, item.type)}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.05 }}
-            whileHover={{ scale: 1.02, x: 4 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            <span className="palette-icon">{item.icon}</span>
-            <div className="palette-info">
-              <span className="palette-label">
-                {item.label}
-                <span className="palette-badge">{item.badge}</span>
-              </span>
-              <span className="palette-desc">{item.desc}</span>
+        {CORE_ITEMS.map((item) => renderItem(item, itemIndex++, !query))}
+
+        {query && filteredTools.length === 0 && (
+          <p className="palette-empty">No tools match &ldquo;{query}&rdquo;. Try another keyword.</p>
+        )}
+
+        {groups.map((group) => {
+          const groupTools = filteredTools.filter((t) => t.paletteGroup === group)
+          if (groupTools.length === 0) return null
+
+          if (group === 'browser' && !query) {
+            return (
+              <div key={group} className="palette-group">
+                <h4 className="palette-group-title">{GROUP_LABELS[group]}</h4>
+                {([...Object.keys(BROWSER_SUBCATEGORY_LABELS)] as BrowserSubcategory[]).map((sub) => {
+                  const subTools = browserBySub.get(sub)
+                  if (!subTools?.length) return null
+                  return (
+                    <div key={sub} className="palette-subgroup">
+                      <h5 className="palette-subgroup-title">{BROWSER_SUBCATEGORY_LABELS[sub]}</h5>
+                      {subTools.map((tool) => {
+                        const lock = getPaletteItemLock(tool.paletteDragType, apiKeys)
+                        return renderItem(
+                          {
+                            type: tool.paletteDragType,
+                            icon: tool.icon,
+                            label: tool.label,
+                            desc: tool.description,
+                            badge: getToolBadge(tool, apiKeys),
+                          },
+                          itemIndex++,
+                          false,
+                          lock.locked ? lock.reason : undefined
+                        )
+                      })}
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          }
+
+          return (
+            <div key={group} className="palette-group">
+              <h4 className="palette-group-title">{GROUP_LABELS[group]}</h4>
+              {groupTools.map((tool) => {
+                const lock = getPaletteItemLock(tool.paletteDragType, apiKeys)
+                return renderItem(
+                  {
+                    type: tool.paletteDragType,
+                    icon: tool.icon,
+                    label: tool.label,
+                    desc: tool.description,
+                    badge: getToolBadge(tool, apiKeys),
+                  },
+                  itemIndex++,
+                  false,
+                  lock.locked ? lock.reason : undefined
+                )
+              })}
             </div>
-          </motion.div>
-        ))}
+          )
+        })}
       </div>
     </aside>
   )

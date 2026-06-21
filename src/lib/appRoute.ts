@@ -11,3 +11,11 @@ export function navigateTo(route: AppRoute): void {
     window.location.hash = next
   }
 }
+
+/** Open the in-app guide and scroll to a section (e.g. staying-safe). */
+export function navigateToGuideSection(sectionId: string): void {
+  navigateTo('guide')
+  window.setTimeout(() => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, 120)
+}

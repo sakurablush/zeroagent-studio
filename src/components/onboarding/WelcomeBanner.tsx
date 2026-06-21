@@ -1,52 +1,91 @@
-import { useWorkflowStore } from '../../stores/workflowStore'
 import { useSettingsStore } from '../../stores/settingsStore'
-import { createChatNode, createAgentNode } from '../canvas/nodeFactory'
 import { navigateTo } from '../../lib/appRoute'
+import { runWithDiscardGuard } from '../../lib/workflowGuard'
+import { loadFreeDemoCanvas } from '../../lib/freeDemo'
+import { getQuestCatalog } from '../../lib/tutorialQuests'
 
 interface WelcomeBannerProps {
   onDismiss: () => void
+  onStartQuest: () => void
+  onStartPipelineQuest: () => void
+  onStartEncodingQuest: () => void
 }
 
-export default function WelcomeBanner({ onDismiss }: WelcomeBannerProps) {
-  const setNodes = useWorkflowStore((s) => s.setNodes)
-  const setEdges = useWorkflowStore((s) => s.setEdges)
-  const setWorkflowName = useWorkflowStore((s) => s.setWorkflowName)
+const QUEST_STARTERS: Record<string, (p: WelcomeBannerProps) => () => void> = {
+  snack: (p) => p.onStartQuest,
+  pipeline: (p) => p.onStartPipelineQuest,
+  encoding: (p) => p.onStartEncodingQuest,
+}
+
+export default function WelcomeBanner(props: WelcomeBannerProps) {
+  const { onDismiss } = props
   const openSettings = useSettingsStore((s) => s.openSettings)
+  const quests = getQuestCatalog()
 
   const startFreeDemo = () => {
-    const chat = createChatNode({ x: 80, y: 220 })
-    const agent = createAgentNode({ x: 420, y: 200 })
-    setNodes([chat, agent])
-    setEdges([{ id: 'e-demo', source: chat.id, target: agent.id }])
-    setWorkflowName('My First Agent')
-    onDismiss()
+    void runWithDiscardGuard(
+      () => {
+        loadFreeDemoCanvas('welcome')
+        onDismiss()
+      },
+      {
+        title: 'Load Free Demo?',
+        message: 'This replaces your current canvas with a pre-wired Chat and Agent.',
+        confirmLabel: 'Load demo',
+      }
+    )
   }
 
   return (
     <div className="welcome-banner">
-      <div className="welcome-content">
-        <span className="welcome-fire">🔥</span>
-        <div>
+      <div className="welcome-hero">
+        <span className="welcome-fire" aria-hidden>
+          🔥
+        </span>
+        <div className="welcome-hero-copy">
           <h2 className="welcome-title">You deserve AI that doesn&apos;t cost money</h2>
           <p className="welcome-text">
-            No new laptop. No monthly subscription. Drag blocks, connect them, and run small AI
-            workflows right here in your browser — using <strong>free models on your device</strong>,
-            or optional cloud free tiers if you bring a key.
+            Start with <strong>Transformers.js</strong> — no key needed — or paste a free{' '}
+            <strong>OpenRouter</strong> key for faster replies. Guided quests teach you step by step;
+            everything runs in your browser, $0 to start.
           </p>
         </div>
+        <button type="button" className="welcome-close" onClick={onDismiss} aria-label="Dismiss welcome">
+          ✕
+        </button>
       </div>
-      <div className="welcome-actions">
-        <button className="welcome-btn primary" onClick={startFreeDemo}>
-          Start free — no API key
+
+      <div className="welcome-quest-grid">
+        {quests.map((q) => (
+          <button
+            key={q.id}
+            type="button"
+            className={`welcome-quest-card ${q.featured ? 'featured' : ''}`}
+            onClick={QUEST_STARTERS[q.id]?.(props)}
+          >
+            <span className="welcome-quest-step">{q.step}</span>
+            <span className="welcome-quest-card-title">{q.shortLabel}</span>
+            <span className="welcome-quest-card-flow">{q.flow}</span>
+            <span className="welcome-quest-card-desc">{q.description}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="welcome-footer">
+        <button type="button" className="welcome-footer-btn" onClick={startFreeDemo}>
+          Skip to free demo
         </button>
-        <button className="welcome-btn secondary" onClick={openSettings}>
-          I have a free cloud key
+        <span className="welcome-footer-dot" aria-hidden>
+          ·
+        </span>
+        <button type="button" className="welcome-footer-btn" onClick={() => openSettings()}>
+          Add OpenRouter key
         </button>
-        <button className="welcome-btn ghost" onClick={() => navigateTo('guide')}>
+        <span className="welcome-footer-dot" aria-hidden>
+          ·
+        </span>
+        <button type="button" className="welcome-footer-btn" onClick={() => navigateTo('guide')}>
           How does this work?
-        </button>
-        <button className="welcome-btn ghost" onClick={onDismiss}>
-          Dismiss
         </button>
       </div>
     </div>

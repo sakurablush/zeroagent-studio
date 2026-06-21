@@ -42,3 +42,14 @@ export async function loadApiKeys(): Promise<ApiKeys> {
   const record = await db.settings.get('api-keys')
   return record?.apiKeys ?? {}
 }
+
+export async function deleteApiKeys(): Promise<void> {
+  await db.settings.delete('api-keys')
+}
+
+export async function hasIndexedDbApiKeys(): Promise<boolean> {
+  const record = await db.settings.get('api-keys')
+  const keys = record?.apiKeys
+  if (!keys) return false
+  return !!(keys.openrouter?.trim() || keys.groq?.trim() || keys.gemini?.trim())
+}

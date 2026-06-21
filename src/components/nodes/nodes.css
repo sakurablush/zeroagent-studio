@@ -2,11 +2,16 @@
   background: var(--glass-bg);
   backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--radius-md, 12px);
   padding: 0;
   min-width: 200px;
   box-shadow: var(--shadow-node);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  position: relative;
+}
+
+.custom-node:hover {
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .custom-node.selected {
@@ -93,6 +98,17 @@
   color: var(--accent-cyan);
 }
 
+.brain-badge--locked,
+.tool-type-badge--locked {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+}
+
+.custom-node.node-setup-locked {
+  border-color: rgba(251, 191, 36, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.12);
+}
+
 .tool-type-badge {
   background: rgba(16, 185, 129, 0.15);
   color: var(--accent-green);
@@ -129,6 +145,7 @@
 .chat-messages {
   max-height: 200px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -163,6 +180,23 @@
 }
 
 .chat-input-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-privacy-warning {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--accent-amber);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 0;
+}
+
+.chat-input-row {
   display: flex;
   gap: 6px;
   align-items: flex-end;
@@ -214,4 +248,89 @@
   height: 10px !important;
   background: var(--accent-cyan) !important;
   border: 2px solid var(--bg-primary) !important;
+}
+
+.node-toolbar {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  z-index: 10;
+}
+
+.node-toolbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  cursor: pointer;
+}
+
+.node-toolbar-btn:hover {
+  background: rgba(239, 68, 68, 0.3);
+}
+
+.node-output-error {
+  color: #f87171;
+  border-left: 2px solid #f87171;
+}
+
+.port-handle-wrap {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translateY(-50%);
+  z-index: 2;
+}
+
+.port-handle-wrap--left {
+  left: -6px;
+  flex-direction: row;
+}
+
+.port-handle-wrap--right {
+  right: -6px;
+  flex-direction: row-reverse;
+}
+
+.port-label {
+  font-size: 8px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.custom-node:hover .port-label,
+.custom-node.selected .port-label {
+  opacity: 0.85;
+}
+
+.port-handle--compatible {
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.55) !important;
+  transform: scale(1.25);
+}
+
+.port-handle--incompatible {
+  opacity: 0.25 !important;
+}
+
+.port-handle--active {
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.7) !important;
+  transform: scale(1.3);
 }

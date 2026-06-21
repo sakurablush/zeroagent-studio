@@ -7,11 +7,14 @@ import FlowCanvas from './components/canvas/FlowCanvas'
 import SettingsPanel from './components/settings/SettingsPanel'
 import ModelLoadBanner from './components/settings/ModelLoadBanner'
 import WelcomeBanner from './components/onboarding/WelcomeBanner'
+import TutorialOverlay from './components/tutorial/TutorialOverlay'
+import ConfirmDialog from './components/dialog/ConfirmDialog'
 import DebugTerminal from './components/debugger/DebugTerminal'
 import GuideHeader from './components/guide/GuideHeader'
 import GuidePage from './components/guide/GuidePage'
 import { useSettingsStore } from './stores/settingsStore'
 import { useWorkflowStore } from './stores/workflowStore'
+import { startQuestWithGuard } from './lib/startQuestWithGuard'
 import { useAppRoute } from './hooks/useAppRoute'
 import './index.css'
 
@@ -53,6 +56,21 @@ export default function App() {
     setWelcomeDismissed(true)
   }
 
+  const startQuest = () => {
+    dismissWelcome()
+    void startQuestWithGuard('snack')
+  }
+
+  const startPipelineQuest = () => {
+    dismissWelcome()
+    void startQuestWithGuard('pipeline')
+  }
+
+  const startEncodingQuest = () => {
+    dismissWelcome()
+    void startQuestWithGuard('encoding')
+  }
+
   if (route === 'guide') {
     return (
       <div className="app app--guide">
@@ -70,8 +88,14 @@ export default function App() {
       <div className="bg-grid" />
       <Header />
       <ModelLoadBanner />
+      <TutorialOverlay />
       {showWelcome && (
-        <WelcomeBanner onDismiss={dismissWelcome} />
+        <WelcomeBanner
+          onDismiss={dismissWelcome}
+          onStartQuest={startQuest}
+          onStartPipelineQuest={startPipelineQuest}
+          onStartEncodingQuest={startEncodingQuest}
+        />
       )}
       <motion.main
         className="app-main"
@@ -80,11 +104,12 @@ export default function App() {
         transition={{ duration: 0.5 }}
       >
         <NodePalette />
-        <FlowCanvas />
+        <FlowCanvas suppressEmptyState={showWelcome} />
         <NodeInspector />
       </motion.main>
       <DebugTerminal />
       <SettingsPanel />
+      <ConfirmDialog />
     </div>
   )
 }

@@ -1,41 +1,80 @@
 import { memo } from 'react'
-import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { type NodeProps } from '@xyflow/react'
 import { motion } from 'framer-motion'
 import type { ToolNodeData } from '../../types'
+import { useExecutionStore } from '../../stores/executionStore'
+import { useWorkflowStore } from '../../stores/workflowStore'
+import { getToolIcon, getToolLabel, getTool, isToolRequirementMet } from '../../tools/registry'
+import { useSettingsStore } from '../../stores/settingsStore'
+import { getToolPorts } from '../../lib/nodePorts'
+import { PortHandles } from './PortHandles'
 import './nodes.css'
 
-const TOOL_ICONS: Record<string, string> = {
-  'file-reader': '📄',
-  'web-scraper': '🌐',
-  speech: '🎤',
+const SPEECH_MODE_LABELS: Record<string, string> = {
+  stt: 'Listen',
+  tts: 'Speak',
+  both: 'Both',
 }
 
-const TOOL_LABELS: Record<string, string> = {
-  'file-reader': 'Read File',
-  'web-scraper': 'Web Scraper',
-  speech: 'Speech',
-}
-
-function ToolNodeComponent({ data, selected }: NodeProps) {
+function ToolNodeComponent({ id, data, selected }: NodeProps) {
   const nodeData = data as ToolNodeData
+  const isThinking = useExecutionStore((s) => s.thinkingNodes.has(id))
+  const deleteNode = useWorkflowStore((s) => s.deleteNode)
+  const apiKeys = useSettingsStore((s) => s.apiKeys)
+  const hasError = nodeData.lastOutput?.startsWith('Error:')
+  const toolLabel = getToolLabel(nodeData.toolType)
+  const tool = getTool(nodeData.toolType)
+  const setupLocked = !isToolRequirementMet(tool.requirement, apiKeys)
+  const ports = getToolPorts(nodeData.toolType)
 
   return (
     <motion.div
-      className={`custom-node tool-node ${selected ? 'selected' : ''}`}
+      className={`custom-node tool-node ${selected ? 'selected' : ''} ${isThinking ? 'thinking' : ''} ${setupLocked ? 'node-setup-locked' : ''}`}
       initial={{ scale: 0.9, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.2 }}
     >
-      <Handle type="target" position={Position.Left} className="node-handle" />
+      {selected && (
+        <div className="node-toolbar">
+          <button
+            type="button"
+            className="node-toolbar-btn"
+            title="Delete block"
+            aria-label="Delete block"
+            onClick={(e) => {
+              e.stopPropagation()
+              deleteNode(id)
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+            </svg>
+          </button>
+        </div>
+      )}
+      <PortHandles nodeId={id} ports={ports} />
       <div className="node-header">
-        <span className="node-icon">{TOOL_ICONS[nodeData.toolType] ?? '🔧'}</span>
+        <span className="node-icon">{getToolIcon(nodeData.toolType)}</span>
         <span className="node-type">Tool</span>
+        {isThinking && <span className="thinking-indicator" />}
       </div>
       <div className="node-body">
-        <div className="node-label">{nodeData.label || TOOL_LABELS[nodeData.toolType]}</div>
-        <span className="tool-type-badge">{TOOL_LABELS[nodeData.toolType]}</span>
+        <div className="node-label">{nodeData.label || toolLabel}</div>
+        <div className="node-meta">
+          <span className={`tool-type-badge ${setupLocked ? 'tool-type-badge--locked' : ''}`}>
+            {setupLocked ? '🔒 locked' : toolLabel}
+          </span>
+          {nodeData.config?.mode && (
+            <span className="role-badge">{SPEECH_MODE_LABELS[nodeData.config.mode] ?? nodeData.config.mode}</span>
+          )}
+        </div>
+        {nodeData.lastOutput && (
+          <div className={`node-output-preview ${hasError ? 'node-output-error' : ''}`}>
+            {nodeData.lastOutput.slice(0, 80)}
+            {nodeData.lastOutput.length > 80 ? '...' : ''}
+          </div>
+        )}
       </div>
-      <Handle type="source" position={Position.Right} className="node-handle" />
     </motion.div>
   )
 }

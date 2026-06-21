@@ -1,0 +1,55 @@
+name: CI
+
+# Triggers: every push to main/master + every PR targeting those branches.
+# Uses minimal scopes (contents: read) for least privilege.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+# Cancel superseded PR runs to save Actions minutes and runner concurrency slots.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Lint · Typecheck · Test · Build · Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Align npm with packageManager field
+        run: npm i -g npm@10.9.2
+
+      - name: Install dependencies (clean, reproducible)
+        run: npm ci --no-audit --no-fund
+
+      # Single source of truth: package.json `ci` script (audit → lint → typecheck →
+      # test:coverage at 100% → build). Keep this workflow and the PR template aligned.
+      - name: Lint · typecheck · test · build · audit
+        run: npm run ci
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 30
+          if-no-files-found: ignore

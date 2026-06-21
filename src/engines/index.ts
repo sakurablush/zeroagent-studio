@@ -27,6 +27,6 @@ export function getEngine(brain: BrainType, apiKeys: ApiKeys): BrainEngine {
 export { webLLMEngine, transformersEngine, createOpenRouterEngine, createGroqEngine, createGeminiEngine }
 export { AVAILABLE_LOCAL_MODELS } from './webllm'
 export { TRANSFORMERS_MODELS } from './transformers'
-export { OPENROUTER_FREE_MODELS } from './openrouter'
+export { OPENROUTER_FREE_MODELS, OPENROUTER_FREE_ROUTER, getCachedOpenRouterFreeModels } from './openrouter'
 export { GROQ_MODELS } from './groq'
 export { GEMINI_MODELS } from './gemini'

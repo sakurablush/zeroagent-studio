@@ -19,10 +19,18 @@ vi.mock('../src/engines', async (importOriginal) => {
   return { ...actual, getEngine: vi.fn(() => mockEngine) }
 })
 
-vi.mock('../src/tools', () => ({
-  readLocalFile: vi.fn(async () => ({ name: 'f', content: 'c', size: 1, type: 'text/plain' })),
+vi.mock('../src/tools/webScraper', () => ({
   scrapeWebPage: vi.fn(async () => ({ url: 'u', title: 'T', text: 'x', links: [] })),
+}))
+
+vi.mock('../src/tools/fileReader', () => ({
+  readLocalFile: vi.fn(async () => ({ name: 'f', content: 'c', size: 1, type: 'text/plain' })),
+}))
+
+vi.mock('../src/tools/speech', () => ({
   runSpeechTool: vi.fn(async () => 'spoken'),
+  isSpeechRecognitionAvailable: vi.fn(() => true),
+  isSpeechSynthesisAvailable: vi.fn(() => true),
 }))
 
 vi.mock('../src/stores/executionStore', () => ({
@@ -143,7 +151,7 @@ describe('branch coverage — nullish coalescing & DAG conditionals', () => {
 
     it('merges upstream toolResults into agent input', async () => {
       const chat = makeChat('c')
-      const tool = makeTool('t', 'legacy-plugin' as never)
+      const tool = makeTool('t', 'text-transform', { mode: 'trim' })
       const agent = makeAgent('a')
       const orch = new DAGOrchestrator(
         [chat, tool, agent],
@@ -156,7 +164,7 @@ describe('branch coverage — nullish coalescing & DAG conditionals', () => {
     })
 
     it('web scraper uses config url when upstream input empty', async () => {
-      const { scrapeWebPage } = await import('../src/tools')
+      const { scrapeWebPage } = await import('../src/tools/webScraper')
       const chat = makeChat('c')
       const scraper = makeTool('t', 'web-scraper', { url: 'docs.example.com' })
       const orch = new DAGOrchestrator([chat, scraper], [edge('e', 'c', 't')], {})
@@ -165,7 +173,7 @@ describe('branch coverage — nullish coalescing & DAG conditionals', () => {
     })
 
     it('web scraper keeps https URL without double prefix', async () => {
-      const { scrapeWebPage } = await import('../src/tools')
+      const { scrapeWebPage } = await import('../src/tools/webScraper')
       const chat = makeChat('c')
       const scraper = makeTool('t', 'web-scraper')
       const orch = new DAGOrchestrator([chat, scraper], [edge('e', 'c', 't')], {})
@@ -174,7 +182,7 @@ describe('branch coverage — nullish coalescing & DAG conditionals', () => {
     })
 
     it('runs speech tool with default STT mode in DAG', async () => {
-      const { runSpeechTool } = await import('../src/tools')
+      const { runSpeechTool } = await import('../src/tools/speech')
       const chat = makeChat('c')
       const speech = makeTool('t', 'speech')
       const orch = new DAGOrchestrator([chat, speech], [edge('e', 'c', 't')], {})
@@ -257,13 +265,26 @@ describe('branch coverage — nullish coalescing & DAG conditionals', () => {
 })
 
 describe('webScraper — parser edge branches', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    const actual = await vi.importActual<typeof import('../src/tools/webScraper')>(
+      '../src/tools/webScraper'
+    )
+    vi.mocked(scrapeWebPage).mockImplementation(actual.scrapeWebPage)
     vi.stubGlobal('fetch', vi.fn())
   })
 
+  function mockDirectHtml(html: string) {
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      if (String(url).includes('r.jina.ai')) {
+        return { ok: false, status: 502, text: async () => '' } as Response
+      }
+      return { ok: true, text: async () => html } as Response
+    })
+  }
+
   it('handles document without body element', async () => {
     const html = '<html><head><title>T</title></head></html>'
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, text: async () => html } as Response)
+    mockDirectHtml(html)
     const result = await scrapeWebPage('https://no-body.test')
     expect(result.text).toBe('')
   })
@@ -273,24 +294,29 @@ describe('webScraper — parser edge branches', () => {
       <a href="">empty</a>
       <a href="https://valid.com">ok</a>
     </body></html>`
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, text: async () => html } as Response)
+    mockDirectHtml(html)
     const result = await scrapeWebPage('https://href.test')
     expect(result.links).toEqual(['https://valid.com'])
   })
 
   it('normalizes whitespace-only body text to empty string', async () => {
     const html = '<html><body>     \n\t   </body></html>'
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, text: async () => html } as Response)
+    mockDirectHtml(html)
     const result = await scrapeWebPage('https://blank.test')
     expect(result.text).toBe('')
   })
 
   it('throws generic error when proxies fail without capturing lastError', async () => {
-    vi.mocked(fetch)
-      .mockRejectedValueOnce(new Error('CORS'))
-      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => '' } as Response)
-      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => '' } as Response)
-    await expect(scrapeWebPage('https://fail.test')).rejects.toThrow(/Failed to fetch|HTTP/)
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      if (String(url).includes('r.jina.ai')) {
+        return { ok: false, status: 502, text: async () => '' } as Response
+      }
+      if (!String(url).includes('proxy') && !String(url).includes('allorigins') && !String(url).includes('codetabs')) {
+        throw new Error('CORS')
+      }
+      return { ok: false, status: 500, text: async () => '' } as Response
+    })
+    await expect(scrapeWebPage('https://fail.test')).rejects.toThrow(/Could not fetch|HTTP|500/)
   })
 
   it('limits collected links to 20 per page', async () => {
@@ -298,7 +324,7 @@ describe('webScraper — parser edge branches', () => {
       ''
     )
     const html = `<html><body>${links}</body></html>`
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, text: async () => html } as Response)
+    mockDirectHtml(html)
     const result = await scrapeWebPage('https://many-links.test')
     expect(result.links).toHaveLength(20)
   })
@@ -309,7 +335,7 @@ describe('webScraper — parser edge branches', () => {
       <a href="/relative">skip</a>
       <a>no href</a>
     </body></html>`
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, text: async () => html } as Response)
+    mockDirectHtml(html)
     const result = await scrapeWebPage('https://links.test')
     expect(result.links).toEqual(['https://absolute.com'])
   })
