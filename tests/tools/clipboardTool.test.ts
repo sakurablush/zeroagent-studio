@@ -25,9 +25,15 @@ describe('clipboardTool', () => {
     expect(text).toBe('copied text')
   })
 
-  it('writes using config.text', async () => {
-    const result = await runClipboardTool('', { mode: 'write', text: 'from config' })
-    expect(result).toContain('11 characters')
+  it('writes using config.text and passes through for downstream', async () => {
+    const logs: string[] = []
+    const result = await runClipboardTool(
+      '',
+      { mode: 'write', text: 'from config' },
+      { apiKeys: {}, log: (_l, m) => logs.push(m) }
+    )
+    expect(result).toBe('from config')
+    expect(logs.some((m) => m.includes('Copied'))).toBe(true)
   })
 
   it('throws when clipboard unavailable', async () => {

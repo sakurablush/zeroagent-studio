@@ -6,7 +6,9 @@ import {
   listTools,
   getTool,
   isToolRequirementMet,
-  getToolRequirementMessage,
+  isToolAvailableForConfig,
+  getToolAvailabilityMessage,
+  resolveToolAutoRun,
 } from '../../tools/registry'
 import { normalizeHttpUrl } from '../../lib/validateUrl'
 import { scrapeWebPage, previewScrapeText } from '../../tools/webScraper'
@@ -44,8 +46,8 @@ export function ToolInspectorFields({
   const confirm = useConfirmStore((s) => s.confirm)
   const tool = getTool(data.toolType)
   const safetyNotice = getToolSafetyNotice(data.toolType, tool.paletteGroup)
-  const requirementMet = isToolRequirementMet(tool.requirement, apiKeys)
-  const setupMessage = requirementMet ? null : getToolRequirementMessage(tool.requirement)
+  const requirementMet = isToolAvailableForConfig(tool, apiKeys, data.config)
+  const setupMessage = requirementMet ? null : getToolAvailabilityMessage(tool, apiKeys, data.config)
   const needsKeysButton = tool.requirement.kind === 'apiKey'
   const [preview, setPreview] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -156,6 +158,28 @@ export function ToolInspectorFields({
         )}
 
         <PortLegend inputs={tool.inputs} outputs={tool.outputs} />
+        <p className="inspector-hint">
+          Connect <strong>Out → Agent Context</strong>. Runs in parallel with other context blocks.
+        </p>
+
+        {tool.autoRun && (
+          <label className="inspector-checkbox-label">
+            <input
+              type="checkbox"
+              checked={resolveToolAutoRun(data, tool)}
+              disabled={
+                !requirementMet || !tool.autoRun.canRunWithoutInput(data.config ?? {})
+              }
+              onChange={(e) => updateNodeData(nodeId, { autoRun: e.target.checked })}
+            />
+            Auto-run when workflow starts
+            <span className="inspector-hint">
+              {tool.autoRun.canRunWithoutInput(data.config ?? {})
+                ? 'Runs without upstream input when enabled'
+                : 'Configure this tool so it can run without upstream input'}
+            </span>
+          </label>
+        )}
 
         {safetyNotice && <ToolSafetyNotice notice={safetyNotice} />}
 
@@ -229,12 +253,37 @@ export function ToolInspectorFields({
           </>
         )}
 
+        {data.toolType === 'fetch-json' && (
+          <>
+            <label>
+              URL (optional if wired upstream)
+              <input
+                value={data.config?.url ?? ''}
+                onChange={(e) => setConfig({ url: e.target.value })}
+                placeholder="https://api.example.com/data.json"
+              />
+            </label>
+            <p className="inspector-hint">Fetches JSON via GET. CORS must allow your browser origin.</p>
+          </>
+        )}
+
+        {data.toolType === 'parse-url' && (
+          <p className="inspector-hint">
+            Wire a URL string into <strong>In</strong> — outputs JSON with host, path, and query params.
+          </p>
+        )}
+
         {data.toolType === 'speech' && (
           <>
-            {!isSpeechRecognitionAvailable() && (
+            {(data.config?.mode === 'stt' || data.config?.mode === 'both' || !data.config?.mode) &&
+              !isSpeechRecognitionAvailable() && (
               <p className="inspector-warn">
                 Speech recognition needs Chrome or Edge. Firefox is not supported.
               </p>
+            )}
+            {(data.config?.mode === 'tts' || data.config?.mode === 'both') &&
+              !isSpeechSynthesisAvailable() && (
+              <p className="inspector-warn">Text-to-speech is not available in this browser.</p>
             )}
             <label>
               Mode
@@ -391,6 +440,9 @@ export function ToolInspectorFields({
                 <option value="format-now">Format now</option>
                 <option value="parse">Parse input to ISO</option>
               </select>
+              <span className="inspector-hint">
+                Format now needs no upstream wire — use Out → Agent Context in parallel with Chat.
+              </span>
             </label>
             <button
               type="button"
@@ -404,8 +456,13 @@ export function ToolInspectorFields({
 
         {data.toolType === 'calculator' && (
           <>
+            <p className="inspector-hint">
+              Wire <strong>text</strong> with a math expression like <code>2+2</code> or{' '}
+              <code>(10 - 3) * 2</code>. Allowed: digits and <code>+ - * / ( ) . %</code>. The field below
+              is used when nothing is wired in.
+            </p>
             <label>
-              Expression (optional — uses upstream input if empty)
+              Expression (optional — uses upstream wire when empty)
               <input
                 value={data.config?.expression ?? ''}
                 onChange={(e) => setConfig({ expression: e.target.value })}

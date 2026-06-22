@@ -19,10 +19,16 @@ export interface ToolNodeData extends Record<string, unknown> {
   label: string
   toolType: ToolType
   config?: Record<string, string>
+  /** When true, run without upstream input if the tool supports it */
+  autoRun?: boolean
   isActive?: boolean
   isThinking?: boolean
   lastOutput?: string
 }
+
+export type WorkflowTrigger =
+  | { kind: 'chat'; nodeId: string; userInput: string }
+  | { kind: 'agent'; nodeId: string }
 
 export interface ChatNodeData extends Record<string, unknown> {
   label: string

@@ -15,8 +15,8 @@ import {
 } from '../../tools/registry'
 
 const CORE_ITEMS = [
-  { type: 'chat', icon: '💬', label: 'Chat', desc: 'Type here to start', badge: '$0' },
-  { type: 'agent', icon: '🤖', label: 'Agent', desc: 'AI that reads & writes', badge: '$0' },
+  { type: 'chat', icon: '💬', label: 'Chat', desc: 'Type here to start', badge: '$0', tier: 'legendary' as const },
+  { type: 'agent', icon: '🤖', label: 'Agent', desc: 'AI that reads & writes', badge: '$0', tier: 'legendary' as const },
 ]
 
 const GROUP_LABELS: Record<string, string> = {
@@ -67,13 +67,14 @@ export default function NodePalette() {
   }
 
   const renderItem = (
-    item: { type: string; icon: string; label: string; desc: string; badge: string },
+    item: { type: string; icon: string; label: string; desc: string; badge: string; tier?: 'legendary' | 'epic' | 'rare' },
     index: number,
     animated = false,
     lockReason?: string
   ) => {
     const locked = !!lockReason
-    const className = `palette-item ${locked ? 'palette-item--locked' : ''} ${highlight?.includes(item.type) ? 'tutorial-palette-highlight' : ''}`
+    const tierClass = item.tier ? `palette-item--${item.tier}` : ''
+    const className = `palette-item ${tierClass} ${locked ? 'palette-item--locked' : ''} ${highlight?.includes(item.type) ? 'tutorial-palette-highlight' : ''}`
     const props = {
       key: item.type,
       className,
@@ -135,8 +136,11 @@ export default function NodePalette() {
   }, [filteredTools])
 
   return (
-    <aside className="sidebar palette">
-      <h3 className="sidebar-title">Building blocks</h3>
+    <aside className="sidebar palette game-panel">
+      <h3 className="sidebar-title game-panel-title">
+        <span className="game-panel-title-icon" aria-hidden>⚡</span>
+        Building blocks
+      </h3>
       <p className="palette-intro">Drag onto the canvas, or double-click to add at center.</p>
       <input
         type="search"
@@ -160,15 +164,18 @@ export default function NodePalette() {
           if (group === 'browser' && !query) {
             return (
               <div key={group} className="palette-group">
-                <h4 className="palette-group-title">{GROUP_LABELS[group]}</h4>
+                <h4 className={`palette-group-title palette-group-title--${group}`}>{GROUP_LABELS[group]}</h4>
                 {([...Object.keys(BROWSER_SUBCATEGORY_LABELS)] as BrowserSubcategory[]).map((sub) => {
                   const subTools = browserBySub.get(sub)
                   if (!subTools?.length) return null
                   return (
                     <div key={sub} className="palette-subgroup">
-                      <h5 className="palette-subgroup-title">{BROWSER_SUBCATEGORY_LABELS[sub]}</h5>
+                      <h5 className={`palette-subgroup-title palette-subgroup-title--${sub}`}>
+                        {BROWSER_SUBCATEGORY_LABELS[sub]}
+                      </h5>
                       {subTools.map((tool) => {
                         const lock = getPaletteItemLock(tool.paletteDragType, apiKeys)
+                        const tier = sub === 'curated' ? ('epic' as const) : undefined
                         return renderItem(
                           {
                             type: tool.paletteDragType,
@@ -176,6 +183,7 @@ export default function NodePalette() {
                             label: tool.label,
                             desc: tool.description,
                             badge: getToolBadge(tool, apiKeys),
+                            tier,
                           },
                           itemIndex++,
                           false,
@@ -191,7 +199,7 @@ export default function NodePalette() {
 
           return (
             <div key={group} className="palette-group">
-              <h4 className="palette-group-title">{GROUP_LABELS[group]}</h4>
+              <h4 className={`palette-group-title palette-group-title--${group}`}>{GROUP_LABELS[group]}</h4>
               {groupTools.map((tool) => {
                 const lock = getPaletteItemLock(tool.paletteDragType, apiKeys)
                 return renderItem(

@@ -4,11 +4,11 @@ import { canConnect } from '../../src/lib/ports'
 import { MANIFEST_TOOLS } from '../../src/tools/manifests/index'
 
 describe('tool catalog', () => {
-  it('has 102 unique registry tools (13 curated + 89 manifest)', () => {
-    expect(getToolCount()).toBe(102)
-    expect(TOOL_REGISTRY.length).toBe(102)
+  it('has 202 unique registry tools (15 curated + 187 manifest)', () => {
+    expect(getToolCount()).toBe(202)
+    expect(TOOL_REGISTRY.length).toBe(202)
     const ids = new Set(TOOL_REGISTRY.map((t) => t.id))
-    expect(ids.size).toBe(102)
+    expect(ids.size).toBe(202)
   })
 
   it('every tool has inputs and outputs', () => {
@@ -20,7 +20,7 @@ describe('tool catalog', () => {
   })
 
   it('manifest count matches manifest file', () => {
-    expect(MANIFEST_TOOLS.length).toBe(89)
+    expect(MANIFEST_TOOLS.length).toBe(187)
   })
 
   it('text tools can connect text to text', () => {

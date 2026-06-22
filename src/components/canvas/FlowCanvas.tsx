@@ -118,7 +118,9 @@ export default function FlowCanvas({ suppressEmptyState = false }: { suppressEmp
         fitView
         snapToGrid
         snapGrid={[16, 16]}
-        defaultEdgeOptions={{ type: 'animated' }}
+        defaultEdgeOptions={{ type: 'animated', selectable: true }}
+        edgesFocusable
+        elementsSelectable
         proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="rgba(255,255,255,0.05)" />
@@ -136,6 +138,13 @@ export default function FlowCanvas({ suppressEmptyState = false }: { suppressEmp
           <defs>
             <filter id="glow">
               <feGaussianBlur stdDeviation="2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="edge-matrix-glow">
+              <feGaussianBlur stdDeviation="1.5" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />

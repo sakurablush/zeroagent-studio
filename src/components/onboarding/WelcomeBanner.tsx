@@ -2,25 +2,21 @@ import { useSettingsStore } from '../../stores/settingsStore'
 import { navigateTo } from '../../lib/appRoute'
 import { runWithDiscardGuard } from '../../lib/workflowGuard'
 import { loadFreeDemoCanvas } from '../../lib/freeDemo'
-import { getQuestCatalog } from '../../lib/tutorialQuests'
+import { getQuestCatalog, type TutorialQuestId } from '../../lib/tutorialQuests'
+import { startQuestWithGuard } from '../../lib/startQuestWithGuard'
 
 interface WelcomeBannerProps {
   onDismiss: () => void
-  onStartQuest: () => void
-  onStartPipelineQuest: () => void
-  onStartEncodingQuest: () => void
 }
 
-const QUEST_STARTERS: Record<string, (p: WelcomeBannerProps) => () => void> = {
-  snack: (p) => p.onStartQuest,
-  pipeline: (p) => p.onStartPipelineQuest,
-  encoding: (p) => p.onStartEncodingQuest,
-}
-
-export default function WelcomeBanner(props: WelcomeBannerProps) {
-  const { onDismiss } = props
+export default function WelcomeBanner({ onDismiss }: WelcomeBannerProps) {
   const openSettings = useSettingsStore((s) => s.openSettings)
   const quests = getQuestCatalog()
+
+  const startQuest = (questId: TutorialQuestId) => {
+    onDismiss()
+    void startQuestWithGuard(questId)
+  }
 
   const startFreeDemo = () => {
     void runWithDiscardGuard(
@@ -61,7 +57,7 @@ export default function WelcomeBanner(props: WelcomeBannerProps) {
             key={q.id}
             type="button"
             className={`welcome-quest-card ${q.featured ? 'featured' : ''}`}
-            onClick={QUEST_STARTERS[q.id]?.(props)}
+            onClick={() => startQuest(q.id)}
           >
             <span className="welcome-quest-step">{q.step}</span>
             <span className="welcome-quest-card-title">{q.shortLabel}</span>

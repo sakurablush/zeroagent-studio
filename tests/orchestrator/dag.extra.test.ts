@@ -41,6 +41,10 @@ vi.mock('../../src/stores/executionStore', () => ({
       setCurrentNode: vi.fn(),
       addThinkingNode: vi.fn(),
       removeThinkingNode: vi.fn(),
+      clearEdgeTransfers: vi.fn(),
+      clearFlowingEdges: vi.fn(),
+      recordEdgeTransfer: vi.fn(),
+      setFlowingEdges: vi.fn(),
     }),
   },
 }))
@@ -113,7 +117,7 @@ describe('DAG orchestrator — remaining paths', () => {
       vi.fn()
     )
     const result = await orch.execute('x')
-    expect(result).toBe('')
+    expect(result).toBe('x')
   })
 
   it('rejects cloud tools without API keys', async () => {
@@ -150,6 +154,19 @@ describe('DAG orchestrator — remaining paths', () => {
     )
     await orch.execute('  hi  ')
     expect(logs.some((l) => l.level === 'warn' && l.message === 'tool diagnostic')).toBe(true)
+    vi.restoreAllMocks()
+  })
+
+  it('throws generic unavailable when tool gate fails without detail', async () => {
+    const registry = await import('../../src/tools/registry')
+    vi.spyOn(registry, 'isToolAvailableForConfig').mockReturnValue(false)
+    vi.spyOn(registry, 'getToolAvailabilityMessage').mockReturnValue('')
+
+    const chat = makeChat('c')
+    const tool = makeTool('t', 'web-scraper')
+    const orch = new DAGOrchestrator([chat, tool], [edge('e', 'c', 't')], {}, vi.fn())
+    const out = await orch.execute('x')
+    expect(out).toContain('Tool unavailable')
     vi.restoreAllMocks()
   })
 })

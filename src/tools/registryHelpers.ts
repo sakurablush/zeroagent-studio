@@ -10,6 +10,12 @@ import { runMathPreset, type MathPreset } from './engines/mathRunner'
 import { runDatePreset, type DatePreset } from './engines/dateRunner'
 import { runValidatePreset, type ValidatePreset } from './engines/validateRunner'
 import { runFlowPreset, type FlowPreset } from './engines/flowRunner'
+import { runRegexPreset, type RegexPreset } from './engines/regexRunner'
+import { runGeneratePreset, type GeneratePreset } from './engines/generateRunner'
+import { runHtmlPreset, type HtmlPreset } from './engines/htmlRunner'
+import { runMarkdownPreset, type MarkdownPreset } from './engines/markdownRunner'
+import { runCsvPreset, type CsvPreset } from './engines/csvRunner'
+import { runComparePreset, type ComparePreset } from './engines/compareRunner'
 import { getPrimaryInput, singleTextOutput, type PortValue } from '../lib/ports'
 
 async function runManifestEngine(
@@ -38,6 +44,18 @@ async function runManifestEngine(
       return runValidatePreset(entry.preset as ValidatePreset, input, config)
     case 'flow':
       return runFlowPreset(entry.preset as FlowPreset, input, config)
+    case 'regex':
+      return runRegexPreset(entry.preset as RegexPreset, input, config)
+    case 'generate':
+      return runGeneratePreset(entry.preset as GeneratePreset, input, config)
+    case 'html':
+      return runHtmlPreset(entry.preset as HtmlPreset, input, config)
+    case 'markdown':
+      return runMarkdownPreset(entry.preset as MarkdownPreset, input, config)
+    case 'csv':
+      return runCsvPreset(entry.preset as CsvPreset, input, config)
+    case 'compare':
+      return runComparePreset(entry.preset as ComparePreset, input, config)
     default:
       return input
   }

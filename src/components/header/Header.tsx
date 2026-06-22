@@ -9,6 +9,7 @@ import { useConfirmStore } from '../../stores/confirmStore'
 import { parseWorkflowExport } from '../../lib/workflowIo'
 import { runWithDiscardGuard } from '../../lib/workflowGuard'
 import { loadFreeDemoCanvas } from '../../lib/freeDemo'
+import { EXAMPLE_WORKFLOWS, loadExampleWorkflow, type ExampleWorkflowId } from '../../lib/exampleWorkflows'
 import HeaderQuestMenu from './HeaderQuestMenu'
 
 export default function Header() {
@@ -29,7 +30,9 @@ export default function Header() {
 
   const importInputRef = useRef<HTMLInputElement>(null)
   const loadMenuRef = useRef<HTMLDivElement>(null)
+  const examplesMenuRef = useRef<HTMLDivElement>(null)
   const [showLoadMenu, setShowLoadMenu] = useState(false)
+  const [showExamplesMenu, setShowExamplesMenu] = useState(false)
   const [workflows, setWorkflows] = useState<{ id: number; name: string; updatedAt: number }[]>([])
 
   const handleSave = async () => {
@@ -112,6 +115,16 @@ export default function Header() {
     })
   }
 
+  const loadExample = (id: ExampleWorkflowId) => {
+    const meta = EXAMPLE_WORKFLOWS.find((e) => e.id === id)
+    void runWithDiscardGuard(() => loadExampleWorkflow(id), {
+      title: `Load ${meta?.name ?? 'example'}?`,
+      message: meta?.description ?? 'This replaces your current canvas.',
+      confirmLabel: 'Load example',
+    })
+    setShowExamplesMenu(false)
+  }
+
   useEffect(() => {
     if (!showLoadMenu) return
     const onPointerDown = (e: MouseEvent) => {
@@ -127,6 +140,22 @@ export default function Header() {
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [showLoadMenu])
+
+  useEffect(() => {
+    if (!showExamplesMenu) return
+    const onPointerDown = (e: MouseEvent) => {
+      if (!examplesMenuRef.current?.contains(e.target as Node)) setShowExamplesMenu(false)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowExamplesMenu(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [showExamplesMenu])
 
   return (
     <header className="app-header">
@@ -226,9 +255,39 @@ export default function Header() {
         </div>
         <span className="header-divider" aria-hidden />
         <div className="header-group">
-          <button className="header-btn accent" onClick={loadFreeDemo} disabled={isRunning || tutorialActive}>
+          <button className="header-btn header-btn-legendary" onClick={loadFreeDemo} disabled={isRunning || tutorialActive}>
             Free Demo
           </button>
+          <div className="load-menu-wrapper" ref={examplesMenuRef}>
+            <button
+              className="header-btn header-btn-rare"
+              onClick={() => setShowExamplesMenu((v) => !v)}
+              disabled={isRunning || tutorialActive}
+            >
+              Examples
+            </button>
+            <AnimatePresence>
+              {showExamplesMenu && (
+                <motion.div
+                  className="load-menu"
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                >
+                  {EXAMPLE_WORKFLOWS.map((ex) => (
+                    <button
+                      key={ex.id}
+                      className="load-menu-item"
+                      onClick={() => loadExample(ex.id)}
+                    >
+                      <span>{ex.name}</span>
+                      <span className="load-menu-date">{ex.description}</span>
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
           <HeaderQuestMenu disabled={isRunning || tutorialActive} />
         </div>
         <span className="header-divider" aria-hidden />

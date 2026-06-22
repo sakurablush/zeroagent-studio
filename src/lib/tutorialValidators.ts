@@ -118,6 +118,27 @@ export function chatJsonEvidenceDropped(nodes: Node[]): boolean {
   }
 }
 
+export function hasParallelContextPath(nodes: Node[], edges: Edge[]): boolean {
+  const chat = nodes.find((n) => n.type === 'chat')
+  const datetime = nodes.find(
+    (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'datetime'
+  )
+  const agent = nodes.find((n) => n.type === 'agent')
+  if (!chat || !datetime || !agent) return false
+
+  return (
+    hasValidEdge(nodes, edges, chat.id, agent.id, 'message', 'context') &&
+    hasValidEdge(nodes, edges, datetime.id, agent.id, 'out', 'context')
+  )
+}
+
+export function parallelQuestionDropped(nodes: Node[]): boolean {
+  const chat = nodes.find((n) => n.type === 'chat')
+  if (!chat) return false
+  const input = ((chat.data as ChatNodeData).inputValue ?? '').trim().toLowerCase()
+  return /what day|today|date/.test(input)
+}
+
 export function chatTextEvidenceDropped(nodes: Node[]): boolean {
   const chat = nodes.find((n) => n.type === 'chat')
   if (!chat) return false
@@ -222,6 +243,18 @@ export function getStepValidator(
     case 'encoding-drop-text':
       return (s) => chatTextEvidenceDropped(s.nodes)
     case 'encoding-launch':
+      return (s) => investigationLaunched(s)
+    case 'parallel-drag-chat':
+      return (s) => hasNodeType(s.nodes, 'chat')
+    case 'parallel-drag-datetime':
+      return (s) => hasNodeType(s.nodes, 'tool', 'datetime')
+    case 'parallel-drag-agent':
+      return (s) => hasNodeType(s.nodes, 'agent')
+    case 'parallel-wire':
+      return (s) => hasParallelContextPath(s.nodes, s.edges)
+    case 'parallel-drop-question':
+      return (s) => parallelQuestionDropped(s.nodes)
+    case 'parallel-launch':
       return (s) => investigationLaunched(s)
     default:
       return null

@@ -1,7 +1,9 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkflowStore } from '../../stores/workflowStore'
 import { useSettingsStore } from '../../stores/settingsStore'
+import { useExecutionStore } from '../../stores/executionStore'
 import type { AgentNodeData, ChatNodeData, ToolNodeData } from '../../types'
+import { runWorkflowFromAgent } from '../../orchestrator/dag'
 import {
   getCachedOpenRouterFreeModels,
 } from '../../engines/openrouter'
@@ -17,6 +19,7 @@ import { BaseInspectorShell } from './BaseInspectorShell'
 import { PortLegend } from './PortLegend'
 import { ToolInspectorFields } from './ToolInspectorFields'
 import { InspectorSetupNotice } from './InspectorSetupNotice'
+import EdgeInspector from './EdgeInspector'
 
 function getModelsForBrain(brain: AgentNodeData['brain']): string[] {
   switch (brain) {
@@ -53,6 +56,7 @@ function modelLabel(model: string): string {
 }
 
 export default function NodeInspector() {
+  const selectedEdge = useWorkflowStore((s) => s.edges.find((e) => e.selected) ?? null)
   const selectedNode = useWorkflowStore(
     useShallow((s) => {
       const node = s.nodes.find((n) => n.selected)
@@ -61,8 +65,15 @@ export default function NodeInspector() {
     })
   )
   const updateNodeData = useWorkflowStore((s) => s.updateNodeData)
+  const nodes = useWorkflowStore((s) => s.nodes)
+  const edges = useWorkflowStore((s) => s.edges)
   const apiKeys = useSettingsStore((s) => s.apiKeys)
   const openSettings = useSettingsStore((s) => s.openSettings)
+  const isRunning = useExecutionStore((s) => s.isRunning)
+
+  if (selectedEdge) {
+    return <EdgeInspector edge={selectedEdge} />
+  }
 
   if (!selectedNode) {
     return (
@@ -74,7 +85,8 @@ export default function NodeInspector() {
           </span>
           <p className="inspector-empty-title">Nothing selected</p>
           <p className="inspector-empty">
-            Click a block on the canvas to rename it, tune its AI brain, or see its port types.
+            Click a block or connector on the canvas. Connectors show the exact payload that last flowed
+            through the wire.
           </p>
         </div>
       </aside>
@@ -95,7 +107,7 @@ export default function NodeInspector() {
       >
         <p className="inspector-summary">
           {messageCount} message{messageCount === 1 ? '' : 's'} in history. Type and send on the
-          canvas.
+          canvas. Your message is always sent to Agents — even in serial tool chains.
         </p>
         <PortLegend inputs={[]} outputs={getChatPorts()} />
       </BaseInspectorShell>
@@ -121,6 +133,20 @@ export default function NodeInspector() {
         onLabelChange={(label) => updateNodeData(selectedNode.id, { label })}
       >
         <PortLegend inputs={getAgentPorts().filter((p) => p.direction === 'in')} outputs={getAgentPorts().filter((p) => p.direction === 'out')} />
+        <p className="inspector-hint">
+          <strong>Context</strong> accepts multiple wires. Your Chat message is always included when you send.
+        </p>
+        <button
+          type="button"
+          className="inspector-action-btn"
+          disabled={isRunning}
+          onClick={() => void runWorkflowFromAgent(nodes, edges, selectedNode.id, apiKeys)}
+        >
+          {isRunning ? 'Running…' : 'Run workflow'}
+        </button>
+        <span className="inspector-hint">
+          Use when there is no Chat block, or to re-run this agent&apos;s upstream chain.
+        </span>
         <label>
           Role
           <input

@@ -186,6 +186,7 @@ export function resetTutorialStorageForTests(): void {
     localStorage.removeItem(getTutorialCompletedKey('snack'))
     localStorage.removeItem(getTutorialCompletedKey('pipeline'))
     localStorage.removeItem(getTutorialCompletedKey('encoding'))
+    localStorage.removeItem(getTutorialCompletedKey('parallel'))
     localStorage.removeItem(LEGACY_TUTORIAL_COMPLETED_KEY)
   }
 }

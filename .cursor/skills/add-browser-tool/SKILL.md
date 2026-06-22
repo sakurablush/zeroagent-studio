@@ -20,7 +20,7 @@ paths:
 | **Manifest preset** | Simple text/JSON transform, no UI, no side effects | One row in `src/tools/manifests/index.ts` + engine preset in `src/tools/engines/*Runner.ts` |
 | **Curated module** | File picker, mic, fetch, cloud API, custom inspector | `src/tools/<tool>.ts` + entry in `CURATED_TOOLS` inside `src/tools/registry.ts` |
 
-Most new utilities should be **manifest presets** — the palette already has 100+ entries backed by shared runner engines (`stringRunner`, `encodingRunner`, `hashRunner`, `jsonRunner`, `listRunner`, `mathRunner`, `dateRunner`, `validateRunner`, `flowRunner`).
+Most new utilities should be **manifest presets** — the palette has 180+ manifest entries backed by shared runner engines (`stringRunner`, `encodingRunner`, `hashRunner`, `jsonRunner`, `listRunner`, `mathRunner`, `dateRunner`, `validateRunner`, `flowRunner`, `regexRunner`, `generateRunner`, `htmlRunner`, `markdownRunner`, `csvRunner`, `compareRunner`). Use `getSiteStats()` for live counts — do not hardcode.
 
 ## Manifest preset (preferred for transforms)
 

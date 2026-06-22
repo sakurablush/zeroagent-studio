@@ -1,8 +1,14 @@
+import type { ToolContext } from './registryTypes'
+
 export function isClipboardAvailable(): boolean {
   return typeof navigator !== 'undefined' && !!navigator.clipboard
 }
 
-export async function runClipboardTool(input: string, config: Record<string, string>): Promise<string> {
+export async function runClipboardTool(
+  input: string,
+  config: Record<string, string>,
+  ctx?: ToolContext
+): Promise<string> {
   if (!isClipboardAvailable()) {
     throw new Error('Clipboard API is not available in this browser')
   }
@@ -18,7 +24,8 @@ export async function runClipboardTool(input: string, config: Record<string, str
     const text = input.trim() || config.text?.trim()
     if (!text) throw new Error('Write mode needs upstream input or config.text')
     await navigator.clipboard.writeText(text)
-    return `Copied ${text.length} characters to clipboard`
+    ctx?.log('info', `Copied ${text.length} characters to clipboard`)
+    return text
   }
 
   throw new Error(`Unknown clipboard mode: ${mode}`)

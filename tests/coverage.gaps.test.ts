@@ -49,6 +49,10 @@ vi.mock('../src/stores/executionStore', () => ({
       setCurrentNode: vi.fn(),
       addThinkingNode: vi.fn(),
       removeThinkingNode: vi.fn(),
+      clearEdgeTransfers: vi.fn(),
+      clearFlowingEdges: vi.fn(),
+      recordEdgeTransfer: vi.fn(),
+      setFlowingEdges: vi.fn(),
     }),
   },
 }))
@@ -278,6 +282,11 @@ describe('coverage gaps — edge paths & branch completeness', () => {
   })
 
   describe('DAG orchestrator — remaining execution paths', () => {
+    beforeEach(() => {
+      mockEngineChat.mockReset()
+      mockEngineChat.mockResolvedValue({ content: 'ok', model: 'mock' })
+    })
+
     it('uses explicit startNodeId when workflow has multiple chat triggers', async () => {
       const chatA = makeChat('chat-a')
       const chatB = makeChat('chat-b')
@@ -300,8 +309,7 @@ describe('coverage gaps — edge paths & branch completeness', () => {
         {}
       )
       const out = await orch.execute('trigger text')
-      // secondary chat node runs executeNode chat branch; no variable set → empty passthrough
-      expect(out).toBe('')
+      expect(out).toBe('trigger text')
     })
 
     it('reports error for unknown tool type while preserving trigger input', async () => {
@@ -328,17 +336,23 @@ describe('coverage gaps — edge paths & branch completeness', () => {
       await expect(orch.execute('silent run')).resolves.toBe('silent run')
     })
 
-    it('agent with no upstream edges receives empty input', async () => {
+    it('agent with no upstream edges receives user message context', async () => {
       const chat = makeChat('c')
       const orphanAgent = makeAgent('orphan')
-      const orch = new DAGOrchestrator([chat, orphanAgent], [], {})
+      const orch = new DAGOrchestrator(
+        [chat, orphanAgent],
+        [edge('e', 'c', 'orphan')],
+        {}
+      )
       await orch.execute('hello')
       expect(mockEngineChat).toHaveBeenCalled()
       const firstCall = mockEngineChat.mock.calls[0]
       expect(firstCall).toBeDefined()
       const messages = firstCall![0] as Array<{ role: string; content: string }>
       const userMsg = messages.find((m) => m.role === 'user')
-      expect(userMsg?.content).toMatch(/Input:\s*\n/)
+      expect(userMsg?.content).toContain('## User message')
+      expect(userMsg?.content).toContain('hello')
+      expect(mockEngineChat).toHaveBeenCalledOnce()
     })
   })
 })

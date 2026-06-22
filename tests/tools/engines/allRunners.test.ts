@@ -144,7 +144,7 @@ describe('tool engines', () => {
 
   it('manifest tools cover all engines', async () => {
     const engines = new Set(MANIFEST_TOOLS.map((m) => m.engine))
-    expect(engines.size).toBe(9)
+    expect(engines.size).toBe(15)
     for (const entry of MANIFEST_TOOLS) {
       const tool = manifestToToolDefinition(entry)
       let sample = 'test'
@@ -155,16 +155,49 @@ describe('tool engines', () => {
         else if (entry.id === 'json-array-length' || entry.id === 'json-is-array') sample = '[1,2]'
         else sample = '{"a":1,"b":2}'
       }
-      if (entry.preset === 'get-path') config.path = 'a'
+      if (entry.preset === 'get-path' || entry.preset === 'set-path' || entry.preset === 'delete-path') {
+        config.path = 'a'
+        if (entry.preset === 'set-path') config.value = '9'
+      }
+      if (entry.preset === 'merge') config.other = '{"c":3}'
+      if (entry.preset === 'pick-keys' || entry.preset === 'omit-keys') config.keys = 'a,b'
+      if (entry.preset === 'replace-all') config.search = 'e'
+      if (entry.engine === 'regex' && entry.preset !== 'escape') config.pattern = '.'
+      if (entry.engine === 'html') {
+        sample = '<html><head><title>Page</title><meta name="description" content="desc"></head><body><a href="https://x.com">l</a><img src="/i.png"><table><tr><td>A</td></tr></table></body></html>'
+      }
+      if (entry.engine === 'markdown') sample = '# Title\n\nHello **world** [link](https://x.com)\n\n```js\nconst x=1\n```'
+      if (entry.engine === 'csv') {
+        sample = 'name,score\nAda,99\nBob,88'
+        config.column = 'name'
+        if (entry.preset === 'filter-rows') config.contains = 'A'
+      }
+      if (entry.engine === 'compare') config.other = 'test'
+      if (entry.preset === 'jwt-decode') {
+        sample = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'
+      }
+      if (entry.preset === 'base64url-decode') sample = 'aGk'
+      if (entry.preset === 'grep-lines' || entry.preset === 'grep-lines-inverse' || entry.preset === 'count-matching') {
+        config.pattern = '.*'
+      }
+      if (entry.preset === 'is-before') config.other = '2025-01-01T00:00:00.000Z'
+      if (entry.preset === 'clamp') {
+        config.min = '0'
+        config.max = '100'
+      }
+      if (entry.preset === 'from-json-row') sample = '{"name":"Ada","score":"99"}'
       if (entry.engine === 'math') sample = '42'
-      if (entry.preset === 'math-eval') sample = '2+2'
+      if (entry.preset === 'eval') sample = '2+2'
       if (entry.engine === 'date') {
         if (entry.preset === 'now-iso' || entry.preset === 'now-unix') sample = ''
         else sample = '2024-01-01T00:00:00.000Z'
       }
       if (entry.preset === 'diff-days') config.other = '2024-01-01T00:00:00.000Z'
       if (entry.preset === 'matches-regex') config.pattern = '.*'
-      if (entry.preset === 'math-min' || entry.preset === 'math-max' || entry.preset === 'math-mod') config.b = '1'
+      if (entry.preset === 'min' || entry.preset === 'max' || entry.preset === 'mod') config.b = '1'
+      if (entry.preset === 'contains' || entry.preset === 'equals-ignore-case') config.text = 'te'
+      if (entry.preset === 'min-length') config.min = '1'
+      if (entry.preset === 'max-length') config.max = '100'
       const result = await tool.run({ in: { type: 'text', value: sample } }, config, { apiKeys: {}, log: () => {} })
       expect(result.out?.value ?? '').toBeDefined()
     }

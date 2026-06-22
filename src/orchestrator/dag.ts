@@ -1,18 +1,44 @@
 import type { Node, Edge } from '@xyflow/react'
-import type { AgentNodeData, ToolNodeData, ChatNodeData, ApiKeys, ExecutionContext } from '../types'
+import type {
+  AgentNodeData,
+  ToolNodeData,
+  ChatNodeData,
+  ApiKeys,
+  ExecutionContext,
+  WorkflowTrigger,
+} from '../types'
 import { getEngine } from '../engines'
 import { resolveAgentBrain } from '../lib/brainResolver'
 import type { ChatMessage } from '../engines/types'
-import { getTool, isToolRequirementMet, getToolRequirementMessage } from '../tools/registry'
+import {
+  getTool,
+  isToolAvailableForConfig,
+  getToolAvailabilityMessage,
+  shouldSkipToolExecution,
+} from '../tools/registry'
 import type { ToolType } from '../tools/registry'
 import { useDebugStore } from '../stores/debugStore'
 import { useExecutionStore } from '../stores/executionStore'
 import { useWorkflowStore } from '../stores/workflowStore'
-import { getPrimaryInput, textPortValue, type PortValue } from '../lib/ports'
+import { textPortValue, type PortValue } from '../lib/ports'
+import { mergePortInputValues, truncateForLog, toolSkipMessage, resolveUpstreamPortValue } from '../lib/portMerge'
 import { getPrimaryOutputValue } from '../tools/registryHelpers'
 import { resolveEdgeSourceHandle, resolveEdgeTargetHandle } from '../lib/nodePorts'
+import { collectContextBlocks, formatAgentPrompt } from '../lib/agentContext'
+import {
+  resolveExecutionScope,
+  getReachableNodeIds,
+  getDownstreamNodes,
+  getUpstreamNodes,
+} from './executionScope'
+import { recordEdgeTransfersForNode, setFlowingEdgesForNode } from '../lib/edgeTransfers'
 
-type LogFn = (entry: { level: 'info' | 'warn' | 'error' | 'success' | 'thought'; source: string; message: string; data?: unknown }) => void
+type LogFn = (entry: {
+  level: 'info' | 'warn' | 'error' | 'success' | 'thought'
+  source: string
+  message: string
+  data?: unknown
+}) => void
 
 function topologicalSort(nodes: Node[], edges: Edge[]): Node[] {
   const adjacency = new Map<string, string[]>()
@@ -51,23 +77,6 @@ function topologicalSort(nodes: Node[], edges: Edge[]): Node[] {
   return sorted
 }
 
-function getReachableNodeIds(startId: string, edges: Edge[]): Set<string> {
-  const reachable = new Set<string>([startId])
-  const queue = [startId]
-
-  while (queue.length > 0) {
-    const current = queue.shift()!
-    for (const next of getDownstreamNodes(current, edges)) {
-      if (!reachable.has(next)) {
-        reachable.add(next)
-        queue.push(next)
-      }
-    }
-  }
-
-  return reachable
-}
-
 function formatWorkflowErrors(errors: string[]): string {
   if (errors.length === 0) return ''
   return `\n\n⚠ Some workflow steps failed:\n${errors.map((e) => `• ${e}`).join('\n')}`
@@ -75,10 +84,6 @@ function formatWorkflowErrors(errors: string[]): string {
 
 function getUpstreamEdges(nodeId: string, edges: Edge[]): Edge[] {
   return edges.filter((e) => e.target === nodeId)
-}
-
-function getDownstreamNodes(nodeId: string, edges: Edge[]): string[] {
-  return edges.filter((e) => e.source === nodeId).map((e) => e.target)
 }
 
 function getNodeOutputValue(nodeId: string, context: ExecutionContext): string {
@@ -101,6 +106,7 @@ export class DAGOrchestrator {
   private apiKeys: ApiKeys
   private log: LogFn
   private context: ExecutionContext
+  private trigger: WorkflowTrigger | null = null
 
   constructor(nodes: Node[], edges: Edge[], apiKeys: ApiKeys, log?: LogFn) {
     this.nodes = nodes
@@ -110,37 +116,56 @@ export class DAGOrchestrator {
     this.context = { variables: {}, toolResults: {}, legacyVariables: {} }
   }
 
-  async execute(userInput: string, startNodeId?: string): Promise<string> {
+  async executeWithTrigger(trigger: WorkflowTrigger): Promise<string> {
     const executionStore = useExecutionStore.getState()
     const workflowStore = useWorkflowStore.getState()
 
     executionStore.setRunning(true)
     executionStore.clearThinking()
+    executionStore.clearEdgeTransfers()
+    executionStore.clearFlowingEdges()
     this.context = { variables: {}, toolResults: {}, legacyVariables: {} }
+    this.trigger = trigger
 
     try {
-      const chatNode = startNodeId
-        ? this.nodes.find((n) => n.id === startNodeId)
-        : this.nodes.find((n) => n.type === 'chat')
+      if (trigger.kind === 'chat') {
+        const chatNode = this.nodes.find((n) => n.id === trigger.nodeId)
+        if (!chatNode || chatNode.type !== 'chat') {
+          throw new Error('No chat/trigger node found in workflow')
+        }
 
-      if (!chatNode) {
-        throw new Error('No chat/trigger node found in workflow')
+        this.log({
+          level: 'info',
+          source: 'Orchestrator',
+          message: `Starting execution with input: "${trigger.userInput.slice(0, 100)}..."`,
+        })
+        this.context.variables[chatNode.id] = { message: textPortValue(trigger.userInput) }
+        this.context.legacyVariables![chatNode.id] = trigger.userInput
+      } else {
+        const agentNode = this.nodes.find((n) => n.id === trigger.nodeId)
+        if (!agentNode || agentNode.type !== 'agent') {
+          throw new Error('No agent trigger node found in workflow')
+        }
+        this.log({
+          level: 'info',
+          source: 'Orchestrator',
+          message: `Starting execution from agent "${(agentNode.data as AgentNodeData).label || agentNode.id}"`,
+        })
       }
 
-      this.log({ level: 'info', source: 'Orchestrator', message: `Starting execution with input: "${userInput.slice(0, 100)}..."` })
-      this.context.variables[chatNode.id] = { message: textPortValue(userInput) }
-      this.context.legacyVariables![chatNode.id] = userInput
-
-      const reachable = getReachableNodeIds(chatNode.id, this.edges)
-      const sorted = topologicalSort(this.nodes, this.edges).filter((n) => reachable.has(n.id))
+      const scope = resolveExecutionScope(trigger, this.nodes, this.edges)
+      const sorted = topologicalSort(this.nodes, this.edges).filter((n) => scope.has(n.id))
       const nodeErrors: string[] = []
-      let finalOutput = userInput
+      let finalOutput = trigger.kind === 'chat' ? trigger.userInput : ''
 
       for (const node of sorted) {
-        if (node.id === chatNode.id && node.type === 'chat') continue
+        if (trigger.kind === 'chat' && node.id === trigger.nodeId && node.type === 'chat') {
+          continue
+        }
 
         executionStore.setCurrentNode(node.id)
         executionStore.addThinkingNode(node.id)
+        setFlowingEdgesForNode(node.id, this.edges)
         workflowStore.updateNodeData(node.id, {
           isThinking: true,
           isActive: node.type === 'tool',
@@ -148,7 +173,7 @@ export class DAGOrchestrator {
 
         try {
           const output = await this.executeNode(node)
-          finalOutput = output
+          if (output) finalOutput = output
 
           if (node.type === 'agent') {
             workflowStore.updateNodeData(node.id, {
@@ -165,8 +190,7 @@ export class DAGOrchestrator {
           }
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
-          const label =
-            (node.data as AgentNodeData | ToolNodeData).label || node.id
+          const label = (node.data as AgentNodeData | ToolNodeData).label || node.id
           nodeErrors.push(`${label}: ${message}`)
           this.log({ level: 'error', source: label, message })
           if (node.type === 'agent') {
@@ -184,42 +208,62 @@ export class DAGOrchestrator {
           }
         } finally {
           executionStore.removeThinkingNode(node.id)
+          executionStore.clearFlowingEdges()
         }
       }
 
       const outputWithErrors = finalOutput + formatWorkflowErrors(nodeErrors)
-      const storeNodes = useWorkflowStore.getState().nodes ?? this.nodes
-      const freshChat = storeNodes.find((n) => n.id === chatNode.id)
-      const chatMessages =
-        (freshChat?.data as ChatNodeData | undefined)?.messages ??
-        (chatNode.data as ChatNodeData).messages ??
-        []
 
-      const assistantMessage = {
-        id: `msg-${Date.now()}`,
-        role: 'assistant' as const,
-        content: outputWithErrors,
-        timestamp: Date.now(),
+      if (trigger.kind === 'chat') {
+        const storeNodes = useWorkflowStore.getState().nodes ?? this.nodes
+        const freshChat = storeNodes.find((n) => n.id === trigger.nodeId)
+        const chatMessages =
+          (freshChat?.data as ChatNodeData | undefined)?.messages ??
+          (this.nodes.find((n) => n.id === trigger.nodeId)?.data as ChatNodeData).messages ??
+          []
+
+        const assistantMessage = {
+          id: `msg-${Date.now()}`,
+          role: 'assistant' as const,
+          content: outputWithErrors,
+          timestamp: Date.now(),
+        }
+
+        workflowStore.updateNodeData(trigger.nodeId, {
+          messages: [...chatMessages, assistantMessage],
+          isRunning: false,
+        } as Partial<ChatNodeData>)
       }
-
-      workflowStore.updateNodeData(chatNode.id, {
-        messages: [...chatMessages, assistantMessage],
-        isRunning: false,
-      } as Partial<ChatNodeData>)
 
       this.log({
         level: nodeErrors.length > 0 ? 'warn' : 'success',
         source: 'Orchestrator',
         message:
-          nodeErrors.length > 0
-            ? 'Workflow finished with errors'
-            : 'Workflow execution completed',
+          nodeErrors.length > 0 ? 'Workflow finished with errors' : 'Workflow execution completed',
       })
       return outputWithErrors
     } finally {
       executionStore.setRunning(false)
       executionStore.setCurrentNode(null)
+      this.trigger = null
     }
+  }
+
+  /** @deprecated Use executeWithTrigger — kept for tests */
+  async execute(userInput: string, startNodeId?: string): Promise<string> {
+    const chatNode = startNodeId
+      ? this.nodes.find((n) => n.id === startNodeId)
+      : this.nodes.find((n) => n.type === 'chat')
+
+    if (!chatNode) {
+      throw new Error('No chat/trigger node found in workflow')
+    }
+
+    return this.executeWithTrigger({
+      kind: 'chat',
+      nodeId: chatNode.id,
+      userInput,
+    })
   }
 
   private getPortInputs(nodeId: string, inputPortIds: string[]): Record<string, PortValue> {
@@ -235,13 +279,14 @@ export class DAGOrchestrator {
         const sourceHandle = resolveEdgeSourceHandle(e, this.nodes)
         const fromTool = this.context.toolResults[e.source]?.[sourceHandle]
         const fromVar = this.context.variables[e.source]?.[sourceHandle]
-        return fromTool ?? fromVar ?? textPortValue(getNodeOutputValue(e.source, this.context))
+        return resolveUpstreamPortValue(
+          fromTool,
+          fromVar,
+          textPortValue(getNodeOutputValue(e.source, this.context))
+        )
       })
 
-      inputs[portId] = {
-        type: values[0].type,
-        value: values.map((v) => v.value).filter(Boolean).join('\n\n'),
-      }
+      inputs[portId] = mergePortInputValues(values)
     }
 
     if (Object.keys(inputs).length === 0) {
@@ -257,7 +302,11 @@ export class DAGOrchestrator {
     return inputs
   }
 
-  private storeNodeOutput(nodeId: string, outputs: Record<string, PortValue>, isTool: boolean): string {
+  private storeNodeOutput(
+    nodeId: string,
+    outputs: Record<string, PortValue>,
+    isTool: boolean
+  ): string {
     const primary = getPrimaryOutputValue(outputs)
     if (isTool) {
       this.context.toolResults[nodeId] = outputs
@@ -283,14 +332,21 @@ export class DAGOrchestrator {
 
   private async executeAgent(node: Node): Promise<string> {
     const data = node.data as AgentNodeData
-    const inputs = this.getPortInputs(node.id, ['context', 'in'])
-    const input = getPrimaryInput(inputs)
+    const blocks = collectContextBlocks(
+      node.id,
+      this.nodes,
+      this.edges,
+      this.context,
+      this.trigger!
+    )
+    recordEdgeTransfersForNode(node.id, ['context', 'in'], this.nodes, this.edges, this.context)
+    const prompt = formatAgentPrompt(data.role, blocks)
 
     this.log({
       level: 'thought',
       source: data.label || node.id,
       message: `Agent "${data.role}" processing...`,
-      data: { brain: data.brain, input: input.slice(0, 200) },
+      data: { brain: data.brain, input: prompt.slice(0, 200) },
     })
 
     const resolved = resolveAgentBrain(data.brain, this.apiKeys, data.model)
@@ -316,10 +372,7 @@ export class DAGOrchestrator {
     if (data.systemPrompt) {
       messages.push({ role: 'system', content: data.systemPrompt })
     }
-    messages.push({
-      role: 'user',
-      content: `Role: ${data.role}\n\nInput:\n${input}`,
-    })
+    messages.push({ role: 'user', content: prompt })
 
     this.log({
       level: 'info',
@@ -335,7 +388,7 @@ export class DAGOrchestrator {
           level: 'info',
           source: data.label || node.id,
           message: `${engine.name}: ${from} unavailable, trying ${to}…`,
-          data: { error: error.slice(0, 200) },
+          data: { error: truncateForLog(error) },
         })
       },
     })
@@ -361,6 +414,18 @@ export class DAGOrchestrator {
     const tool = getTool(data.toolType as ToolType)
     const inputPortIds = tool.inputs.map((p) => p.id)
     const portInputs = this.getPortInputs(node.id, inputPortIds)
+    const config = data.config ?? {}
+
+    const skip = shouldSkipToolExecution(data, tool, portInputs)
+    if (skip.skip) {
+      this.log({
+        level: 'warn',
+        source: data.label || node.id,
+        message: toolSkipMessage(skip.reason),
+      })
+      workflowStoreUpdateSkipped(node.id)
+      return ''
+    }
 
     this.log({
       level: 'info',
@@ -368,9 +433,11 @@ export class DAGOrchestrator {
       message: `Running tool: ${tool.id}`,
     })
 
-    if (!isToolRequirementMet(tool.requirement, this.apiKeys)) {
-      throw new Error(getToolRequirementMessage(tool.requirement))
+    if (!isToolAvailableForConfig(tool, this.apiKeys, config)) {
+      throw new Error(getToolAvailabilityMessage(tool, this.apiKeys, config) || 'Tool unavailable')
     }
+
+    recordEdgeTransfersForNode(node.id, inputPortIds, this.nodes, this.edges, this.context)
 
     const ctx = {
       apiKeys: this.apiKeys,
@@ -379,7 +446,7 @@ export class DAGOrchestrator {
       },
     }
 
-    const outputs = await tool.run(portInputs, data.config ?? {}, ctx)
+    const outputs = await tool.run(portInputs, config, ctx)
     const primary = this.storeNodeOutput(node.id, outputs, true)
 
     this.log({
@@ -392,23 +459,49 @@ export class DAGOrchestrator {
   }
 }
 
+function workflowStoreUpdateSkipped(nodeId: string): void {
+  useWorkflowStore.getState().updateNodeData(nodeId, {
+    isThinking: false,
+    isActive: false,
+  } as Partial<ToolNodeData>)
+}
+
 export async function runWorkflow(
   nodes: Node[],
   edges: Edge[],
   userInput: string,
   apiKeys: ApiKeys
 ): Promise<string> {
+  const chatNode = nodes.find((n) => n.type === 'chat')
+  if (!chatNode) {
+    throw new Error('No chat/trigger node found in workflow')
+  }
   const log = useDebugStore.getState().addLog
   const orchestrator = new DAGOrchestrator(nodes, edges, apiKeys, log)
-  return orchestrator.execute(userInput)
+  return orchestrator.executeWithTrigger({
+    kind: 'chat',
+    nodeId: chatNode.id,
+    userInput,
+  })
+}
+
+export async function runWorkflowFromAgent(
+  nodes: Node[],
+  edges: Edge[],
+  agentNodeId: string,
+  apiKeys: ApiKeys
+): Promise<string> {
+  const agentNode = nodes.find((n) => n.id === agentNodeId && n.type === 'agent')
+  if (!agentNode) {
+    throw new Error('No agent trigger node found in workflow')
+  }
+  const log = useDebugStore.getState().addLog
+  const orchestrator = new DAGOrchestrator(nodes, edges, apiKeys, log)
+  return orchestrator.executeWithTrigger({ kind: 'agent', nodeId: agentNodeId })
 }
 
 export function getExecutionOrder(nodes: Node[], edges: Edge[]): Node[] {
   return topologicalSort(nodes, edges)
 }
 
-export function getUpstreamNodes(nodeId: string, edges: Edge[]): string[] {
-  return edges.filter((e) => e.target === nodeId).map((e) => e.source)
-}
-
-export { getDownstreamNodes, getReachableNodeIds }
+export { getUpstreamNodes, getDownstreamNodes, getReachableNodeIds }

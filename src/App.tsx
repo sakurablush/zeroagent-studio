@@ -14,7 +14,6 @@ import GuideHeader from './components/guide/GuideHeader'
 import GuidePage from './components/guide/GuidePage'
 import { useSettingsStore } from './stores/settingsStore'
 import { useWorkflowStore } from './stores/workflowStore'
-import { startQuestWithGuard } from './lib/startQuestWithGuard'
 import { useAppRoute } from './hooks/useAppRoute'
 import './index.css'
 
@@ -56,21 +55,6 @@ export default function App() {
     setWelcomeDismissed(true)
   }
 
-  const startQuest = () => {
-    dismissWelcome()
-    void startQuestWithGuard('snack')
-  }
-
-  const startPipelineQuest = () => {
-    dismissWelcome()
-    void startQuestWithGuard('pipeline')
-  }
-
-  const startEncodingQuest = () => {
-    dismissWelcome()
-    void startQuestWithGuard('encoding')
-  }
-
   if (route === 'guide') {
     return (
       <div className="app app--guide">
@@ -90,12 +74,7 @@ export default function App() {
       <ModelLoadBanner />
       <TutorialOverlay />
       {showWelcome && (
-        <WelcomeBanner
-          onDismiss={dismissWelcome}
-          onStartQuest={startQuest}
-          onStartPipelineQuest={startPipelineQuest}
-          onStartEncodingQuest={startEncodingQuest}
-        />
+        <WelcomeBanner onDismiss={dismissWelcome} />
       )}
       <motion.main
         className="app-main"

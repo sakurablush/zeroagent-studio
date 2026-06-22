@@ -26,9 +26,9 @@ alwaysApply: false
 ## Key facts
 
 - 100% client-side static SPA; `$0` hosting on GitHub Pages
-- **102 tools** in registry (`getSiteStats()`); typed ports on all blocks
+- **202 tools** in registry (`getSiteStats()`); typed ports on all blocks
 - **Default brain:** OpenRouter when a key is saved; otherwise Transformers.js (free local)
-- **Three guided quests:** Snack (Web Scraper) → Pipeline (JSON + script + ports lesson) → Encoding (Base64 chain)
+- **Four guided quests:** Snack → Pipeline → Encoding → Parallel Context (`getQuestCatalog()` / `tutorialQuests.ts`)
 - Brains: Transformers.js & WebLLM (local free) · OpenRouter/Groq/Gemini (optional BYOK)
 - Tools: file reader, web scraper (CORS proxies), Web Speech API, manifest transform presets
 - Curated **JSON Tool** uses text ports; manifest **JSON Pretty** etc. require JSON-typed wires

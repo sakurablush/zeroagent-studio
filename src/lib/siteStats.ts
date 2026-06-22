@@ -1,8 +1,8 @@
 import { TOOL_REGISTRY, getToolCount } from '../tools/registry'
 import { MANIFEST_TOOLS } from '../tools/manifests/index'
 
-/** Number of interactive guided quests (Snack, Pipeline, Encoding). */
-export const GUIDED_QUEST_COUNT = 3
+/** Number of interactive guided quests (Snack, Pipeline, Encoding, Parallel). */
+export const GUIDED_QUEST_COUNT = 4
 
 export interface SiteStats {
   /** Registered tools in the palette (excludes Chat and Agent blocks). */

@@ -23,6 +23,10 @@ vi.mock('../../src/stores/executionStore', () => ({
       setCurrentNode: vi.fn(),
       addThinkingNode: vi.fn(),
       removeThinkingNode: vi.fn(),
+      clearEdgeTransfers: vi.fn(),
+      clearFlowingEdges: vi.fn(),
+      recordEdgeTransfer: vi.fn(),
+      setFlowingEdges: vi.fn(),
     }),
   },
 }))

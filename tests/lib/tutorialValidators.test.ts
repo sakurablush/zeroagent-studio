@@ -4,6 +4,8 @@ import {
   hasSnackInvestigatorPath,
   hasDataPipelinePath,
   hasEncodingChainPath,
+  hasParallelContextPath,
+  parallelQuestionDropped,
   customScriptConfigured,
   chatJsonEvidenceDropped,
   chatTextEvidenceDropped,
@@ -302,6 +304,48 @@ describe('tutorialValidators — encoding quest', () => {
       { id: '1', role: 'assistant', content: 'decoded', timestamp: 1 },
     ]
     expect(isStepComplete('encoding-launch', snapshot({ nodes, runFinished: true }))).toBe(true)
+  })
+})
+
+describe('tutorialValidators — parallel context quest', () => {
+  it('validates parallel chat and datetime wires plus launch', () => {
+    const chat = makeChat('c')
+    const dt = makeTool('d', 'datetime')
+    const agent = makeAgent('a')
+    const nodes = [chat, dt, agent]
+    const edges = [
+      edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+      edgeWithHandles('e2', 'd', 'a', 'out', 'context'),
+    ]
+    expect(hasParallelContextPath(nodes, edges)).toBe(true)
+    expect(hasParallelContextPath(nodes, [])).toBe(false)
+    expect(hasParallelContextPath([chat, dt], edges)).toBe(false)
+    expect(hasParallelContextPath([chat, agent], edges)).toBe(false)
+
+    const chatQ = makeChat('q')
+    ;(chatQ.data as { inputValue: string }).inputValue = 'What day is today?'
+    expect(parallelQuestionDropped([chatQ])).toBe(true)
+    expect(parallelQuestionDropped([makeChat('empty')])).toBe(false)
+    expect(parallelQuestionDropped([])).toBe(false)
+    const chatHello = makeChat('h')
+    ;(chatHello.data as { inputValue: string }).inputValue = 'hello there'
+    expect(parallelQuestionDropped([chatHello])).toBe(false)
+    const chatSpaces = makeChat('spaces')
+    ;(chatSpaces.data as { inputValue: string }).inputValue = '   '
+    expect(parallelQuestionDropped([chatSpaces])).toBe(false)
+    const bareChat = makeChat('bare')
+    delete (bareChat.data as { inputValue?: string }).inputValue
+    expect(parallelQuestionDropped([bareChat])).toBe(false)
+
+    expect(isStepComplete('parallel-wire', snapshot({ nodes, edges }))).toBe(true)
+    expect(isStepComplete('parallel-drag-chat', snapshot({ nodes: [chat] }))).toBe(true)
+    expect(isStepComplete('parallel-drag-datetime', snapshot({ nodes: [chat, dt] }))).toBe(true)
+    expect(isStepComplete('parallel-drag-agent', snapshot({ nodes }))).toBe(true)
+    expect(isStepComplete('parallel-drop-question', snapshot({ nodes: [chatQ] }))).toBe(true)
+    ;(chat.data as { messages: unknown[] }).messages = [
+      { id: '1', role: 'assistant', content: 'Today is Saturday', timestamp: 1 },
+    ]
+    expect(isStepComplete('parallel-launch', snapshot({ nodes, runFinished: true }))).toBe(true)
   })
 })
 

@@ -16,6 +16,8 @@ describe('ports', () => {
     expect(canConnectTypes('text', 'any')).toBe(true)
     expect(canConnectTypes('text', 'text')).toBe(true)
     expect(canConnectTypes('json', 'text')).toBe(true)
+    expect(canConnectTypes('text', 'number')).toBe(true)
+    expect(canConnectTypes('number', 'text')).toBe(true)
     expect(canConnectTypes('text', 'json')).toBe(false)
     expect(canConnectTypes('binary', 'text')).toBe(false)
   })

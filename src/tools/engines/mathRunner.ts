@@ -11,45 +11,83 @@ export type MathPreset =
   | 'max'
   | 'percent'
   | 'mod'
+  | 'clamp'
+  | 'sum-lines'
+  | 'avg-lines'
+  | 'format-number'
+  | 'parse-number'
+
+function parseNum(input: string): number {
+  const cleaned = input.trim().replace(/,/g, '')
+  const num = Number(cleaned)
+  if (!Number.isFinite(num)) throw new Error('Input must be a number')
+  return num
+}
 
 export function runMathPreset(preset: MathPreset, input: string, config: Record<string, string>): string {
   const expr = config.expression?.trim() || input.trim()
-  const num = Number(expr)
 
   switch (preset) {
     case 'eval':
       return String(safeEvaluateMath(expr))
     case 'round':
-      if (!Number.isFinite(num)) throw new Error('Input must be a number')
-      return String(Math.round(num))
+      return String(Math.round(parseNum(expr)))
     case 'floor':
-      if (!Number.isFinite(num)) throw new Error('Input must be a number')
-      return String(Math.floor(num))
+      return String(Math.floor(parseNum(expr)))
     case 'ceil':
-      if (!Number.isFinite(num)) throw new Error('Input must be a number')
-      return String(Math.ceil(num))
+      return String(Math.ceil(parseNum(expr)))
     case 'abs':
-      if (!Number.isFinite(num)) throw new Error('Input must be a number')
-      return String(Math.abs(num))
+      return String(Math.abs(parseNum(expr)))
     case 'sqrt':
-      if (!Number.isFinite(num)) throw new Error('Input must be a number')
-      return String(Math.sqrt(num))
+      return String(Math.sqrt(parseNum(expr)))
     case 'min': {
       const b = Number(config.b ?? 0)
-      return String(Math.min(num, b))
+      return String(Math.min(parseNum(expr), b))
     }
     case 'max': {
       const b = Number(config.b ?? 0)
-      return String(Math.max(num, b))
+      return String(Math.max(parseNum(expr), b))
     }
     case 'percent': {
       const pct = Number(config.percent ?? 10)
-      return String((num * pct) / 100)
+      return String((parseNum(expr) * pct) / 100)
     }
     case 'mod': {
       const b = Number(config.b ?? 1)
-      return String(num % b)
+      return String(parseNum(expr) % b)
     }
+    case 'clamp': {
+      const min = Number(config.min ?? 0)
+      const max = Number(config.max ?? 100)
+      return String(Math.min(max, Math.max(min, parseNum(expr))))
+    }
+    case 'sum-lines': {
+      const total = input
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .reduce((sum, line) => sum + parseNum(line), 0)
+      return String(total)
+    }
+    case 'avg-lines': {
+      const nums = input
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((line) => parseNum(line))
+      if (nums.length === 0) return '0'
+      return String(nums.reduce((a, b) => a + b, 0) / nums.length)
+    }
+    case 'format-number': {
+      const locale = config.locale ?? 'en-US'
+      const digits = Number(config.fractionDigits ?? 2)
+      return parseNum(expr).toLocaleString(locale, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      })
+    }
+    case 'parse-number':
+      return String(parseNum(expr))
     default:
       return String(safeEvaluateMath(expr))
   }

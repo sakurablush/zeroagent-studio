@@ -4,12 +4,13 @@ import WelcomeBanner from '../../src/components/onboarding/WelcomeBanner'
 import { useWorkflowStore } from '../../src/stores/workflowStore'
 
 const onDismiss = vi.fn()
-const onStartQuest = vi.fn()
-const onStartPipelineQuest = vi.fn()
-const onStartEncodingQuest = vi.fn()
 
 vi.mock('../../src/lib/appRoute', () => ({
   navigateTo: vi.fn(),
+}))
+
+vi.mock('../../src/lib/startQuestWithGuard', () => ({
+  startQuestWithGuard: vi.fn(),
 }))
 
 vi.mock('../../src/stores/settingsStore', () => ({
@@ -26,35 +27,31 @@ describe('WelcomeBanner', () => {
     useWorkflowStore.getState().newWorkflow()
   })
 
-  const props = () => ({
-    onDismiss,
-    onStartQuest,
-    onStartPipelineQuest,
-    onStartEncodingQuest,
-  })
-
   it('renders quest cards and footer links', () => {
-    render(<WelcomeBanner {...props()} />)
+    render(<WelcomeBanner onDismiss={onDismiss} />)
     expect(screen.getByText(/Snack Investigator/i)).toBeInTheDocument()
     expect(screen.getByText(/Pipeline Apprentice/i)).toBeInTheDocument()
     expect(screen.getByText(/Encoding Chain/i)).toBeInTheDocument()
+    expect(screen.getByText(/Parallel Context/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Skip to free demo/i })).toBeInTheDocument()
   })
 
-  it('fires quest handlers from cards', () => {
-    render(<WelcomeBanner {...props()} />)
+  it('starts quests via startQuestWithGuard', async () => {
+    const { startQuestWithGuard } = await import('../../src/lib/startQuestWithGuard')
+    render(<WelcomeBanner onDismiss={onDismiss} />)
     fireEvent.click(screen.getByText(/Pipeline Apprentice/i))
-    expect(onStartPipelineQuest).toHaveBeenCalled()
+    expect(onDismiss).toHaveBeenCalled()
+    expect(startQuestWithGuard).toHaveBeenCalledWith('pipeline')
   })
 
   it('dismisses from close control', () => {
-    render(<WelcomeBanner {...props()} />)
+    render(<WelcomeBanner onDismiss={onDismiss} />)
     fireEvent.click(screen.getByLabelText(/Dismiss welcome/i))
     expect(onDismiss).toHaveBeenCalled()
   })
 
   it('loads free demo and dismisses', () => {
-    render(<WelcomeBanner {...props()} />)
+    render(<WelcomeBanner onDismiss={onDismiss} />)
     fireEvent.click(screen.getByRole('button', { name: /Skip to free demo/i }))
     expect(useWorkflowStore.getState().nodes).toHaveLength(2)
     expect(onDismiss).toHaveBeenCalled()

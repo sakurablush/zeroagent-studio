@@ -7,6 +7,8 @@ describe('executionStore — visual feedback during run', () => {
       isRunning: false,
       currentNodeId: null,
       thinkingNodes: new Set(),
+      edgeTransfers: {},
+      flowingEdges: new Set(),
     })
   })
 
@@ -27,5 +29,28 @@ describe('executionStore — visual feedback during run', () => {
   it('setRunning guards UI while workflow executes', () => {
     useExecutionStore.getState().setRunning(true)
     expect(useExecutionStore.getState().isRunning).toBe(true)
+  })
+
+  it('records edge transfers and flowing state for connector preview', () => {
+    useExecutionStore.getState().recordEdgeTransfer({
+      edgeId: 'e1',
+      sourceNodeId: 'a',
+      targetNodeId: 'b',
+      sourceHandle: 'out',
+      targetHandle: 'in',
+      value: '2+2',
+      dataType: 'text',
+      timestamp: Date.now(),
+    })
+    useExecutionStore.getState().setFlowingEdges(['e1', 'e2'])
+
+    expect(useExecutionStore.getState().edgeTransfers.e1?.value).toBe('2+2')
+    expect(useExecutionStore.getState().flowingEdges.has('e1')).toBe(true)
+    useExecutionStore.getState().clearFlowingEdges()
+    expect(useExecutionStore.getState().flowingEdges.size).toBe(0)
+    useExecutionStore.getState().clearEdgeTransfers()
+    expect(useExecutionStore.getState().edgeTransfers).toEqual({})
+    useExecutionStore.getState().resetExecutionVisuals()
+    expect(useExecutionStore.getState().currentNodeId).toBeNull()
   })
 })

@@ -6,6 +6,7 @@ const QUEST_LABELS: Record<TutorialQuestId, string> = {
   snack: 'Snack Investigator',
   pipeline: 'Pipeline Apprentice',
   encoding: 'Encoding Chain',
+  parallel: 'Parallel Context',
 }
 
 export async function startQuestWithGuard(questId: TutorialQuestId): Promise<void> {

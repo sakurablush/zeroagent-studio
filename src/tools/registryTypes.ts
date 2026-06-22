@@ -25,7 +25,18 @@ export type BrowserSubcategory =
   | 'date'
   | 'validate'
   | 'flow'
+  | 'regex'
+  | 'generate'
+  | 'html'
+  | 'markdown'
+  | 'csv'
+  | 'compare'
   | 'curated'
+
+export interface ToolAutoRunConfig {
+  defaultEnabled: boolean
+  canRunWithoutInput: (config: Record<string, string>) => boolean
+}
 
 export interface ToolDefinition {
   id: ToolType
@@ -39,6 +50,7 @@ export interface ToolDefinition {
   inputs: PortDef[]
   outputs: PortDef[]
   engine?: string
+  autoRun?: ToolAutoRunConfig
   run: (
     inputs: Record<string, PortValue>,
     config: Record<string, string>,

@@ -101,16 +101,24 @@ describe('speech tool — accessibility for users without keyboards', () => {
     await assertion
   })
 
-  it('speakText rejects when speechSynthesis missing', () => {
+  it('speakText rejects when speechSynthesis missing', async () => {
     vi.stubGlobal('window', {} as Window)
-    expect(() => speakText('hi')).toThrow(/not supported/)
+    await expect(speakText('hi')).rejects.toThrow(/not supported/)
   })
 
   it('speakText resolves on utterance end', async () => {
     const speak = vi.fn((u: { onend?: ((ev: Event) => void) | null }) => {
       setTimeout(() => u.onend?.({} as Event), 5)
     })
-    vi.stubGlobal('window', { speechSynthesis: { speak, cancel: vi.fn() } } as unknown as Window)
+    vi.stubGlobal('window', {
+      speechSynthesis: {
+        speak,
+        cancel: vi.fn(),
+        resume: vi.fn(),
+        getVoices: () => [],
+        speaking: true,
+      },
+    } as unknown as Window)
 
     const promise = speakText('Free AI for all', 'en-US')
     await vi.runAllTimersAsync()
@@ -121,7 +129,15 @@ describe('speech tool — accessibility for users without keyboards', () => {
     const speak = vi.fn((u: { onerror?: ((ev: Event) => void) | null }) => {
       setTimeout(() => u.onerror?.({} as Event), 5)
     })
-    vi.stubGlobal('window', { speechSynthesis: { speak, cancel: vi.fn() } } as unknown as Window)
+    vi.stubGlobal('window', {
+      speechSynthesis: {
+        speak,
+        cancel: vi.fn(),
+        resume: vi.fn(),
+        getVoices: () => [{ lang: 'en-US', default: true }],
+        speaking: false,
+      },
+    } as unknown as Window)
     const promise = speakText('fail')
     const assertion = expect(promise).rejects.toThrow(/failed/)
     await vi.runAllTimersAsync()
@@ -145,7 +161,15 @@ describe('speech tool — accessibility for users without keyboards', () => {
   })
 
   it('runSpeechTool TTS throws without text (user forgot to connect upstream)', async () => {
-    vi.stubGlobal('window', { speechSynthesis: { speak: vi.fn() } } as unknown as Window)
+    vi.stubGlobal('window', {
+      speechSynthesis: {
+        speak: vi.fn(),
+        cancel: vi.fn(),
+        resume: vi.fn(),
+        getVoices: () => [],
+        speaking: true,
+      },
+    } as unknown as Window)
     await expect(runSpeechTool('  ', { mode: 'tts' })).rejects.toThrow(/No text/)
   })
 
@@ -155,7 +179,7 @@ describe('speech tool — accessibility for users without keyboards', () => {
     })
     vi.stubGlobal('window', {
       SpeechRecognition: MockRecognition,
-      speechSynthesis: { speak, cancel: vi.fn() },
+      speechSynthesis: { speak, cancel: vi.fn(), resume: vi.fn(), getVoices: () => [], speaking: true },
     } as unknown as Window)
 
     const promise = runSpeechTool('read this aloud', { mode: 'both' })
@@ -220,7 +244,7 @@ describe('speech tool — accessibility for users without keyboards', () => {
     const speak = vi.fn((u: { onend?: ((ev: Event) => void) | null }) => {
       setTimeout(() => u.onend?.({} as Event), 5)
     })
-    vi.stubGlobal('window', { speechSynthesis: { speak, cancel: vi.fn() } } as unknown as Window)
+    vi.stubGlobal('window', { speechSynthesis: { speak, cancel: vi.fn(), resume: vi.fn(), getVoices: () => [], speaking: true } } as unknown as Window)
     const promise = previewSpeak('hello')
     await vi.runAllTimersAsync()
     await promise
@@ -250,7 +274,13 @@ describe('speech tool — accessibility for users without keyboards', () => {
     })
     vi.stubGlobal('window', {
       SpeechRecognition: EmptyRecognition,
-      speechSynthesis: { speak, cancel: vi.fn() },
+      speechSynthesis: {
+        speak,
+        cancel: vi.fn(),
+        resume: vi.fn(),
+        getVoices: () => [],
+        speaking: true,
+      },
     } as unknown as Window)
 
     const promise = runSpeechTool('fallback line', { mode: 'both', text: 'spoken fallback' })
@@ -282,12 +312,156 @@ describe('speech tool — accessibility for users without keyboards', () => {
     })
     vi.stubGlobal('window', {
       SpeechRecognition: EmptyRecognition,
-      speechSynthesis: { speak, cancel: vi.fn() },
+      speechSynthesis: {
+        speak,
+        cancel: vi.fn(),
+        resume: vi.fn(),
+        getVoices: () => [],
+        speaking: true,
+      },
     } as unknown as Window)
 
     const promise = runSpeechTool('upstream line', { mode: 'both' })
     await vi.runAllTimersAsync()
     const result = await promise
     expect(result).toContain('upstream line')
+  })
+
+  it('speakText rejects when synthesis never starts after async agent work', async () => {
+    const speak = vi.fn()
+    vi.stubGlobal('window', {
+      speechSynthesis: {
+        speak,
+        cancel: vi.fn(),
+        resume: vi.fn(),
+        getVoices: () => [{ lang: 'en-US', default: true }],
+        speaking: false,
+      },
+    } as unknown as Window)
+
+    const promise = speakText('queued reply')
+    const assertion = expect(promise).rejects.toThrow(/did not start/)
+    await vi.advanceTimersByTimeAsync(1300)
+    await assertion
+  })
+
+  it('speakText keeps chrome queue alive while speaking', async () => {
+    const pause = vi.fn()
+    const resume = vi.fn()
+    let speaking = true
+    let utterance: { onend?: ((ev: Event) => void) | null } | null = null
+    const speak = vi.fn((u: { onend?: ((ev: Event) => void) | null }) => {
+      utterance = u
+    })
+    vi.stubGlobal('window', {
+      speechSynthesis: {
+        speak,
+        cancel: vi.fn(),
+        resume,
+        pause,
+        getVoices: () => [{ lang: 'en-US', default: true }],
+        get speaking() {
+          return speaking
+        },
+      },
+    } as unknown as Window)
+
+    const promise = speakText('still talking')
+    await vi.advanceTimersByTimeAsync(8100)
+    expect(pause).toHaveBeenCalled()
+    expect(resume).toHaveBeenCalled()
+    speaking = false
+    ;(utterance as { onend?: ((ev: Event) => void) | null } | null)?.onend?.({} as Event)
+    await promise
+  })
+
+  it('speakText works when getVoices is unavailable', async () => {
+    const speak = vi.fn((u: { onend?: ((ev: Event) => void) | null }) => {
+      setTimeout(() => u.onend?.({} as Event), 5)
+    })
+    vi.stubGlobal('window', {
+      speechSynthesis: { speak, cancel: vi.fn(), resume: vi.fn(), speaking: true },
+    } as unknown as Window)
+    const promise = speakText('legacy browser')
+    await vi.runAllTimersAsync()
+    await promise
+  })
+
+  it('speakText waits for voiceschanged when voices load late', async () => {
+    let voices: { lang: string; default?: boolean }[] = []
+    const speak = vi.fn((u: { onend?: ((ev: Event) => void) | null }) => {
+      setTimeout(() => u.onend?.({} as Event), 5)
+    })
+    vi.stubGlobal('window', {
+      speechSynthesis: {
+        speak,
+        cancel: vi.fn(),
+        resume: vi.fn(),
+        get speaking() {
+          return true
+        },
+        getVoices: () => voices,
+        set onvoiceschanged(handler: (() => void) | null) {
+          if (handler) {
+            voices = [{ lang: 'pl-PL', default: true }]
+            handler()
+          }
+        },
+        get onvoiceschanged() {
+          return null
+        },
+      },
+    } as unknown as Window)
+
+    const promise = speakText('dzien dobry', 'pl-PL')
+    await vi.runAllTimersAsync()
+    await promise
+  })
+
+  it('speakText keepalive interval no-ops when not speaking', async () => {
+    const pause = vi.fn()
+    const resume = vi.fn()
+    let speaking = true
+    let utterance: { onend?: ((ev: Event) => void) | null } | null = null
+    const speak = vi.fn((u: { onend?: ((ev: Event) => void) | null }) => {
+      utterance = u
+    })
+    vi.stubGlobal('window', {
+      speechSynthesis: {
+        speak,
+        cancel: vi.fn(),
+        resume,
+        pause,
+        getVoices: () => [{ lang: 'en-US', default: true }],
+        get speaking() {
+          return speaking
+        },
+      },
+    } as unknown as Window)
+
+    const promise = speakText('quiet queue')
+    await vi.advanceTimersByTimeAsync(1300)
+    speaking = false
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(pause).not.toHaveBeenCalled()
+    ;(utterance as { onend?: ((ev: Event) => void) | null } | null)?.onend?.({} as Event)
+    await promise
+  })
+
+  it('ignores a second utterance completion after the first', async () => {
+    const speak = vi.fn((u: { onend?: ((ev: Event) => void) | null }) => {
+      u.onend?.({} as Event)
+      u.onend?.({} as Event)
+    })
+    vi.stubGlobal('window', {
+      speechSynthesis: {
+        speak,
+        cancel: vi.fn(),
+        resume: vi.fn(),
+        getVoices: () => [{ lang: 'en-US', default: true }],
+        speaking: true,
+      },
+    } as unknown as Window)
+    await speakText('done once')
   })
 })

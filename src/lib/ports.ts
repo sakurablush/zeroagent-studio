@@ -94,6 +94,8 @@ export function canConnectTypes(sourceType: PortDataType, targetType: PortDataTy
   if (sourceType === 'any' || targetType === 'any') return true
   if (sourceType === targetType) return true
   if (sourceType === 'json' && targetType === 'text') return true
+  if (sourceType === 'text' && targetType === 'number') return true
+  if (sourceType === 'number' && targetType === 'text') return true
   return false
 }
 

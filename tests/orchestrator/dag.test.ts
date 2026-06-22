@@ -5,6 +5,7 @@ import {
   getUpstreamNodes,
   getDownstreamNodes,
   getReachableNodeIds,
+  runWorkflowFromAgent,
 } from '../../src/orchestrator/dag'
 import {
   buildStudentResearchWorkflow,
@@ -14,6 +15,7 @@ import {
   makeChat,
   makeTool,
   edge,
+  edgeWithHandles,
 } from '../helpers/graphBuilders'
 
 const mockChat = vi.fn()
@@ -57,6 +59,10 @@ vi.mock('../../src/stores/executionStore', () => ({
       setCurrentNode: vi.fn(),
       addThinkingNode: vi.fn(),
       removeThinkingNode: vi.fn(),
+      clearEdgeTransfers: vi.fn(),
+      clearFlowingEdges: vi.fn(),
+      recordEdgeTransfer: vi.fn(),
+      setFlowingEdges: vi.fn(),
     }),
   },
 }))
@@ -79,10 +85,12 @@ vi.mock('../../src/stores/debugStore', () => ({
 }))
 
 describe('DAG orchestrator — graph theory & real workflows', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     mockChat.mockReset()
     mockChat.mockResolvedValue({ content: 'AI says hi', model: 'mock' })
     workflowNodes.length = 0
+    const { scrapeWebPage } = await import('../../src/tools/webScraper')
+    vi.mocked(scrapeWebPage).mockClear()
   })
 
   describe('topological sort via getExecutionOrder', () => {
@@ -328,6 +336,8 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       expect(options?.onModelRetry).toBeTypeOf('function')
       options?.onModelRetry?.('stale/model', 'openrouter/free', 'x'.repeat(250))
       expect(logs.some((l) => l.message.includes('trying openrouter/free'))).toBe(true)
+      options?.onModelRetry?.('a', 'b', 'short')
+      options?.onModelRetry?.('a', 'b', 'x'.repeat(200))
     })
 
     it('logs fallback warning when OpenRouter requested without key', async () => {
@@ -362,6 +372,180 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       await orch.execute(longInput)
       const startLog = logs.find((m) => m.includes('Starting execution'))
       expect(startLog!.length).toBeLessThan(500)
+    })
+
+    it('runs parallel datetime tool wired to agent context', async () => {
+      const chat = makeChat('c')
+      const dt = makeTool('dt', 'datetime', { mode: 'format-now' })
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator(
+        [chat, dt, agent],
+        [
+          edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+          edgeWithHandles('e2', 'dt', 'a', 'out', 'context'),
+        ],
+        {},
+        vi.fn()
+      )
+      await orch.execute('What day is it?')
+      expect(mockChat).toHaveBeenCalledOnce()
+      const userMsg = mockChat.mock.calls[0][0].find((m: { role: string }) => m.role === 'user')
+      expect(userMsg.content).toContain('What day is it?')
+      expect(userMsg.content).toContain('## User message')
+    })
+
+    it('preserves chat message in serial Chat → Tool → Agent chain', async () => {
+      const chat = makeChat('c')
+      const trim = makeTool('t', 'trim-text')
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator(
+        [chat, trim, agent],
+        [
+          edgeWithHandles('e1', 'c', 't', 'message', 'in'),
+          edgeWithHandles('e2', 't', 'a', 'out', 'context'),
+        ],
+        {},
+        vi.fn()
+      )
+      await orch.execute('  hello world  ')
+      const userMsg = mockChat.mock.calls[0][0].find((m: { role: string }) => m.role === 'user')
+      expect(userMsg.content).toContain('hello world')
+      expect(userMsg.content).toContain('## User message')
+    })
+
+    it('runWorkflowFromAgent executes without chat', async () => {
+      const dt = makeTool('dt', 'datetime', { mode: 'format-now' })
+      const agent = makeAgent('a')
+      Object.assign(agent.data, { label: undefined })
+      const logs: string[] = []
+      const orch = new DAGOrchestrator(
+        [dt, agent],
+        [edgeWithHandles('e', 'dt', 'a', 'out', 'context')],
+        {},
+        (e) => logs.push(e.message)
+      )
+      await orch.executeWithTrigger({ kind: 'agent', nodeId: 'a' })
+      expect(logs.some((m) => m.includes('a') && m.includes('Starting execution'))).toBe(true)
+      const out = await runWorkflowFromAgent([dt, agent], [edgeWithHandles('e', 'dt', 'a', 'out', 'context')], 'a', {})
+      expect(out).toBe('AI says hi')
+      expect(mockChat).toHaveBeenCalled()
+    })
+
+    it('runWorkflow throws when no chat node exists', async () => {
+      const agent = makeAgent('a')
+      const { runWorkflow } = await import('../../src/orchestrator/dag')
+      await expect(runWorkflow([agent], [], 'hi', {})).rejects.toThrow(/no chat/i)
+    })
+
+    it('runWorkflowFromAgent throws for missing agent', async () => {
+      const { runWorkflowFromAgent } = await import('../../src/orchestrator/dag')
+      await expect(runWorkflowFromAgent([], [], 'missing', {})).rejects.toThrow(/no agent/i)
+    })
+
+    it('skips auto-run tool with warn when disabled and no input', async () => {
+      const logs: { level: string; message: string }[] = []
+      const chat = makeChat('c')
+      const dt = makeTool('dt', 'datetime', { mode: 'format-now' })
+      Object.assign(dt.data, { autoRun: false })
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator(
+        [chat, dt, agent],
+        [edgeWithHandles('e1', 'c', 'a', 'message', 'context'), edgeWithHandles('e2', 'dt', 'a', 'out', 'context')],
+        {},
+        (e) => logs.push({ level: e.level, message: e.message })
+      )
+      await orch.execute('hi')
+      expect(logs.some((l) => l.level === 'warn' && l.message.includes('auto-run'))).toBe(true)
+    })
+
+    it('executeWithTrigger rejects invalid chat and agent triggers', async () => {
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator([agent], [], {}, vi.fn())
+      await expect(
+        orch.executeWithTrigger({ kind: 'chat', nodeId: 'a', userInput: 'x' })
+      ).rejects.toThrow(/no chat/i)
+      await expect(
+        orch.executeWithTrigger({ kind: 'agent', nodeId: 'missing' })
+      ).rejects.toThrow(/no agent/i)
+    })
+
+    it('legacy port input fallback joins upstream for tools with mismatched handles', async () => {
+      const chat = makeChat('c')
+      const trim = makeTool('t', 'trim-text')
+      const orch = new DAGOrchestrator(
+        [chat, trim],
+        [{ id: 'e', source: 'c', target: 't', sourceHandle: 'message', targetHandle: 'wrong-port' }],
+        {},
+        vi.fn()
+      )
+      const out = await orch.execute('  padded  ')
+      expect(out.length).toBeGreaterThan(0)
+    })
+
+    it('merges duplicate upstream edges on the same input port', async () => {
+      const chat = makeChat('c')
+      const trim = makeTool('t', 'trim-text')
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator(
+        [chat, trim, agent],
+        [
+          edgeWithHandles('e1', 'c', 't', 'message', 'in'),
+          edgeWithHandles('e2', 'c', 't', 'message', 'in'),
+          edgeWithHandles('e3', 't', 'a', 'out', 'context'),
+        ],
+        {},
+        vi.fn()
+      )
+      await orch.execute('dup')
+      expect(mockChat).toHaveBeenCalled()
+    })
+
+    it('merges multiple upstream values on the same tool input port', async () => {
+      const chat = makeChat('c')
+      const t1 = makeTool('t1', 'trim-text')
+      const t2 = makeTool('t2', 'uppercase')
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator(
+        [chat, t1, t2, agent],
+        [
+          edgeWithHandles('e1', 'c', 't1', 'message', 'in'),
+          edgeWithHandles('e2', 'c', 't2', 'message', 'in'),
+          edgeWithHandles('e3', 't1', 't2', 'out', 'in'),
+          edgeWithHandles('e4', 't2', 'a', 'out', 'context'),
+        ],
+        {},
+        vi.fn()
+      )
+      await orch.execute('merge me')
+      expect(mockChat).toHaveBeenCalled()
+    })
+
+    it('logs default skip reason when tool auto-run returns skip without reason', async () => {
+      const registry = await import('../../src/tools/registry')
+      vi.spyOn(registry, 'shouldSkipToolExecution')
+        .mockReturnValueOnce({ skip: true, reason: 'Custom skip message' })
+        .mockReturnValueOnce({ skip: true })
+      const logs: { level: string; message: string }[] = []
+      const chat = makeChat('c')
+      const dt = makeTool('dt', 'datetime', { mode: 'format-now' })
+      const dt2 = makeTool('dt2', 'clipboard', { mode: 'read' })
+      Object.assign(dt.data, { label: undefined })
+      Object.assign(dt2.data, { autoRun: false })
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator(
+        [chat, dt, dt2, agent],
+        [
+          edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+          edgeWithHandles('e2', 'dt', 'a', 'out', 'context'),
+          edgeWithHandles('e3', 'dt2', 'a', 'out', 'context'),
+        ],
+        {},
+        (e) => logs.push({ level: e.level, message: e.message })
+      )
+      await orch.execute('hi')
+      expect(logs.some((l) => l.message === 'Custom skip message')).toBe(true)
+      expect(logs.some((l) => l.message.includes('auto-run disabled'))).toBe(true)
+      vi.restoreAllMocks()
     })
   })
 })

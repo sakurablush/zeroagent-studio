@@ -36,7 +36,7 @@ export default function HeaderQuestMenu({ disabled }: HeaderQuestMenuProps) {
     <div className="header-quest-menu" ref={wrapRef}>
       <button
         type="button"
-        className={`header-btn header-btn-quests ${open ? 'open' : ''}`}
+        className={`header-btn header-btn-quests game-btn-quests ${open ? 'open' : ''}`}
         onClick={() => setOpen((v) => !v)}
         disabled={disabled}
         aria-expanded={open}
@@ -56,10 +56,10 @@ export default function HeaderQuestMenu({ disabled }: HeaderQuestMenuProps) {
               key={q.id}
               type="button"
               role="menuitem"
-              className="header-quest-option"
+              className={`header-quest-option ${q.featured ? 'header-quest-option--featured' : ''}`}
               onClick={() => pickQuest(q.id)}
             >
-              <span className="header-quest-step">{q.step}</span>
+              <span className={`header-quest-step ${q.featured ? 'header-quest-step--featured' : ''}`}>{q.step}</span>
               <span className="header-quest-option-text">
                 <strong>{q.shortLabel}</strong>
                 <span>{q.flow}</span>

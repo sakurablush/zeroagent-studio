@@ -5,17 +5,39 @@
 [![CodeQL](https://github.com/sakurablush/zeroagent-studio/actions/workflows/codeql.yml/badge.svg)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/codeql.yml)
 [![license](https://img.shields.io/github/license/sakurablush/zeroagent-studio)](./LICENSE)
 
-**AI agents for everyone — $0 to start, runs in your browser.**
+[![Live app](https://img.shields.io/badge/🌐_open_live_app-06b6d4?style=flat-square)](https://sakurablush.github.io/zeroagent-studio/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=15161f)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![tests](https://img.shields.io/badge/tests-752_%7C_100%25_cov-10b981?style=flat-square)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
+[![telemetry](https://img.shields.io/badge/telemetry-none-8b5cf6?style=flat-square)](#privacy-in-plain-language)
+
+**Draw AI agent workflows in your browser — like a flowchart, except the boxes can read your files, fetch a web page, listen to your voice, and think.**
+
+Free **visual AI agent builder** for students, makers, and anyone who wants workflow automation without spinning up a server. **202 chainable tools**, **four guided quests**, local models that work **without an API key**, and optional cloud tiers (OpenRouter, Groq, Gemini) only when *you* paste the key.
+
+No install · No subscription · No account · No analytics SDK
 
 [Live app](https://sakurablush.github.io/zeroagent-studio/) · [In-app Guide](https://sakurablush.github.io/zeroagent-studio/#/guide) · [Report a bug](https://github.com/sakurablush/zeroagent-studio/issues/new/choose) · [Contributing](docs/CONTRIBUTING.md)
-
-ZeroAgent Studio is a visual workshop where you connect blocks on a canvas to build small AI workflows — like drawing a flowchart, except some boxes can read files, browse the web, listen to your voice, and think.
-
-No install. No subscription. No expensive GPU required. Everything runs on your device or, if you choose, through free cloud tiers you control.
 
 > **New here?** Open the [live app](https://sakurablush.github.io/zeroagent-studio/) and click **Guide** — or **Free Demo** and send your first message in about two minutes. Prefer learning by doing? Start **Snack Investigator** on the welcome screen.
 
 **Canonical repo:** [github.com/sakurablush/zeroagent-studio](https://github.com/sakurablush/zeroagent-studio)
+
+## Safe to use (and safe to fork)
+
+We built this as a **static site** — no backend that sees your chats, keys, or files.
+
+| What | How |
+|------|-----|
+| **API keys** | Stored in *your* browser only. Default: forgotten when you close the tab. Never sent to us. |
+| **Custom Script** | Sandboxed Web Worker — no network, no `import`, no filesystem. |
+| **Web Scraper** | Blocks localhost and private IPs (SSRF guard). You choose every URL. |
+| **Export** | `.zeroagent.json` redacts key-like strings in block config. Settings keys are never included. |
+| **Supply chain** | `npm audit` (moderate+) in CI, Dependabot, weekly CodeQL on the repo. |
+| **License** | MIT — fork, rename, host on your own Pages, give it away. |
+
+Details for humans: [docs/SECURITY.md](docs/SECURITY.md) · risky tools: [docs/TOOL-SAFETY.md](docs/TOOL-SAFETY.md) · report issues: [SECURITY.md](SECURITY.md).
 
 ## Contents
 
@@ -26,6 +48,7 @@ No install. No subscription. No expensive GPU required. Everything runs on your 
 - [Privacy](#privacy-in-plain-language)
 - [For developers](#for-developers)
 - [Community & support](#community--support)
+- [Keep building (optional)](#keep-building-optional)
 - [License](#license)
 
 ---
@@ -61,8 +84,9 @@ We built this with a simple rule: **the fire should be free.** Local models work
 | Learn web scraping step-by-step | Welcome **Snack** card or header **Quests** → Snack Investigator |
 | Learn JSON + script chaining | Welcome **Pipeline** card or **Quests** → Pipeline Apprentice |
 | Learn typed ports + encoding | Welcome **Encoding** card or **Quests** → Encoding Chain |
+| Learn parallel context blocks | Welcome **Parallel** card or **Quests** → Parallel Context |
 
-All palette items are **$0** on-device or use your own free API keys. The left sidebar lists **100+ tools** (exact count in the in-app **Guide**) — search at the top, then browse **Browser** sub-groups (Essentials, Text, Encoding & Hash, JSON, Lists, Math, Date & Time, Validate, Flow), **Cloud** (API tools), and **Custom Script**. Cloud tools without a matching key show **locked** (dashed border, cannot drag) until you paste the key in **Keys**; unlocked ones sort to the top of the Cloud group. Each block has **typed ports** (colored dots) — incompatible connections are blocked while you wire, with a plain-English hint in the Activity log. Drag blocks onto the canvas, **double-click** a palette item to add at center, connect matching ports, hit send.
+All palette items are **$0** on-device or use your own free API keys. The left sidebar lists **202 tools** (live count via `getSiteStats()` in the in-app **Guide**) — search at the top, then browse **Browser** sub-groups (Essentials, Text, Encoding, JSON, Lists, Math, Date, Validate, Flow, Regex, Generate, HTML, Markdown, CSV, Compare), **Cloud** (API tools), and **Custom Script**.
 
 ### Guided quests (recommended order)
 
@@ -71,15 +95,18 @@ All palette items are **$0** on-device or use your own free API keys. The left s
 | 1 | **Snack** — Late-Night Snack Investigator | Chat → Web Scraper → Agent | First pipeline, web fetch, agent role |
 | 2 | **Pipeline** — Data Pipeline Apprentice | Chat → JSON Tool → Custom Script → Agent | Typed ports lesson, JSON, sandbox script |
 | 3 | **Encoding** — Encoding Chain | Chat → Base64 Encode → Base64 Decode → Agent | Manifest presets, text port chaining |
+| 4 | **Parallel** — Parallel Context | Chat + Date & Time → Agent Context | Parallel context blocks, auto-run tools |
 
 Replay anytime from the header **Quests** menu. Progress is saved per quest in your browser (no account).
+
+**Example workflows** (header **Examples** menu): parallel context, serial chains that preserve your Chat message, tool-only flows (no Chat — run from Agent inspector), research stack, and scraper cleanup (Web Scraper → HTML To Text → Agent → Speech).
 
 ### Typed ports (quick reference)
 
 | Block | Ports | Notes |
 |-------|-------|-------|
 | **Chat** | `Message` (text out) | Only sends — cannot be wired *to* |
-| **Agent** | `Context` (text in, multiple OK), `Out` (text out) | Sees all upstream text combined |
+| **Agent** | `Context` (text in, multiple OK), `Out` (text out) | Labeled context blocks — Chat message always included on send |
 | **Tools** | From registry — usually `In` / `Out` | Types: text, json, number, embedding, … |
 
 **Rules:** JSON output can feed text inputs. Text cannot feed strict JSON inputs — use **JSON Tool** (curated, accepts text) or a parse step first. Compatible ports highlight while dragging; mismatches log a warning and do not connect. Legacy saved workflows auto-migrate to default handles.
@@ -90,8 +117,8 @@ The palette includes **curated modules** with rich inspector UIs (browser essent
 
 | Group | API key | Examples |
 |-------|---------|----------|
-| Browser essentials | — | File Reader, Web Scraper, Speech, Text Transform, JSON Tool |
-| Browser presets | — | Base64 Encode, Trim Text, JSON Pretty, SHA-256, Slugify |
+| Browser essentials | — | File Reader, Web Scraper, Speech, Text Transform, JSON Tool, Parse URL, Fetch JSON |
+| Browser presets | — | Base64, Trim Text, JSON Pretty, SHA-256, HTML To Text, Regex, CSV, and 180+ more |
 | Cloud | Groq / Gemini / OpenRouter | Transcribe, Vision, Embeddings |
 | Custom | — | Custom Script (sandboxed Web Worker) |
 
@@ -103,9 +130,9 @@ See **Guide → Tools explained** in the app for per-tool details. Curated **JSO
 
 1. Open the [live app](https://sakurablush.github.io/zeroagent-studio/) (or [local dev](http://localhost:5173/) after `npm run dev`).
 2. **Recommended:** click **Keys** and paste a free [OpenRouter](https://openrouter.ai/keys) key (`sk-or-…`). Agents auto-rotate between $0 models when one hits a limit.
-3. Click **Free Demo** — a Chat and Agent appear, already connected. Explore **100+ tools** in the left palette (exact count in the in-app **Guide**).
+3. Click **Free Demo** — a Chat and Agent appear, already connected. Explore **202 tools** in the left palette (187 manifest presets + 15 curated modules).
 4. Type a question in the Chat box and press **Enter**.
-5. Read the reply in Chat. For a guided tour, try **Snack Investigator** → **Pipeline Apprentice** → **Encoding Chain** from the welcome banner or header **Quests** — or open **Guide** for the full manual.
+5. Read the reply in Chat. For a guided tour, try **Snack Investigator** → **Pipeline Apprentice** → **Encoding Chain** → **Parallel Context** from the welcome banner or header **Quests** — or open **Guide** for the full manual.
 
 **No key?** Transformers.js runs locally on any PC (slower first download). WebLLM is a slow fallback — OpenRouter free tier is the best experience.
 
@@ -278,6 +305,29 @@ Portable workflow guides live in [`.cursor/skills/`](.cursor/skills/) — `pre-c
 Forks welcome. If you ship something cool, open a PR or tell us in [Discussions](https://github.com/sakurablush/zeroagent-studio/discussions).
 
 **First time publishing this repo?** See [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
+
+---
+
+## Keep building (optional)
+
+ZeroAgent Studio is free to use — no paywall, no accounts, no ads. Building and maintaining it
+takes real time and model tokens, from one self-funded stack.
+
+**Contribute in code** if that fits you: fork the [public repo](https://github.com/sakurablush/zeroagent-studio),
+open a pull request, or start a [Discussion](https://github.com/sakurablush/zeroagent-studio/discussions).
+Run `npm run ci` locally before you push.
+
+**Chip in financially** only if the app saved you time or money and you want to help cover the next
+round of building — creation or upkeep. No tiers, no perks, no obligation:
+
+| Coin     | Address                                       |
+| -------- | --------------------------------------------- |
+| Bitcoin  | `bc1qcrj9wreunffxm75fcz0a2gjkw87jshcwvmxv68`  |
+| Ethereum | `0xB85Bf389E5fC5E12636FB6F17b68Df7fC990a3dA`  |
+| Litecoin | `ltc1q0nsarncmnz8vk34dav7l0vgu9m5k48drr8z6js` |
+| Dogecoin | `D6YGoYWpFZxW8JXvEfT5iB9uNXcs8AeY7L`          |
+
+GitHub Sponsors: [github.com/sponsors/sakurablush](https://github.com/sponsors/sakurablush) · Explorer links in [`.github/FUNDING.yml`](.github/FUNDING.yml).
 
 ---
 

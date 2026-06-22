@@ -17,6 +17,17 @@ export type StringPreset =
   | 'truncate'
   | 'repeat'
   | 'remove-empty-lines'
+  | 'extract-urls'
+  | 'extract-emails'
+  | 'split-words'
+  | 'join-words'
+  | 'replace-all'
+  | 'normalize-spaces'
+  | 'strip-bom'
+  | 'indent-lines'
+
+const URL_RE = /https?:\/\/[^\s<>"')\]]+/gi
+const EMAIL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/gi
 
 export function runStringPreset(preset: StringPreset, input: string, config: Record<string, string>): string {
   const text = input
@@ -87,6 +98,27 @@ export function runStringPreset(preset: StringPreset, input: string, config: Rec
     }
     case 'remove-empty-lines':
       return text.split('\n').filter((l) => l.trim()).join('\n')
+    case 'extract-urls':
+      return (text.match(URL_RE) ?? []).join('\n')
+    case 'extract-emails':
+      return (text.match(EMAIL_RE) ?? []).join('\n')
+    case 'split-words':
+      return text.trim().split(/\s+/).filter(Boolean).join('\n')
+    case 'join-words':
+      return text.split('\n').filter(Boolean).join(config.separator ?? ' ')
+    case 'replace-all': {
+      const search = config.search ?? ''
+      if (!search) throw new Error('Replace All requires config.search')
+      return text.split(search).join(config.replace ?? '')
+    }
+    case 'normalize-spaces':
+      return text.normalize('NFKC').replace(/\s+/g, ' ').trim()
+    case 'strip-bom':
+      return text.replace(/^\uFEFF/, '')
+    case 'indent-lines': {
+      const prefix = config.prefix ?? '  '
+      return text.split('\n').map((line) => `${prefix}${line}`).join('\n')
+    }
     default:
       return text.trim()
   }

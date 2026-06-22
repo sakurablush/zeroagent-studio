@@ -20,14 +20,18 @@ Use this before tagging a release or announcing a major update on `main`.
 - [ ] **CodeQL** has no unaddressed critical findings
 - [ ] Branch protection requires **CI** before merge (recommended)
 
-## After tagging (optional)
+## After tagging
+
+Push a tag that matches `package.json` `version` — the **Release** workflow runs `npm run ci` and creates a GitHub Release from CHANGELOG:
 
 ```bash
 git tag -a v1.0.0 -m "v1.0.0 — first public release"
 git push origin v1.0.0
 ```
 
-Create a GitHub Release from the tag with notes copied from CHANGELOG.
+Or create a release manually and paste notes from CHANGELOG.
+
+Extract notes locally: `node scripts/extract-changelog-section.mjs 1.0.0 --stdout`
 
 ## GitHub repository (first publish)
 

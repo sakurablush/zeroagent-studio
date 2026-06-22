@@ -1,4 +1,5 @@
 import type { ApiKeys } from '../types'
+import type { ToolNodeData } from '../types'
 import { readLocalFile } from './fileReader'
 import { scrapeWebPage } from './webScraper'
 import { runSpeechTool, type SpeechMode } from './speech'
@@ -13,6 +14,8 @@ import { runGeminiVision } from './geminiVision'
 import { runGeminiEmbeddings } from './geminiEmbeddings'
 import { runOpenRouterEmbeddings } from './openrouterEmbeddings'
 import { runCustomScript } from './customScript'
+import { parseUrlTool } from './parseUrl'
+import { fetchJsonTool } from './fetchJson'
 import {
   isSpeechRecognitionAvailable,
   isSpeechSynthesisAvailable,
@@ -50,6 +53,7 @@ const CURATED_TOOLS: ToolDefinition[] = [
     browserSubcategory: 'curated',
     paletteDragType: 'tool-file-reader',
     requirement: { kind: 'none' },
+    autoRun: { defaultEnabled: true, canRunWithoutInput: () => true },
     ...DEFAULT_TOOL_IO,
     run: wrapLegacyRun(async () => {
       const file = await readLocalFile()
@@ -65,6 +69,10 @@ const CURATED_TOOLS: ToolDefinition[] = [
     browserSubcategory: 'curated',
     paletteDragType: 'tool-web-scraper',
     requirement: { kind: 'none' },
+    autoRun: {
+      defaultEnabled: true,
+      canRunWithoutInput: (config) => !!config.url?.trim(),
+    },
     ...DEFAULT_TOOL_IO,
     run: wrapLegacyRun(async (input, config) => {
       const url = input.trim() || config.url || ''
@@ -81,7 +89,8 @@ const CURATED_TOOLS: ToolDefinition[] = [
     paletteGroup: 'browser',
     browserSubcategory: 'curated',
     paletteDragType: 'tool-speech',
-    requirement: { kind: 'browser', feature: 'speechRecognition' },
+    requirement: { kind: 'none' },
+    autoRun: { defaultEnabled: false, canRunWithoutInput: () => false },
     ...DEFAULT_TOOL_IO,
     run: wrapLegacyRun(async (input, config) => {
       const mode = (config.mode as SpeechMode) ?? 'stt'
@@ -123,6 +132,10 @@ const CURATED_TOOLS: ToolDefinition[] = [
     browserSubcategory: 'curated',
     paletteDragType: 'tool-datetime',
     requirement: { kind: 'none' },
+    autoRun: {
+      defaultEnabled: true,
+      canRunWithoutInput: (config) => (config.mode ?? 'format-now') === 'format-now',
+    },
     ...DEFAULT_TOOL_IO,
     run: wrapLegacyRun(async (input, config) => runDatetimeTool(input, config)),
   },
@@ -135,8 +148,12 @@ const CURATED_TOOLS: ToolDefinition[] = [
     browserSubcategory: 'curated',
     paletteDragType: 'tool-calculator',
     requirement: { kind: 'none' },
-    inputs: [{ ...TEXT_IN, dataType: 'number' }],
-    outputs: [{ ...TEXT_OUT, dataType: 'number' }],
+    autoRun: {
+      defaultEnabled: true,
+      canRunWithoutInput: (config) => !!config.expression?.trim(),
+    },
+    inputs: [{ ...TEXT_IN, label: 'Expression', dataType: 'text' }],
+    outputs: [{ ...TEXT_OUT, label: 'Result', dataType: 'number' }],
     run: wrapLegacyRun(async (input, config) => runCalculator(input, config)),
   },
   {
@@ -148,8 +165,12 @@ const CURATED_TOOLS: ToolDefinition[] = [
     browserSubcategory: 'curated',
     paletteDragType: 'tool-clipboard',
     requirement: { kind: 'browser', feature: 'clipboard' },
+    autoRun: {
+      defaultEnabled: true,
+      canRunWithoutInput: (config) => (config.mode ?? 'read') === 'read',
+    },
     ...DEFAULT_TOOL_IO,
-    run: wrapLegacyRun(async (input, config) => runClipboardTool(input, config)),
+    run: wrapLegacyRun(async (input, config, ctx) => runClipboardTool(input, config, ctx)),
   },
   {
     id: 'groq-transcribe',
@@ -217,6 +238,35 @@ const CURATED_TOOLS: ToolDefinition[] = [
     outputs: [TEXT_OUT],
     run: wrapLegacyRun(async (input, config) => runCustomScript(input, config)),
   },
+  {
+    id: 'parse-url',
+    label: 'Parse URL',
+    description: 'Split URL into protocol, host, path, params',
+    icon: '🔗',
+    paletteGroup: 'browser',
+    browserSubcategory: 'curated',
+    paletteDragType: 'tool-parse-url',
+    requirement: { kind: 'none' },
+    autoRun: { defaultEnabled: false, canRunWithoutInput: () => false },
+    ...DEFAULT_TOOL_IO,
+    run: wrapLegacyRun(async (input) => parseUrlTool(input)),
+  },
+  {
+    id: 'fetch-json',
+    label: 'Fetch JSON',
+    description: 'GET JSON from a URL (CORS permitting)',
+    icon: '🌐',
+    paletteGroup: 'browser',
+    browserSubcategory: 'curated',
+    paletteDragType: 'tool-fetch-json',
+    requirement: { kind: 'none' },
+    autoRun: {
+      defaultEnabled: false,
+      canRunWithoutInput: (config) => !!config.url?.trim(),
+    },
+    ...DEFAULT_TOOL_IO,
+    run: wrapLegacyRun(async (input, config) => fetchJsonTool(input, config)),
+  },
 ]
 
 export const TOOL_REGISTRY: ToolDefinition[] = [
@@ -241,6 +291,59 @@ export function isBrowserFeatureAvailable(requirement: ToolRequirement & { kind:
   if (requirement.feature === 'speechSynthesis') return isSpeechSynthesisAvailable()
   if (requirement.feature === 'clipboard') return isClipboardAvailable()
   return true
+}
+
+export function isSpeechModeAvailable(mode: SpeechMode | undefined): boolean {
+  const resolved = mode ?? 'stt'
+  if (resolved === 'tts') return isSpeechSynthesisAvailable()
+  if (resolved === 'stt') return isSpeechRecognitionAvailable()
+  return isSpeechRecognitionAvailable() && isSpeechSynthesisAvailable()
+}
+
+export function getSpeechModeRequirementMessage(mode: SpeechMode | undefined): string {
+  const resolved = mode ?? 'stt'
+  if (resolved === 'tts') {
+    return isSpeechSynthesisAvailable()
+      ? ''
+      : 'Locked — speech synthesis is not available in this browser'
+  }
+  if (resolved === 'stt') {
+    return isSpeechRecognitionAvailable()
+      ? ''
+      : 'Locked — speech recognition needs Chrome or Edge (Firefox is not supported)'
+  }
+  if (!isSpeechRecognitionAvailable()) {
+    return 'Locked — speech recognition needs Chrome or Edge (Firefox is not supported)'
+  }
+  if (!isSpeechSynthesisAvailable()) {
+    return 'Locked — speech synthesis is not available in this browser'
+  }
+  return ''
+}
+
+export function isToolAvailableForConfig(
+  tool: ToolDefinition,
+  apiKeys: ApiKeys,
+  config?: Record<string, string>
+): boolean {
+  if (tool.id === 'speech') {
+    return isSpeechModeAvailable((config?.mode as SpeechMode) ?? 'stt')
+  }
+  return isToolRequirementMet(tool.requirement, apiKeys)
+}
+
+export function getToolAvailabilityMessage(
+  tool: ToolDefinition,
+  apiKeys: ApiKeys,
+  config?: Record<string, string>
+): string {
+  if (tool.id === 'speech') {
+    return getSpeechModeRequirementMessage((config?.mode as SpeechMode) ?? 'stt')
+  }
+  if (!isToolRequirementMet(tool.requirement, apiKeys)) {
+    return getToolRequirementMessage(tool.requirement)
+  }
+  return ''
 }
 
 export function isToolRequirementMet(
@@ -300,6 +403,12 @@ export const BROWSER_SUBCATEGORY_LABELS: Record<BrowserSubcategory, string> = {
   date: 'Date & Time',
   validate: 'Validate',
   flow: 'Flow',
+  regex: 'Regex',
+  generate: 'Generate',
+  html: 'HTML',
+  markdown: 'Markdown',
+  csv: 'CSV & Tables',
+  compare: 'Compare',
 }
 
 export function getBrowserSubcategorySortIndex(sub?: BrowserSubcategory): number {
@@ -373,4 +482,39 @@ export function getToolLabel(id: ToolType): string {
 
 export function getToolCount(): number {
   return TOOL_REGISTRY.length
+}
+
+export function resolveToolAutoRun(data: ToolNodeData, tool: ToolDefinition): boolean {
+  if (data.autoRun !== undefined) return data.autoRun
+  return tool.autoRun?.defaultEnabled ?? false
+}
+
+function hasUpstreamInput(
+  tool: ToolDefinition,
+  portInputs: Record<string, import('../lib/ports').PortValue>
+): boolean {
+  return tool.inputs.some((p) => portInputs[p.id]?.value?.trim())
+}
+
+export function shouldSkipToolExecution(
+  data: ToolNodeData,
+  tool: ToolDefinition,
+  portInputs: Record<string, import('../lib/ports').PortValue>
+): { skip: boolean; reason?: string } {
+  if (hasUpstreamInput(tool, portInputs)) {
+    return { skip: false }
+  }
+
+  const config = data.config ?? {}
+  const canRunWithoutInput = tool.autoRun?.canRunWithoutInput(config) ?? false
+
+  if (!canRunWithoutInput) {
+    return { skip: false }
+  }
+
+  if (resolveToolAutoRun(data, tool)) {
+    return { skip: false }
+  }
+
+  return { skip: true, reason: 'Skipped — auto-run disabled and no upstream input' }
 }

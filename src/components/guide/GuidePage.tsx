@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import './guide.css'
 import { navigateTo } from '../../lib/appRoute'
 import { getSiteStats } from '../../lib/siteStats'
+import SponsorCryptoTable from './SponsorCryptoTable'
 
 const SECTIONS = [
   { id: 'welcome', label: 'Welcome' },
@@ -87,7 +88,7 @@ export default function GuidePage() {
             page, listen to you speak, or ask an AI a question. You draw the chart, connect the boxes
             with typed ports (colored dots), and the app runs them in order. All of this happens in your
             browser. You can start for <strong>$0</strong>: no credit card, no API key, no new computer.
-            Three <strong>guided quests</strong> walk you through real workflows if you prefer learning
+            Four <strong>guided quests</strong> walk you through real workflows if you prefer learning
             by doing.
           </p>
           <div className="guide-hero-cards">
@@ -150,8 +151,9 @@ export default function GuidePage() {
           </ol>
           <div className="guide-callout guide-callout--tip">
             <strong>Want a guided tour?</strong> On the welcome screen, pick{' '}
-            <strong>Snack Investigator</strong>, <strong>Pipeline Apprentice</strong>, or{' '}
-            <strong>Encoding Chain</strong>. Replay any time from the header <strong>Quests</strong> menu.
+            <strong>Snack Investigator</strong>, <strong>Pipeline Apprentice</strong>,{' '}
+            <strong>Encoding Chain</strong>, or <strong>Parallel Context</strong>. Replay any time from the header{' '}
+            <strong>Quests</strong> menu.
           </div>
           <div className="guide-callout guide-callout--tip">
             <strong>Feels slow the first time?</strong> Totally normal. You are pulling a small AI
@@ -163,7 +165,7 @@ export default function GuidePage() {
         <section id="quests" className="guide-section">
           <h2>Guided quests — learn by doing</h2>
           <p>
-            Three interactive walkthroughs ship with the app. Each one clears the canvas, spotlights the
+            Four interactive walkthroughs ship with the app. Each one clears the canvas, spotlights the
             right UI element, and advances when you complete the step — like a quest log in a game.
             Progress is saved per quest in your browser (no account).
           </p>
@@ -203,12 +205,23 @@ export default function GuidePage() {
                 Start: welcome banner <strong>Encoding Chain</strong> or header <strong>Quests</strong>.
               </p>
             </div>
+            <div className="guide-card">
+              <h3>Parallel Context</h3>
+              <p className="guide-example-flow">Parallel Context · Chat + Date &amp; Time → Agent Context</p>
+              <p>
+                Fourth quest. Wire tools <strong>in parallel</strong> to an Agent&apos;s Context port alongside Chat —
+                Date &amp; Time, Clipboard, and scrapers all become labeled context the model understands.
+              </p>
+              <p className="guide-muted">
+                Start: welcome banner <strong>Parallel Context</strong> or header <strong>Quests</strong>.
+              </p>
+            </div>
           </div>
 
           <ul className="guide-rules">
             <li>
-              <strong>Recommended order:</strong> Snack → Pipeline → Encoding. Each builds on the last
-              (basic wiring → typed ports + script → manifest preset chain).
+              <strong>Recommended order:</strong> Snack → Pipeline → Encoding → Parallel. Each builds on the last
+              (basic wiring → typed ports + script → manifest preset chain → parallel context).
             </li>
             <li>
               <strong>Skip anytime</strong> — every tooltip has <em>Skip quest</em>; your canvas stays as-is.
@@ -328,7 +341,7 @@ export default function GuidePage() {
             <p>
               The palette lists <strong>{stats.totalTools} tools</strong> in three top-level groups. Most are
               single-purpose presets (trim, encode, hash, validate, …) — drag, connect, done.{' '}
-              {stats.curatedModules} curated modules (eight browser essentials, four cloud APIs, Custom
+              {stats.curatedModules} curated modules (ten browser essentials, four cloud APIs, Custom
               Script) have richer inspector panels. Full settings for curated tools are in{' '}
               <button type="button" className="guide-inline-link" onClick={() => scrollToSection('tools')}>
                 Tools explained
@@ -338,8 +351,8 @@ export default function GuidePage() {
             <ul>
               <li>
                 <strong>Browser ({stats.browserTools})</strong> — Essentials plus Text, Encoding, JSON, Lists, Math,
-                Date, Validate, and Flow presets. No API key. Includes File Reader, Web Scraper,
-                Speech, Text Transform, JSON Tool, Calculator, Clipboard, and many one-click utilities.
+                Date, Validate, Flow, Regex, Generate, HTML, Markdown, CSV, and Compare presets. No API key.
+                Includes File Reader, Web Scraper, Speech, Parse URL, Fetch JSON, and many one-click utilities.
               </li>
               <li>
                 <strong>Cloud ({stats.cloudTools})</strong> — Groq Transcribe, Gemini Vision, Gemini Embeddings,
@@ -435,8 +448,15 @@ export default function GuidePage() {
             </li>
             <li>One block can split into several (e.g. Chat → two different Agents).</li>
             <li>
-              Several blocks can feed one Agent&apos;s <code>Context</code> port — their text is combined
-              with blank lines between.
+              Several blocks can feed one Agent&apos;s <code>Context</code> port in <strong>parallel</strong>{' '}
+              — each becomes a labeled section (User message, Date &amp; Time, etc.) plus structured JSON
+              for the model. Tools like <strong>Date &amp; Time</strong> can <strong>auto-run</strong> without
+              upstream input when configured (e.g. Format now).
+            </li>
+            <li>
+              <strong>Chat is optional.</strong> Tool-only workflows use <strong>Run workflow</strong> on the
+              Agent inspector. When Chat is present, your typed message is always sent to Agents — even in
+              serial chains like Chat → Tool → Agent.
             </li>
             <li>
               <strong>No loops.</strong> If you wire A → B → A in a circle, the app will stop and ask
@@ -453,34 +473,36 @@ export default function GuidePage() {
         </section>
 
         <section id="running" className="guide-section">
-          <h2>When you press send</h2>
+          <h2>When you press send (or Run on an Agent)</h2>
           <p>Here is what happens behind the scenes — in plain English:</p>
           <ol className="guide-steps guide-steps--compact">
             <li>
               <span className="guide-step-num">1</span>
               <div>
-                The app figures out the right order — anything connected <em>before</em> another block
-                runs first.
+                The orchestrator finds all blocks upstream of the target Agent(s) — including tools wired
+                in <strong>parallel</strong> to Context, not only blocks downstream from Chat.
               </div>
             </li>
             <li>
               <span className="guide-step-num">2</span>
               <div>
-                Each block runs one after another. Agents show a &ldquo;thinking&rdquo; state; tools do
-                their job (open file, fetch page, listen).
+                Each block runs in topological order. Tools with <strong>auto-run</strong> can execute
+                without upstream input (e.g. Date &amp; Time Format now).
               </div>
             </li>
             <li>
               <span className="guide-step-num">3</span>
               <div>
-                If one step fails (no internet, rate limit, you cancelled the file picker), the error
-                is logged and the app tries to keep going. Your final Chat reply might be empty or
-                partial.
+                The Agent receives <strong>labeled context blocks</strong> — your Chat message (always, when
+                you send) plus each wired tool output as structured JSON.
               </div>
             </li>
             <li>
               <span className="guide-step-num">4</span>
-              <div>The last block&apos;s output becomes the assistant message in Chat.</div>
+              <div>
+                The Agent reply appears in Chat (when present) or in the Agent&apos;s last output. Load
+                ready-made flows from header <strong>Examples</strong>.
+              </div>
             </li>
           </ol>
           <div className="guide-callout guide-callout--warn">
@@ -1101,21 +1123,14 @@ export default function GuidePage() {
                 locally first.
               </p>
             </div>
-            <div className="guide-card">
+            <div className="guide-card guide-card--wide">
               <h3>Support the project</h3>
               <p>
-                If this saved you time or money, you can sponsor via the GitHub{' '}
-                <strong>Sponsor</strong> button on the repo (on GitHub: repo <strong>Settings →
-                Sponsorships</strong>) or the crypto addresses listed in{' '}
-                <a
-                  href="https://github.com/sakurablush/zeroagent-studio/blob/main/.github/FUNDING.yml"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  FUNDING.yml
-                </a>
-                . Totally optional — the app stays free either way.
+                ZeroAgent Studio is free — no paywall, no accounts, no ads. If it saved you time or
+                money and you want to help cover the next round of building, you can chip in via
+                GitHub Sponsors or crypto. Totally optional — the app stays free either way.
               </p>
+              <SponsorCryptoTable />
             </div>
           </div>
         </section>
@@ -1166,15 +1181,16 @@ export default function GuidePage() {
             <dt>How many tools are there?</dt>
             <dd>
               <strong>{stats.totalTools}</strong> in the palette — search at the top, then browse Browser sub-groups
-              (Essentials, Text, Encoding, JSON, Lists, Math, Date &amp; Time, Validate, Flow), four cloud tools,
-              and Custom Script. {stats.curatedModules} curated modules with rich inspectors plus{' '}
-              {stats.manifestPresets} one-click manifest presets.
+              (Essentials, Text, Encoding, JSON, Lists, Math, Date, Validate, Flow, Regex, Generate, HTML, Markdown,
+              CSV, Compare), four cloud tools, and Custom Script. {stats.curatedModules} curated modules with rich
+              inspectors plus {stats.manifestPresets} one-click manifest presets.
             </dd>
             <dt>What are the guided quests?</dt>
             <dd>
               <strong>Snack Investigator</strong> (Chat → Web Scraper → Agent),{' '}
-              <strong>Pipeline Apprentice</strong> (JSON + Custom Script, includes a typed-ports lesson), and{' '}
-              <strong>Encoding Chain</strong> (Base64 round-trip). All are replayable from the header{' '}
+              <strong>Pipeline Apprentice</strong> (JSON + Custom Script, includes a typed-ports lesson),{' '}
+              <strong>Encoding Chain</strong> (Base64 round-trip), and{' '}
+              <strong>Parallel Context</strong> (parallel context blocks + auto-run tools). All are replayable from the header{' '}
               <strong>Quests</strong> menu; see{' '}
               <button type="button" className="guide-inline-link" onClick={() => scrollToSection('quests')}>
                 Guided quests

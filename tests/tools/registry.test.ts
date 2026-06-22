@@ -1,9 +1,13 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
   getTool,
   listTools,
   isToolRequirementMet,
   getToolRequirementMessage,
+  isSpeechModeAvailable,
+  isToolAvailableForConfig,
+  getToolAvailabilityMessage,
+  isBrowserFeatureAvailable,
   getPaletteItemLock,
   getToolBadge,
   getPaletteTutorialTarget,
@@ -11,12 +15,13 @@ import {
   paletteDragTypeToToolId,
   TOOL_REGISTRY,
   getBrowserSubcategorySortIndex,
+  getSpeechModeRequirementMessage,
 } from '../../src/tools/registry'
 
 describe('tool registry', () => {
   it('lists all registered tools', () => {
     expect(listTools().length).toBe(TOOL_REGISTRY.length)
-    expect(TOOL_REGISTRY.length).toBe(102)
+    expect(TOOL_REGISTRY.length).toBe(202)
     expect(getTool('web-scraper').label).toBe('Web Scraper')
   })
 
@@ -101,5 +106,67 @@ describe('tool registry', () => {
     expect(getToolRequirementMessage({ kind: 'browser', feature: 'clipboard' })).toContain(
       'Clipboard'
     )
+  })
+
+  it('checks speech availability per mode instead of always requiring STT', () => {
+    const speech = getTool('speech')
+    expect(speech.requirement.kind).toBe('none')
+    expect(isToolAvailableForConfig(speech, {}, { mode: 'tts' })).toBe(
+      isSpeechModeAvailable('tts')
+    )
+    if (!isSpeechModeAvailable('stt')) {
+      expect(getToolAvailabilityMessage(speech, {}, { mode: 'stt' })).toContain('recognition')
+    }
+    expect(getToolAvailabilityMessage(getTool('web-scraper'), {}, {})).toBe('')
+    expect(isSpeechModeAvailable('both')).toBe(
+      isSpeechModeAvailable('stt') && isSpeechModeAvailable('tts')
+    )
+    expect(isSpeechModeAvailable(undefined)).toBe(isSpeechModeAvailable('stt'))
+    class MockRecognition {}
+    vi.stubGlobal('window', {
+      SpeechRecognition: MockRecognition,
+      speechSynthesis: { speak: vi.fn() },
+    } as unknown as Window)
+    expect(isSpeechModeAvailable('both')).toBe(true)
+    expect(getToolAvailabilityMessage(getTool('speech'), {}, { mode: 'tts' })).toBe('')
+    vi.unstubAllGlobals()
+  })
+
+  it('describes missing browser speech features per mode', () => {
+    vi.stubGlobal('window', {} as Window)
+    expect(getSpeechModeRequirementMessage('tts')).toContain('synthesis')
+    expect(getSpeechModeRequirementMessage('stt')).toContain('recognition')
+    expect(getSpeechModeRequirementMessage('both')).toContain('recognition')
+    vi.unstubAllGlobals()
+  })
+
+  it('describes missing synthesis in both mode when recognition exists', () => {
+    class MockRecognition {}
+    vi.stubGlobal('window', { SpeechRecognition: MockRecognition } as unknown as Window)
+    expect(getSpeechModeRequirementMessage('both')).toContain('synthesis')
+    vi.unstubAllGlobals()
+  })
+
+  it('returns empty requirement message when both speech APIs exist', () => {
+    class MockRecognition {}
+    vi.stubGlobal('window', {
+      SpeechRecognition: MockRecognition,
+      speechSynthesis: { speak: vi.fn() },
+    } as unknown as Window)
+    expect(getSpeechModeRequirementMessage('both')).toBe('')
+    expect(getSpeechModeRequirementMessage('tts')).toBe('')
+    expect(getSpeechModeRequirementMessage('stt')).toBe('')
+    expect(getSpeechModeRequirementMessage(undefined)).toBe('')
+    expect(getToolAvailabilityMessage(getTool('speech'), {}, undefined)).toBe('')
+    vi.unstubAllGlobals()
+  })
+
+  it('treats unknown browser feature flags as available', () => {
+    expect(
+      isBrowserFeatureAvailable({ kind: 'browser', feature: 'other' as 'speechRecognition' })
+    ).toBe(true)
+    expect(
+      isToolRequirementMet({ kind: 'browser', feature: 'other' as 'speechRecognition' }, {})
+    ).toBe(true)
   })
 })

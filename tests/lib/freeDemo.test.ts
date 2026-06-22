@@ -25,11 +25,12 @@ describe('freeDemo', () => {
 })
 
 describe('getQuestCatalog', () => {
-  it('returns three quests with consistent flows from TUTORIAL_QUESTS', () => {
+  it('returns four quests with consistent flows from TUTORIAL_QUESTS', () => {
     const catalog = getQuestCatalog()
-    expect(catalog).toHaveLength(3)
+    expect(catalog).toHaveLength(4)
     expect(catalog[0].flow).toContain('Web Scraper')
     expect(catalog[1].flow).toContain('Custom Script')
     expect(catalog[2].flow).toContain('Base64')
+    expect(catalog[3].flow).toContain('Date & Time')
   })
 })

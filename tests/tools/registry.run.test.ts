@@ -85,6 +85,8 @@ describe('registry tool runners', () => {
       'gemini-embeddings',
       'openrouter-embeddings',
       'custom-script',
+      'parse-url',
+      'fetch-json',
     ] as const
 
     for (const id of ids) {
@@ -96,11 +98,41 @@ describe('registry tool runners', () => {
       if (id === 'calculator') config.expression = '1+1'
       if (id === 'clipboard') config.mode = 'read'
       if (id === 'speech') config.mode = 'stt'
-      const input = id === 'json-tool' ? '{"a":1}' : 'input'
+      if (id === 'fetch-json') {
+        config.url = 'https://api.example.com/data'
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async () => ({
+            ok: true,
+            status: 200,
+            statusText: 'OK',
+            text: async () => '{"ok":true}',
+          }))
+        )
+      }
+      const input =
+        id === 'json-tool'
+          ? '{"a":1}'
+          : id === 'parse-url'
+            ? 'https://example.com/path?q=1'
+            : 'input'
       const result = await tool.run(textInput(input), config, ctx)
       const out = result.out?.value ?? Object.values(result)[0]?.value
       expect(typeof out).toBe('string')
+      if (id === 'fetch-json') vi.unstubAllGlobals()
     }
+  })
+
+  it('parse-url autoRun never runs without input', () => {
+    const tool = getTool('parse-url')
+    expect(tool.autoRun?.defaultEnabled).toBe(false)
+    expect(tool.autoRun?.canRunWithoutInput({})).toBe(false)
+  })
+
+  it('fetch-json can run without input when URL is configured', () => {
+    const tool = getTool('fetch-json')
+    expect(tool.autoRun?.canRunWithoutInput({ url: 'https://example.com' })).toBe(true)
+    expect(tool.autoRun?.canRunWithoutInput({})).toBe(false)
   })
 
   it('runs cloud tools with empty key fallbacks in ctx', async () => {

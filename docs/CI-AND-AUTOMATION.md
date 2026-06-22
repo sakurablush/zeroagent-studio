@@ -10,10 +10,11 @@ How GitHub Actions, Dependabot, and labels work in this repo.
 | -------- | ------- | ------- |
 | **CI** | Push/PR to `main`, manual | `npm run ci` + coverage artifact |
 | **Deploy** | Push to `main`, manual | Build `dist/` → GitHub Pages |
+| **Release** | Push tag `v*`, manual | `npm run ci` → GitHub Release from CHANGELOG |
 | **CodeQL** | Push/PR, weekly Mon 06:00 UTC, manual | TypeScript security scan |
 | **Labeler** | PR opened/sync | Path-based labels |
 
-There is **no npm publish workflow** — this project is not an npm package.
+There is **no npm publish workflow** — this project is not an npm package. Tag `v1.0.0` (matching `package.json`) to cut a GitHub Release.
 
 Workflow files: [`.github/workflows/`](../.github/workflows/README.md).
 

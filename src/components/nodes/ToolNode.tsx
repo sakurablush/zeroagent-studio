@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import type { ToolNodeData } from '../../types'
 import { useExecutionStore } from '../../stores/executionStore'
 import { useWorkflowStore } from '../../stores/workflowStore'
-import { getToolIcon, getToolLabel, getTool, isToolRequirementMet } from '../../tools/registry'
+import { getToolIcon, getToolLabel, getTool, isToolAvailableForConfig } from '../../tools/registry'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { getToolPorts } from '../../lib/nodePorts'
 import { PortHandles } from './PortHandles'
@@ -24,7 +24,7 @@ function ToolNodeComponent({ id, data, selected }: NodeProps) {
   const hasError = nodeData.lastOutput?.startsWith('Error:')
   const toolLabel = getToolLabel(nodeData.toolType)
   const tool = getTool(nodeData.toolType)
-  const setupLocked = !isToolRequirementMet(tool.requirement, apiKeys)
+  const setupLocked = !isToolAvailableForConfig(tool, apiKeys, nodeData.config)
   const ports = getToolPorts(nodeData.toolType)
 
   return (

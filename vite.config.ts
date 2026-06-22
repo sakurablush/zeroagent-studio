@@ -30,6 +30,7 @@ export default defineConfig({
         'src/components/header/Header.tsx',
         'src/components/sidebar/NodePalette.tsx',
         'src/components/inspector/NodeInspector.tsx',
+        'src/components/inspector/EdgeInspector.tsx',
         'src/components/inspector/ToolInspectorFields.tsx',
         'src/components/inspector/ToolSafetyNotice.tsx',
         'src/components/inspector/InspectorSetupNotice.tsx',

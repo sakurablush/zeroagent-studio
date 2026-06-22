@@ -43,15 +43,15 @@ obscurity.
 ## Runtime flow
 
 ```
-User sends message in Chat
+User sends message in Chat (optional) or clicks Run on an Agent
         ↓
-Orchestrator (src/orchestrator/dag.ts) walks the graph in topological order
+Orchestrator resolves execution scope (upstream of sink agents + parallel context modules)
         ↓
-Each node: Agent (LLM) or Tool (registry run function)
+Each node: Agent (LLM) or Tool (registry run function) in topological order
         ↓
-Outputs merge upstream into downstream context
+Agent receives labeled context blocks (user message + tool outputs as structured JSON)
         ↓
-Final reply appears in Chat history
+Final reply appears in Chat history (when Chat is present) or Agent lastOutput
 ```
 
 **Typed ports** (`src/lib/ports.ts`, `connectionValidation.ts`) block invalid
