@@ -35,6 +35,7 @@ export function createToolNode(
     data: {
       label: meta.label,
       toolType,
+      ...(toolType === 'text-output' ? { outputLog: [] as ToolNodeData['outputLog'] } : {}),
     } satisfies ToolNodeData,
   }
 }

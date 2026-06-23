@@ -5,8 +5,8 @@ import { useWorkflowStore } from '../../src/stores/workflowStore'
 import type { ToolNodeData } from '../../src/types'
 
 describe('exampleWorkflows', () => {
-  it('lists five example workflows', () => {
-    expect(EXAMPLE_WORKFLOWS).toHaveLength(5)
+  it('lists six example workflows', () => {
+    expect(EXAMPLE_WORKFLOWS).toHaveLength(6)
   })
 
   it.each(EXAMPLE_WORKFLOWS.map((e) => e.id))('builds %s with nodes and edges', (id) => {
@@ -27,6 +27,15 @@ describe('exampleWorkflows', () => {
     const { nodes } = buildExampleWorkflow('tool-only')
     expect(nodes.some((n) => n.type === 'chat')).toBe(false)
     expect(nodes.some((n) => n.type === 'agent')).toBe(true)
+  })
+
+  it('capture-only has text-output sink without chat or agent', () => {
+    const { nodes } = buildExampleWorkflow('capture-only')
+    expect(nodes.some((n) => n.type === 'chat')).toBe(false)
+    expect(nodes.some((n) => n.type === 'agent')).toBe(false)
+    expect(
+      nodes.some((n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'text-output')
+    ).toBe(true)
   })
 
   it('scraper-cleanup includes Speech in agent trigger scope', () => {

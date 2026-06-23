@@ -9,12 +9,12 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=15161f)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-[![tests](https://img.shields.io/badge/tests-761_%7C_100%25_cov-10b981?style=flat-square)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-780_%7C_100%25_cov-10b981?style=flat-square)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
 [![telemetry](https://img.shields.io/badge/telemetry-none-8b5cf6?style=flat-square)](#privacy-in-plain-language)
 
 **Draw AI agent workflows in your browser — like a flowchart, except the boxes can read your files, fetch a web page, listen to your voice, and think.**
 
-Free **visual AI agent builder** for students, makers, and anyone who wants workflow automation without spinning up a server. **202 chainable tools**, **four guided quests**, local models that work **without an API key**, and optional cloud tiers (OpenRouter, Groq, Gemini) only when *you* paste the key.
+Free **visual AI agent builder** for students, makers, and anyone who wants workflow automation without spinning up a server. **203 chainable tools**, **four guided quests**, local models that work **without an API key**, and optional cloud tiers (OpenRouter, Groq, Gemini) only when *you* paste the key.
 
 No install · No subscription · No account · No analytics SDK
 
@@ -74,6 +74,7 @@ We built this with a simple rule: **the fire should be free.** Local models work
 | Speak instead of type | Chat → **Speech** → **Agent** |
 | Chain two AI steps (draft → polish) | Chat → Agent → Agent |
 | Transform agent output (encode, trim, speak) | Chat → **Agent** → **Binary Encode** / **Trim Text** / **Speech** (Agent **Out** → Tool **In**) |
+| Capture results without Chat | **Web Scraper** → **HTML To Text** → **Text Output** — click **Run capture** in inspector |
 | Transform or parse text | Chat → **Text Transform** or **JSON Tool** → **Agent** |
 | Format dates or do quick math | Chat → **Date & Time** or **Calculator** → **Agent** |
 | Copy/paste in a workflow step | Chat → **Clipboard** → **Agent** |
@@ -87,7 +88,7 @@ We built this with a simple rule: **the fire should be free.** Local models work
 | Learn typed ports + encoding | Welcome **Encoding** card or **Quests** → Encoding Chain |
 | Learn parallel context blocks | Welcome **Parallel** card or **Quests** → Parallel Context |
 
-All palette items are **$0** on-device or use your own free API keys. The left sidebar lists **202 tools** (live count via `getSiteStats()` in the in-app **Guide**) — search at the top, then browse **Browser** sub-groups (Essentials, Text, Encoding, JSON, Lists, Math, Date, Validate, Flow, Regex, Generate, HTML, Markdown, CSV, Compare), **Cloud** (API tools), and **Custom Script**.
+All palette items are **$0** on-device or use your own free API keys. The left sidebar lists **203 tools** (live count via `getSiteStats()` in the in-app **Guide**) — search at the top, then browse **Browser** sub-groups (**Output**, Essentials, Text, Encoding, JSON, Lists, Math, Date, Validate, Flow, Regex, Generate, HTML, Markdown, CSV, Compare), **Cloud** (API tools), and **Custom Script**.
 
 ### Guided quests (recommended order)
 
@@ -131,7 +132,7 @@ See **Guide → Tools explained** in the app for per-tool details. Curated **JSO
 
 1. Open the [live app](https://sakurablush.github.io/zeroagent-studio/) (or [local dev](http://localhost:5173/) after `npm run dev`).
 2. **Recommended:** click **Keys** and paste a free [OpenRouter](https://openrouter.ai/keys) key (`sk-or-…`). Agents auto-rotate between $0 models when one hits a limit.
-3. Click **Free Demo** — a Chat and Agent appear, already connected. Explore **202 tools** in the left palette (187 manifest presets + 15 curated modules).
+3. Click **Free Demo** — a Chat and Agent appear, already connected. Explore **203 tools** in the left palette (187 manifest presets + 16 curated modules).
 4. Type a question in the Chat box and press **Enter**.
 5. Read the reply in Chat. For a guided tour, try **Snack Investigator** → **Pipeline Apprentice** → **Encoding Chain** → **Parallel Context** from the welcome banner or header **Quests** — or open **Guide** for the full manual.
 

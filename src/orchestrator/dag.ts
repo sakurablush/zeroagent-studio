@@ -32,6 +32,7 @@ import {
   getUpstreamNodes,
 } from './executionScope'
 import { recordEdgeTransfersForNode, setFlowingEdgesForNode } from '../lib/edgeTransfers'
+import { appendOutputLog, parseOutputLogMaxEntries } from '../tools/textOutput'
 
 type LogFn = (entry: {
   level: 'info' | 'warn' | 'error' | 'success' | 'thought'
@@ -141,6 +142,21 @@ export class DAGOrchestrator {
         })
         this.context.variables[chatNode.id] = { message: textPortValue(trigger.userInput) }
         this.context.legacyVariables![chatNode.id] = trigger.userInput
+      } else if (trigger.kind === 'sink') {
+        const sinkNode = this.nodes.find((n) => n.id === trigger.nodeId)
+        if (!sinkNode || sinkNode.type !== 'tool') {
+          throw new Error('No capture tool node found in workflow')
+        }
+        const sinkData = sinkNode.data as ToolNodeData
+        if (sinkData.toolType !== 'text-output') {
+          throw new Error('Run capture is only available on Text Output blocks')
+        }
+        const label = sinkData.label || sinkNode.id
+        this.log({
+          level: 'info',
+          source: 'Orchestrator',
+          message: `Starting capture run into "${label}"`,
+        })
       } else {
         const agentNode = this.nodes.find((n) => n.id === trigger.nodeId)
         if (!agentNode || agentNode.type !== 'agent') {
@@ -455,6 +471,21 @@ export class DAGOrchestrator {
     const outputs = await tool.run(portInputs, config, ctx)
     const primary = this.storeNodeOutput(node.id, outputs, true)
 
+    if (tool.id === 'text-output' && primary.trim()) {
+      const storeNodes = useWorkflowStore.getState().nodes ?? this.nodes
+      const fresh = storeNodes.find((n) => n.id === node.id)
+      const currentLog = (fresh?.data as ToolNodeData | undefined)?.outputLog ?? data.outputLog
+      const updatedLog = appendOutputLog(
+        currentLog,
+        primary,
+        Date.now(),
+        parseOutputLogMaxEntries(config)
+      )
+      useWorkflowStore.getState().updateNodeData(node.id, {
+        outputLog: updatedLog,
+      } as Partial<ToolNodeData>)
+    }
+
     this.log({
       level: 'success',
       source: data.label || node.id,
@@ -504,6 +535,25 @@ export async function runWorkflowFromAgent(
   const log = useDebugStore.getState().addLog
   const orchestrator = new DAGOrchestrator(nodes, edges, apiKeys, log)
   return orchestrator.executeWithTrigger({ kind: 'agent', nodeId: agentNodeId })
+}
+
+export async function runWorkflowToSink(
+  nodes: Node[],
+  edges: Edge[],
+  sinkNodeId: string,
+  apiKeys: ApiKeys
+): Promise<string> {
+  const sinkNode = nodes.find((n) => n.id === sinkNodeId && n.type === 'tool')
+  if (!sinkNode) {
+    throw new Error('No capture tool node found in workflow')
+  }
+  const sinkData = sinkNode.data as ToolNodeData
+  if (sinkData.toolType !== 'text-output') {
+    throw new Error('Run capture is only available on Text Output blocks')
+  }
+  const log = useDebugStore.getState().addLog
+  const orchestrator = new DAGOrchestrator(nodes, edges, apiKeys, log)
+  return orchestrator.executeWithTrigger({ kind: 'sink', nodeId: sinkNodeId })
 }
 
 export function getExecutionOrder(nodes: Node[], edges: Edge[]): Node[] {

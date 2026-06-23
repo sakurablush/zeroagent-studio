@@ -16,6 +16,7 @@ import { runOpenRouterEmbeddings } from './openrouterEmbeddings'
 import { runCustomScript } from './customScript'
 import { parseUrlTool } from './parseUrl'
 import { fetchJsonTool } from './fetchJson'
+import { runTextOutputTool } from './textOutput'
 import {
   isSpeechRecognitionAvailable,
   isSpeechSynthesisAvailable,
@@ -44,6 +45,19 @@ export type {
 } from './registryTypes'
 
 const CURATED_TOOLS: ToolDefinition[] = [
+  {
+    id: 'text-output',
+    label: 'Text Output',
+    description: 'Capture results — no Chat needed',
+    icon: '📝',
+    paletteGroup: 'browser',
+    browserSubcategory: 'output',
+    paletteDragType: 'tool-text-output',
+    requirement: { kind: 'none' },
+    autoRun: { defaultEnabled: false, canRunWithoutInput: () => false },
+    ...DEFAULT_TOOL_IO,
+    run: wrapLegacyRun(async (input) => runTextOutputTool(input)),
+  },
   {
     id: 'file-reader',
     label: 'File Reader',
@@ -394,6 +408,7 @@ export function getPaletteItemLock(
 }
 
 export const BROWSER_SUBCATEGORY_LABELS: Record<BrowserSubcategory, string> = {
+  output: 'Output',
   curated: 'Essentials',
   text: 'Text',
   encoding: 'Encoding & Hash',

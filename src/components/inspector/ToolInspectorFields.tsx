@@ -2,6 +2,9 @@ import { useState } from 'react'
 import type { ToolNodeData } from '../../types'
 import { useConfirmStore } from '../../stores/confirmStore'
 import { useSettingsStore } from '../../stores/settingsStore'
+import { useWorkflowStore } from '../../stores/workflowStore'
+import { useExecutionStore } from '../../stores/executionStore'
+import { runWorkflowToSink, getUpstreamNodes } from '../../orchestrator/dag'
 import {
   listTools,
   getTool,
@@ -31,6 +34,7 @@ import { getManifestConfigFields } from '../../lib/manifestConfigFields'
 import { getToolSafetyNotice } from '../../lib/toolSafety'
 import { ToolSafetyNotice } from './ToolSafetyNotice'
 import { InspectorSetupNotice } from './InspectorSetupNotice'
+import { formatOutputLogForCopy } from '../../tools/textOutput'
 
 export function ToolInspectorFields({
   nodeId,
@@ -44,6 +48,9 @@ export function ToolInspectorFields({
   const apiKeys = useSettingsStore((s) => s.apiKeys)
   const openSettings = useSettingsStore((s) => s.openSettings)
   const confirm = useConfirmStore((s) => s.confirm)
+  const nodes = useWorkflowStore((s) => s.nodes)
+  const edges = useWorkflowStore((s) => s.edges)
+  const isRunning = useExecutionStore((s) => s.isRunning)
   const tool = getTool(data.toolType)
   const safetyNotice = getToolSafetyNotice(data.toolType, tool.paletteGroup)
   const requirementMet = isToolAvailableForConfig(tool, apiKeys, data.config)
@@ -53,6 +60,8 @@ export function ToolInspectorFields({
   const [loading, setLoading] = useState(false)
   const [speechListening, setSpeechListening] = useState(false)
   const [speechSpeaking, setSpeechSpeaking] = useState(false)
+  const hasUpstreamWire =
+    data.toolType === 'text-output' ? getUpstreamNodes(nodeId, edges).length > 0 : false
 
   const setConfig = (patch: Record<string, string>) => {
     updateNodeData(nodeId, { config: { ...data.config, ...patch } })
@@ -79,7 +88,11 @@ export function ToolInspectorFields({
     }
 
     setPreview(null)
-    updateNodeData(nodeId, { toolType: newType, config: {} })
+    updateNodeData(nodeId, {
+      toolType: newType,
+      config: {},
+      outputLog: newType === 'text-output' ? [] : undefined,
+    })
   }
 
   const runPreview = async (fn: () => Promise<string> | string) => {
@@ -159,10 +172,89 @@ export function ToolInspectorFields({
 
         <PortLegend inputs={tool.inputs} outputs={tool.outputs} />
         <p className="inspector-hint">
-          Connect <strong>Out → Agent Context</strong>. Runs in parallel with other context blocks.
+          {data.toolType === 'text-output' ? (
+            <>
+              Wire <strong>In</strong> from upstream tools or <strong>Agent Out</strong>. Each run appends
+              here — use <strong>Run capture</strong> when you have no Chat block.
+            </>
+          ) : (
+            <>
+              Connect <strong>Out → Agent Context</strong>. Runs in parallel with other context blocks.
+            </>
+          )}
         </p>
 
-        {tool.autoRun && (
+        {data.toolType === 'text-output' && (
+          <>
+            <button
+              type="button"
+              className="inspector-action-btn"
+              disabled={isRunning || !hasUpstreamWire}
+              title={hasUpstreamWire ? undefined : 'Wire at least one upstream block into In'}
+              onClick={() => void runWorkflowToSink(nodes, edges, nodeId, apiKeys)}
+            >
+              {isRunning ? 'Running…' : 'Run capture'}
+            </button>
+            {!hasUpstreamWire && (
+              <p className="inspector-hint">Connect an upstream tool to <strong>In</strong> first.</p>
+            )}
+            <label>
+              Max history entries
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={data.config?.maxEntries ?? '50'}
+                onChange={(e) => setConfig({ maxEntries: e.target.value })}
+              />
+              <span className="inspector-hint">Oldest entries drop off when full. Saved with your workflow.</span>
+            </label>
+            <div className="output-log-panel" aria-label="Captured output history">
+              <div className="output-log-header">
+                <strong>{data.outputLog?.length ?? 0} captured</strong>
+                <div className="output-log-actions">
+                  <button
+                    type="button"
+                    className="inspector-link-btn"
+                    disabled={!data.outputLog?.length}
+                    onClick={() => void navigator.clipboard.writeText(formatOutputLogForCopy(data.outputLog))}
+                  >
+                    Copy all
+                  </button>
+                  <button
+                    type="button"
+                    className="inspector-link-btn"
+                    disabled={!data.outputLog?.length}
+                    onClick={() => void confirm({
+                      title: 'Clear capture history?',
+                      message: 'This removes all entries from this Text Output block.',
+                      confirmLabel: 'Clear',
+                      variant: 'danger',
+                    }).then((ok) => ok && updateNodeData(nodeId, { outputLog: [] }))}
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+              {data.outputLog?.length ? (
+                <ol className="output-log-list">
+                  {data.outputLog.map((entry, i) => (
+                    <li key={`${entry.timestamp}-${i}`} className="output-log-entry">
+                      <time className="output-log-time" dateTime={new Date(entry.timestamp).toISOString()}>
+                        {new Date(entry.timestamp).toLocaleString()}
+                      </time>
+                      <pre className="output-log-text">{entry.text}</pre>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="inspector-hint">No captures yet — run the workflow or click Run capture.</p>
+              )}
+            </div>
+          </>
+        )}
+
+        {tool.autoRun && data.toolType !== 'text-output' && (
           <label className="inspector-checkbox-label">
             <input
               type="checkbox"

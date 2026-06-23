@@ -531,6 +531,59 @@ export default function GuidePage() {
           </div>
         </section>
 
+        <section id="text-output" className="guide-section">
+          <h2>Text Output — results without Chat</h2>
+          <p>
+            <strong>Text Output</strong> lives at the top of Browser tools under <strong>Output</strong>.
+            Wire any upstream block to its <code>In</code> port — each run appends a timestamped entry you can
+            scroll, copy, or clear. History is saved with your workflow (Save / Export).
+          </p>
+          <ul>
+            <li>
+              <strong>No Chat?</strong> Select the Text Output block and click <strong>Run capture</strong> in
+              the inspector — upstream tools run into the log.
+            </li>
+            <li>
+              <strong>After an Agent?</strong> <code>Agent Out → Text Output</code> keeps a running log while
+              Chat still shows only the Agent reply.
+            </li>
+            <li>
+              Try header <strong>Examples → Capture only</strong> for a scraper pipeline without Chat or Agent.
+            </li>
+          </ul>
+          <h3>Post-agent chains — what works</h3>
+          <table className="guide-table">
+            <thead>
+              <tr>
+                <th>Tool type</th>
+                <th>After Agent Out</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Text transforms (Trim, Base64, Add Prefix, HTML…)</td>
+                <td>Works</td>
+              </tr>
+              <tr>
+                <td>Text Output, Clipboard write, Speech TTS</td>
+                <td>Works — good sinks</td>
+              </tr>
+              <tr>
+                <td>JSON Pretty / strict JSON tools</td>
+                <td>Won&apos;t connect — Agent outputs text, not JSON</td>
+              </tr>
+              <tr>
+                <td>Embeddings</td>
+                <td>Downstream text tools won&apos;t connect — output is embedding type</td>
+              </tr>
+              <tr>
+                <td>File Reader, Speech listen</td>
+                <td>Runs but odd UX — opens picker or mic instead of using Agent text</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
         <section id="brains" className="guide-section">
           <h2>Choosing an AI (&ldquo;brain&rdquo;)</h2>
           <div className="guide-callout guide-callout--tip">

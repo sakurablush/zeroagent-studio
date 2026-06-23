@@ -12,9 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Post-agent tool chains** — `Agent Out → Tool → …` (encode, Speech TTS, etc.) now run after the Agent. Previously only upstream tools were in execution scope; example **Scraper cleanup** and `Chat → Agent → Speech` were silently skipped.
 - **Chat reply with TTS** — assistant message in Chat shows the Agent text; Speech plays in the background without replacing the reply.
 
+### Added
+
+- **Text Output** tool — capture block at the top of Browser tools (subgroup **Output**). Appends a timestamped history on every run, persists in saved workflows, **Run capture** without Chat via sink trigger.
+- **Example workflow** — **Capture only** (Scraper → HTML → Text Output).
+
+### Changed
+
+- **Text Output UX** — Run capture disabled until upstream is wired; canvas shows latest capture snippet; sink trigger validates Text Output tool type.
+
 ### Tests
 
-- 761 tests, 100% coverage on enforced `src/` paths.
+- 780+ tests, 100% coverage on enforced `src/` paths.
 
 ## [1.0.0] - 2026-06-22
 

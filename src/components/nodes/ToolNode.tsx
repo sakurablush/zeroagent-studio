@@ -27,6 +27,10 @@ function ToolNodeComponent({ id, data, selected }: NodeProps) {
   const setupLocked = !isToolAvailableForConfig(tool, apiKeys, nodeData.config)
   const ports = getToolPorts(nodeData.toolType)
 
+  const outputEntryCount =
+    nodeData.toolType === 'text-output' ? (nodeData.outputLog?.length ?? 0) : 0
+  const latestCapture = nodeData.outputLog?.[0]?.text
+
   return (
     <motion.div
       className={`custom-node tool-node ${selected ? 'selected' : ''} ${isThinking ? 'thinking' : ''} ${setupLocked ? 'node-setup-locked' : ''}`}
@@ -68,11 +72,24 @@ function ToolNodeComponent({ id, data, selected }: NodeProps) {
             <span className="role-badge">{SPEECH_MODE_LABELS[nodeData.config.mode] ?? nodeData.config.mode}</span>
           )}
         </div>
-        {nodeData.lastOutput && (
-          <div className={`node-output-preview ${hasError ? 'node-output-error' : ''}`}>
-            {nodeData.lastOutput.slice(0, 80)}
-            {nodeData.lastOutput.length > 80 ? '...' : ''}
+        {outputEntryCount > 0 ? (
+          <div className="node-output-preview node-output-preview--log">
+            <div>
+              {outputEntryCount} {outputEntryCount === 1 ? 'entry' : 'entries'} captured
+            </div>
+            {latestCapture && (
+              <div className="node-output-preview-snippet">
+                {latestCapture.length > 80 ? `${latestCapture.slice(0, 80)}…` : latestCapture}
+              </div>
+            )}
           </div>
+        ) : (
+          nodeData.lastOutput && (
+            <div className={`node-output-preview ${hasError ? 'node-output-error' : ''}`}>
+              {nodeData.lastOutput.slice(0, 80)}
+              {nodeData.lastOutput.length > 80 ? '...' : ''}
+            </div>
+          )
         )}
       </div>
     </motion.div>

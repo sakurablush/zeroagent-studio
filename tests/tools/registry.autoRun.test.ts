@@ -66,6 +66,7 @@ describe('tool autoRun', () => {
     expect(getTool('web-scraper').autoRun?.canRunWithoutInput({ url: 'https://x.com' })).toBe(true)
     expect(getTool('web-scraper').autoRun?.canRunWithoutInput({})).toBe(false)
     expect(getTool('speech').autoRun?.canRunWithoutInput({})).toBe(false)
+    expect(getTool('text-output').autoRun?.canRunWithoutInput({})).toBe(false)
     expect(getTool('calculator').autoRun?.canRunWithoutInput({ expression: '1+1' })).toBe(true)
     expect(getTool('clipboard').autoRun?.canRunWithoutInput({ mode: 'read' })).toBe(true)
     expect(getTool('clipboard').autoRun?.canRunWithoutInput({})).toBe(true)

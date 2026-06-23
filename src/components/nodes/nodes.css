@@ -124,6 +124,20 @@
   font-family: var(--font-mono);
 }
 
+.node-output-preview--log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.node-output-preview-snippet {
+  font-size: 10px;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .agent-node .node-header {
   border-left: 3px solid var(--accent-purple);
 }

@@ -178,6 +178,22 @@ describe('executionScope', () => {
     expect(agents).toContain('merge')
   })
 
+  it('resolveExecutionScope sink includes upstream tools only', () => {
+    const scraper = makeTool('sc', 'web-scraper')
+    const html = makeTool('html', 'html-to-text')
+    const output = makeTool('out', 'text-output')
+    const nodes = [scraper, html, output]
+    const edges = [
+      edgeWithHandles('e1', 'sc', 'html', 'out', 'in'),
+      edgeWithHandles('e2', 'html', 'out', 'out', 'in'),
+    ]
+    const scope = resolveExecutionScope({ kind: 'sink', nodeId: 'out' }, nodes, edges)
+    expect(scope.has('sc')).toBe(true)
+    expect(scope.has('html')).toBe(true)
+    expect(scope.has('out')).toBe(true)
+    expect(scope.size).toBe(3)
+  })
+
   it('forwardReachableAgents deduplicates converging branches', () => {
     const chat = makeChat('c')
     const left = makeAgent('left')

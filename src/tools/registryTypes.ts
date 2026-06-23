@@ -17,6 +17,7 @@ export interface ToolContext {
 export type ToolType = string
 
 export type BrowserSubcategory =
+  | 'output'
   | 'text'
   | 'encoding'
   | 'json'

@@ -76,6 +76,14 @@ export function resolveExecutionScope(
 ): Set<string> {
   const scope = new Set<string>()
 
+  if (trigger.kind === 'sink') {
+    scope.add(trigger.nodeId)
+    for (const id of upstreamClosure(trigger.nodeId, edges)) {
+      scope.add(id)
+    }
+    return scope
+  }
+
   const sinkAgents =
     trigger.kind === 'agent'
       ? [trigger.nodeId]

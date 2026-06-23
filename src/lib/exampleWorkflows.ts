@@ -10,6 +10,7 @@ export type ExampleWorkflowId =
   | 'tool-only'
   | 'research-stack'
   | 'scraper-cleanup'
+  | 'capture-only'
 
 export interface ExampleWorkflowMeta {
   id: ExampleWorkflowId
@@ -42,6 +43,11 @@ export const EXAMPLE_WORKFLOWS: ExampleWorkflowMeta[] = [
     id: 'scraper-cleanup',
     name: 'Scraper cleanup',
     description: 'Web Scraper → HTML to text → Agent → Speech',
+  },
+  {
+    id: 'capture-only',
+    name: 'Capture only',
+    description: 'Web Scraper → HTML to text → Text Output — no Chat, Run capture',
   },
 ]
 
@@ -185,6 +191,30 @@ function buildScraperCleanupWorkflow(): { nodes: Node[]; edges: Edge[]; name: st
   return { nodes: [scraper, html, agent, speech], edges, name: 'Example — Scraper cleanup' }
 }
 
+function buildCaptureOnlyWorkflow(): { nodes: Node[]; edges: Edge[]; name: string } {
+  const scraper = createToolNode({ x: 40, y: 220 }, 'web-scraper')
+  scraper.data = {
+    label: 'Web Scraper',
+    toolType: 'web-scraper',
+    config: { url: 'https://en.wikipedia.org/wiki/Photosynthesis' },
+    autoRun: true,
+  } as ToolNodeData
+  const html = createToolNode({ x: 300, y: 220 }, 'html-to-text')
+  html.data = { label: 'HTML To Text', toolType: 'html-to-text' } as ToolNodeData
+  const output = createToolNode({ x: 560, y: 220 }, 'text-output')
+  output.data = {
+    label: 'Text Output',
+    toolType: 'text-output',
+    outputLog: [],
+  } as ToolNodeData
+
+  const edges = [
+    createWorkflowEdgeWithHandles(scraper, html, 'out', 'in', 'e-scrape-html'),
+    createWorkflowEdgeWithHandles(html, output, 'out', 'in', 'e-html-output'),
+  ]
+  return { nodes: [scraper, html, output], edges, name: 'Example — Capture only' }
+}
+
 const BUILDERS: Record<
   ExampleWorkflowId,
   () => { nodes: Node[]; edges: Edge[]; name: string }
@@ -194,6 +224,7 @@ const BUILDERS: Record<
   'tool-only': buildToolOnlyWorkflow,
   'research-stack': buildResearchStackWorkflow,
   'scraper-cleanup': buildScraperCleanupWorkflow,
+  'capture-only': buildCaptureOnlyWorkflow,
 }
 
 export function buildExampleWorkflow(id: ExampleWorkflowId): {

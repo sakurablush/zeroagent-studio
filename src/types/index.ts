@@ -15,6 +15,11 @@ export interface AgentNodeData extends Record<string, unknown> {
   lastOutput?: string
 }
 
+export interface OutputLogEntry {
+  text: string
+  timestamp: number
+}
+
 export interface ToolNodeData extends Record<string, unknown> {
   label: string
   toolType: ToolType
@@ -24,11 +29,14 @@ export interface ToolNodeData extends Record<string, unknown> {
   isActive?: boolean
   isThinking?: boolean
   lastOutput?: string
+  /** Text Output — captured run history (persisted in saved workflows) */
+  outputLog?: OutputLogEntry[]
 }
 
 export type WorkflowTrigger =
   | { kind: 'chat'; nodeId: string; userInput: string }
   | { kind: 'agent'; nodeId: string }
+  | { kind: 'sink'; nodeId: string }
 
 export interface ChatNodeData extends Record<string, unknown> {
   label: string

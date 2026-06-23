@@ -6,6 +6,7 @@ import {
   getDownstreamNodes,
   getReachableNodeIds,
   runWorkflowFromAgent,
+  runWorkflowToSink,
 } from '../../src/orchestrator/dag'
 import {
   buildStudentResearchWorkflow,
@@ -70,11 +71,17 @@ vi.mock('../../src/stores/executionStore', () => ({
 }))
 
 const workflowNodes: unknown[] = []
+let storeNodes: ReturnType<typeof makeChat>[] | 'omit' = []
 vi.mock('../../src/stores/workflowStore', () => ({
   useWorkflowStore: {
     getState: () => ({
-      updateNodeData: vi.fn((_id: string, data: unknown) => {
+      nodes: storeNodes === 'omit' ? undefined : storeNodes,
+      updateNodeData: vi.fn((id: string, data: unknown) => {
         workflowNodes.push(data)
+        if (storeNodes === 'omit') return
+        storeNodes = storeNodes.map((n) =>
+          n.id === id ? { ...n, data: { ...n.data, ...(data as object) } } : n
+        ) as typeof storeNodes
       }),
     }),
   },
@@ -91,6 +98,7 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
     mockChat.mockReset()
     mockChat.mockResolvedValue({ content: 'AI says hi', model: 'mock' })
     workflowNodes.length = 0
+    storeNodes = []
     const { scrapeWebPage } = await import('../../src/tools/webScraper')
     vi.mocked(scrapeWebPage).mockClear()
   })
@@ -607,6 +615,154 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       const out = await runWorkflowFromAgent(nodes, edges, 'a', {})
       expect(out).toBe('Spoken: summary')
       expect(runSpeechTool).toHaveBeenCalled()
+    })
+
+    it('appends outputLog when Chat → Agent → Text Output runs', async () => {
+      const chat = makeChat('c')
+      const agent = makeAgent('a')
+      const output = makeTool('out', 'text-output')
+      Object.assign(output.data, { toolType: 'text-output', outputLog: [] })
+      storeNodes = [chat, agent, output]
+      const orch = new DAGOrchestrator(
+        [chat, agent, output],
+        [
+          edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+          edgeWithHandles('e2', 'a', 'out', 'out', 'in'),
+        ],
+        {},
+        vi.fn()
+      )
+      await orch.execute('log this')
+      const outNode = storeNodes.find((n) => n.id === 'out')
+      const log = (outNode?.data as { outputLog?: { text: string }[] }).outputLog
+      expect(log?.length).toBe(1)
+      expect(log?.[0].text).toBe('AI says hi')
+    })
+
+    it('runWorkflowToSink rejects missing capture node', async () => {
+      await expect(runWorkflowToSink([], [], 'missing', {})).rejects.toThrow(/capture tool/i)
+    })
+
+    it('runWorkflowToSink captures upstream into text-output without chat', async () => {
+      const scraper = makeTool('sc', 'web-scraper', { url: 'https://example.com' })
+      const html = makeTool('html', 'html-to-text')
+      const output = makeTool('out', 'text-output')
+      Object.assign(output.data, { toolType: 'text-output', outputLog: [], autoRun: true })
+      storeNodes = [scraper, html, output]
+      const nodes = [scraper, html, output]
+      const edges = [
+        edgeWithHandles('e1', 'sc', 'html', 'out', 'in'),
+        edgeWithHandles('e2', 'html', 'out', 'out', 'in'),
+      ]
+      await runWorkflowToSink(nodes, edges, 'out', {})
+      const outNode = storeNodes.find((n) => n.id === 'out')
+      const log = (outNode?.data as { outputLog?: { text: string }[] }).outputLog
+      expect(log?.length).toBe(1)
+      expect(log?.[0].text.length).toBeGreaterThan(0)
+    })
+
+    it('executeWithTrigger rejects invalid sink node', async () => {
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator([agent], [], {}, vi.fn())
+      await expect(orch.executeWithTrigger({ kind: 'sink', nodeId: 'a' })).rejects.toThrow(
+        /capture tool/i
+      )
+    })
+
+    it('executeWithTrigger rejects sink on non-text-output tool', async () => {
+      const trim = makeTool('t', 'trim-text')
+      const orch = new DAGOrchestrator([trim], [], {}, vi.fn())
+      await expect(orch.executeWithTrigger({ kind: 'sink', nodeId: 't' })).rejects.toThrow(
+        /Text Output/i
+      )
+    })
+
+    it('runWorkflowToSink rejects non-text-output tool', async () => {
+      const trim = makeTool('t', 'trim-text')
+      await expect(runWorkflowToSink([trim], [], 't', {})).rejects.toThrow(/Text Output/i)
+    })
+
+    it('sink trigger logs node id when capture tool has no label', async () => {
+      const logs: { message: string }[] = []
+      const output = makeTool('cap', 'text-output')
+      Object.assign(output.data, { toolType: 'text-output', label: undefined, outputLog: [] })
+      storeNodes = [output]
+      const orch = new DAGOrchestrator([output], [], {}, (e) => logs.push({ message: e.message }))
+      await orch.executeWithTrigger({ kind: 'sink', nodeId: 'cap' })
+      expect(logs.some((l) => l.message.includes('cap'))).toBe(true)
+    })
+
+    it('text-output uses orchestrator nodes when workflow store has no nodes', async () => {
+      const chat = makeChat('c')
+      const agent = makeAgent('a')
+      const output = makeTool('out', 'text-output')
+      Object.assign(output.data, { toolType: 'text-output', outputLog: [] })
+      storeNodes = 'omit'
+      const orch = new DAGOrchestrator(
+        [chat, agent, output],
+        [
+          edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+          edgeWithHandles('e2', 'a', 'out', 'out', 'in'),
+        ],
+        {},
+        vi.fn()
+      )
+      await orch.execute('capture me')
+      expect(workflowNodes.some((d) => (d as { outputLog?: unknown[] }).outputLog?.length === 1)).toBe(
+        true
+      )
+    })
+
+    it('text-output falls back to node outputLog when store entry omits history', async () => {
+      const chat = makeChat('c')
+      const agent = makeAgent('a')
+      const output = makeTool('out', 'text-output')
+      Object.assign(output.data, {
+        toolType: 'text-output',
+        outputLog: [{ text: 'seed', timestamp: 1 }],
+      })
+      storeNodes = [
+        {
+          id: 'out',
+          type: 'tool',
+          position: { x: 0, y: 0 },
+          data: { toolType: 'text-output', label: 'Cap' },
+        },
+      ]
+      const orch = new DAGOrchestrator(
+        [chat, agent, output],
+        [
+          edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+          edgeWithHandles('e2', 'a', 'out', 'out', 'in'),
+        ],
+        {},
+        vi.fn()
+      )
+      await orch.execute('hi')
+      const updated = workflowNodes.find((d) => (d as { outputLog?: { text: string }[] }).outputLog)
+      const log = (updated as { outputLog?: { text: string }[] })?.outputLog
+      expect(log?.map((e) => e.text)).toEqual(['AI says hi', 'seed'])
+    })
+
+    it('text-output skips log append when tool output is whitespace only', async () => {
+      const chat = makeChat('c')
+      const output = makeTool('out', 'text-output')
+      Object.assign(output.data, {
+        toolType: 'text-output',
+        outputLog: [{ text: 'kept', timestamp: 1 }],
+      })
+      storeNodes = [chat, output]
+      const orch = new DAGOrchestrator(
+        [chat, output],
+        [edgeWithHandles('e1', 'c', 'out', 'message', 'in')],
+        {},
+        vi.fn()
+      )
+      await orch.execute('   ')
+      const outNode = storeNodes.find((n) => n.id === 'out')
+      const log = (outNode?.data as { outputLog?: { text: string }[] }).outputLog
+      expect(log).toHaveLength(1)
+      expect(log?.[0].text).toBe('kept')
     })
   })
 })

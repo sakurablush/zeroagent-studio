@@ -175,7 +175,12 @@ export default function NodePalette() {
                       </h5>
                       {subTools.map((tool) => {
                         const lock = getPaletteItemLock(tool.paletteDragType, apiKeys)
-                        const tier = sub === 'curated' ? ('epic' as const) : undefined
+                        const tier =
+                          sub === 'output'
+                            ? ('legendary' as const)
+                            : sub === 'curated'
+                              ? ('epic' as const)
+                              : undefined
                         return renderItem(
                           {
                             type: tool.paletteDragType,

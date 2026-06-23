@@ -1,6 +1,6 @@
 {
   "name": "zeroagent-studio",
-  "description": "ZeroAgent Studio — draw AI workflows in your browser like a flowchart: 202 chainable tools, four guided quests, local models without a key. Optional OpenRouter/Groq/Gemini when you want speed. No account, no analytics. MIT.",
+  "description": "ZeroAgent Studio — draw AI workflows in your browser like a flowchart: 203 chainable tools, four guided quests, local models without a key. Optional OpenRouter/Groq/Gemini when you want speed. No account, no analytics. MIT.",
   "private": true,
   "version": "1.0.0",
   "type": "module",

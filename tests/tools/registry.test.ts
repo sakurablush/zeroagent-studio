@@ -21,7 +21,7 @@ import {
 describe('tool registry', () => {
   it('lists all registered tools', () => {
     expect(listTools().length).toBe(TOOL_REGISTRY.length)
-    expect(TOOL_REGISTRY.length).toBe(202)
+    expect(TOOL_REGISTRY.length).toBe(203)
     expect(getTool('web-scraper').label).toBe('Web Scraper')
   })
 
@@ -83,9 +83,22 @@ describe('tool registry', () => {
     expect(encIdx).toBeGreaterThan(textIdx)
   })
 
+  it('sorts output subcategory before curated in browser palette', () => {
+    const browserTools = listToolsForPalette({})
+    const textOutputIdx = browserTools.findIndex((t) => t.id === 'text-output')
+    const trimIdx = browserTools.findIndex((t) => t.id === 'trim-text')
+    expect(textOutputIdx).toBeGreaterThan(-1)
+    expect(trimIdx).toBeGreaterThan(-1)
+    expect(textOutputIdx).toBeLessThan(trimIdx)
+    expect(getBrowserSubcategorySortIndex('output')).toBeLessThan(
+      getBrowserSubcategorySortIndex('curated')
+    )
+  })
+
   it('treats missing browser subcategory as curated when sorting', () => {
-    expect(getBrowserSubcategorySortIndex(undefined)).toBe(0)
-    expect(getBrowserSubcategorySortIndex('encoding')).toBeGreaterThan(0)
+    expect(getBrowserSubcategorySortIndex('output')).toBe(0)
+    expect(getBrowserSubcategorySortIndex(undefined)).toBe(1)
+    expect(getBrowserSubcategorySortIndex('encoding')).toBeGreaterThan(1)
   })
 
   it('returns badges for cloud and custom tools', () => {

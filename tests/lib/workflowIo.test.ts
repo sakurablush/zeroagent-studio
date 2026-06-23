@@ -217,4 +217,28 @@ describe('workflowIo', () => {
     expect(agent.systemPrompt).toMatch(/REDACTED/)
     expect(chat.messages[0].content).toMatch(/REDACTED/)
   })
+
+  it('preserves text-output history in export and import', () => {
+    const outputNode = {
+      id: 'out',
+      type: 'tool',
+      position: { x: 0, y: 0 },
+      data: {
+        label: 'Text Output',
+        toolType: 'text-output',
+        outputLog: [{ text: 'captured line', timestamp: 1700000000000 }],
+      },
+    }
+    const doc = buildWorkflowExportDocument('Capture', [outputNode], [])
+    const exported = doc.workflow.nodes[0].data as { outputLog?: { text: string }[] }
+    expect(exported.outputLog).toHaveLength(1)
+    expect(exported.outputLog?.[0].text).toBe('captured line')
+
+    const parsed = parseWorkflowExport(JSON.stringify(doc))
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) {
+      const imported = parsed.document.workflow.nodes[0].data as { outputLog?: { text: string }[] }
+      expect(imported.outputLog?.[0].text).toBe('captured line')
+    }
+  })
 })
