@@ -215,6 +215,25 @@ describe('executionScope', () => {
     expect(scope.size).toBe(2)
   })
 
+  it('resolveExecutionScope tool includes downstream and agent context feeders', () => {
+    const dt = makeTool('dt', 'datetime', { mode: 'format-now' })
+    const agent = makeAgent('a')
+    const encode = makeTool('enc', 'base64-encode')
+    const output = makeTool('out', 'text-output')
+    const nodes = [dt, agent, encode, output]
+    const edges = [
+      edgeWithHandles('e1', 'dt', 'a', 'out', 'context'),
+      edgeWithHandles('e2', 'a', 'enc', 'out', 'in'),
+      edgeWithHandles('e3', 'enc', 'out', 'out', 'in'),
+    ]
+    const scope = resolveExecutionScope({ kind: 'tool', nodeId: 'dt' }, nodes, edges)
+    expect(scope.has('dt')).toBe(true)
+    expect(scope.has('a')).toBe(true)
+    expect(scope.has('enc')).toBe(true)
+    expect(scope.has('out')).toBe(true)
+    expect(scope.size).toBe(4)
+  })
+
   it('canRunCaptureSink requires tool-only upstream', () => {
     const scraper = makeTool('sc', 'web-scraper')
     const output = makeTool('out', 'text-output')

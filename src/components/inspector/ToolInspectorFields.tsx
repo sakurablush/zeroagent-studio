@@ -4,8 +4,12 @@ import { useConfirmStore } from '../../stores/confirmStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useWorkflowStore } from '../../stores/workflowStore'
 import { useExecutionStore } from '../../stores/executionStore'
-import { runWorkflowToSink } from '../../orchestrator/dag'
+import { runWorkflowToSink, runWorkflowFromTool } from '../../orchestrator/dag'
 import { canRunCaptureSink } from '../../orchestrator/executionScope'
+import {
+  getWorkflowStarterKind,
+  workflowStarterLabel,
+} from '../../lib/workflowStarters'
 import {
   listTools,
   getTool,
@@ -70,6 +74,10 @@ export function ToolInspectorFields({
     data.toolType === 'text-output'
       ? edges.some((e) => e.target === nodeId)
       : false
+  const currentNode = nodes.find((n) => n.id === nodeId)
+  const starterKind = currentNode
+    ? getWorkflowStarterKind(currentNode, nodes, edges, apiKeys)
+    : null
 
   const setConfig = (patch: Record<string, string>) => {
     updateNodeData(nodeId, { config: { ...data.config, ...patch } })
@@ -147,6 +155,29 @@ export function ToolInspectorFields({
       setPreview(err instanceof Error ? err.message : String(err))
     } finally {
       setSpeechSpeaking(false)
+    }
+  }
+
+  const handleRunWorkflowFromTool = async () => {
+    setCaptureStatus(null)
+    try {
+      const result = await runWorkflowFromTool(nodes, edges, nodeId, apiKeys)
+      const trimmed = result.trim()
+      const hasStepErrors = trimmed.includes('⚠ Some workflow steps failed')
+      const preview = trimmed.replace(/\n\n⚠[\s\S]*/, '').slice(0, 240)
+      setCaptureStatus({
+        tone: hasStepErrors ? 'warn' : 'ok',
+        text: preview
+          ? `${hasStepErrors ? 'Partial run' : 'Done'}: ${preview}${result.length > 240 ? '…' : ''}`
+          : hasStepErrors
+            ? 'Workflow finished with errors — see activity log.'
+            : 'Workflow run finished.',
+      })
+    } catch (err) {
+      setCaptureStatus({
+        tone: 'warn',
+        text: err instanceof Error ? err.message : String(err),
+      })
     }
   }
 
@@ -239,6 +270,22 @@ export function ToolInspectorFields({
             </>
           )}
         </p>
+
+        {starterKind === 'tool' && (
+          <>
+            <button
+              type="button"
+              className="inspector-action-btn"
+              disabled={isRunning}
+              onClick={() => void handleRunWorkflowFromTool()}
+            >
+              {isRunning ? 'Running…' : workflowStarterLabel('tool')}
+            </button>
+            <p className="inspector-hint">
+              Runs this tool and everything wired downstream (including Agents).
+            </p>
+          </>
+        )}
 
         {data.toolType === 'text-output' && (
           <>

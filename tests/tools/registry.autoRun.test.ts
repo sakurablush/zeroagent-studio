@@ -3,6 +3,7 @@ import {
   getTool,
   resolveToolAutoRun,
   shouldSkipToolExecution,
+  canToolRunWithoutUpstreamInput,
 } from '../../src/tools/registry'
 import type { ToolNodeData } from '../../src/types'
 import { textPortValue } from '../../src/lib/ports'
@@ -65,6 +66,10 @@ describe('tool autoRun', () => {
     const tool = getTool('text-output')
     const data: ToolNodeData = { label: 'Out', toolType: 'text-output', outputLog: [] }
     expect(shouldSkipToolExecution(data, tool, {}).skip).toBe(true)
+  })
+
+  it('manifest generate tools can start without upstream input', () => {
+    expect(canToolRunWithoutUpstreamInput(getTool('uuid-v4'), {})).toBe(true)
   })
 
   it('evaluates canRunWithoutInput helpers on curated tools', () => {

@@ -541,6 +541,10 @@ export default function GuidePage() {
           </p>
           <ul>
             <li>
+              <strong>Run from the canvas</strong> — eligible starters show <strong>Run workflow</strong> above
+              the block (Agents, Date & Time, generators, scraper with URL, Text Output for capture-only chains).
+            </li>
+            <li>
               <strong>No Chat?</strong> Select Text Output and click <strong>Run capture</strong> — only
               <strong> tool</strong> blocks upstream run (Scraper → HTML → Text Output). If Chat or Agent is in
               the chain, send from Chat instead.

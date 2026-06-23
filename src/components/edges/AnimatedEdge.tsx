@@ -54,10 +54,13 @@ function AnimatedEdgeComponent({
   })
 
   const isFlowing = useExecutionStore((s) => s.flowingEdges.has(id))
+  const currentNodeId = useExecutionStore((s) => s.currentNodeId)
   const isNodeActive = useExecutionStore(
     (s) => s.thinkingNodes.has(source) || s.thinkingNodes.has(target)
   )
-  const isActive = isFlowing || isNodeActive
+  const touchesCurrent =
+    currentNodeId != null && (source === currentNodeId || target === currentNodeId)
+  const isActive = isFlowing || isNodeActive || touchesCurrent
 
   const strokeColor = selected
     ? 'var(--accent-green)'

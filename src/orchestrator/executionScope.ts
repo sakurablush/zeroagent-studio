@@ -104,6 +104,21 @@ export function resolveExecutionScope(
     return scope
   }
 
+  if (trigger.kind === 'tool') {
+    scope.add(trigger.nodeId)
+    for (const id of downstreamClosure(trigger.nodeId, edges)) {
+      scope.add(id)
+    }
+    for (const n of nodes) {
+      if (n.type === 'agent' && scope.has(n.id)) {
+        for (const id of upstreamClosure(n.id, edges)) {
+          scope.add(id)
+        }
+      }
+    }
+    return scope
+  }
+
   const sinkAgents =
     trigger.kind === 'agent'
       ? [trigger.nodeId]

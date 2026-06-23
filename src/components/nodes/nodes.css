@@ -284,6 +284,40 @@
   z-index: 10;
 }
 
+.node-action-bar {
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.node-run-workflow-btn {
+  border: 1px solid rgba(6, 182, 212, 0.45);
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--accent-cyan);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.15);
+}
+
+.node-run-workflow-btn:hover:not(:disabled) {
+  background: rgba(6, 182, 212, 0.28);
+}
+
+.node-run-workflow-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .node-toolbar-btn {
   display: flex;
   align-items: center;

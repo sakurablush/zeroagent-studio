@@ -22,10 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Text Output UX** — Run capture disabled until upstream is wired; canvas shows latest capture snippet; sink trigger validates Text Output tool type.
 - **Sink scope** — Run capture runs tool-only upstream chains (excludes Chat/Agent); avoids empty or repeated agent calls.
 - **Capture polish** — inspector feedback after Run capture, confirm before clearing history on tool switch, trim history when lowering max entries, show errors on canvas when log exists.
+- **Run workflow on canvas** — starter tools (Date & Time, generators, scraper with URL, Text Output sink, etc.) and Agents show a **Run workflow** / **Run capture** button above the block; tool trigger runs downstream chains including Agents.
+- **Edge animations** — flow highlight persists through the last step (e.g. into Text Output).
 
 ### Tests
 
-- 786+ tests, 100% coverage on enforced `src/` paths.
+- 801+ tests, 100% coverage on enforced `src/` paths.
 
 ## [1.0.0] - 2026-06-22
 

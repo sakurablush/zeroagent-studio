@@ -7,6 +7,7 @@ import {
   getReachableNodeIds,
   runWorkflowFromAgent,
   runWorkflowToSink,
+  runWorkflowFromTool,
 } from '../../src/orchestrator/dag'
 import {
   buildStudentResearchWorkflow,
@@ -680,6 +681,54 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
     it('runWorkflowToSink rejects non-text-output tool', async () => {
       const trim = makeTool('t', 'trim-text')
       await expect(runWorkflowToSink([trim], [], 't', {})).rejects.toThrow(/Text Output/i)
+    })
+
+    it('runWorkflowFromTool rejects invalid starter preconditions', async () => {
+      const trim = makeTool('t', 'trim-text')
+      const agent = makeAgent('a')
+      const dt = makeTool('dt', 'datetime', { mode: 'format-now' })
+      await expect(runWorkflowFromTool([trim], [], 'missing', {})).rejects.toThrow(/tool trigger/i)
+      await expect(
+        runWorkflowFromTool([trim, agent], [edgeWithHandles('e1', 't', 'a', 'out', 'context')], 't', {})
+      ).rejects.toThrow(/upstream input/i)
+      await expect(runWorkflowFromTool([dt], [], 'dt', {})).rejects.toThrow(/downstream/i)
+    })
+
+    it('executeWithTrigger rejects invalid tool trigger node', async () => {
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator([agent], [], {}, vi.fn())
+      await expect(orch.executeWithTrigger({ kind: 'tool', nodeId: 'a' })).rejects.toThrow(
+        /tool trigger/i
+      )
+    })
+
+    it('tool trigger logs node id when starter tool has no label', async () => {
+      const logs: { message: string }[] = []
+      const dt = makeTool('dt', 'datetime', { mode: 'format-now' })
+      Object.assign(dt.data, { label: undefined })
+      const orch = new DAGOrchestrator([dt], [], {}, (e) => logs.push({ message: e.message }))
+      await orch.executeWithTrigger({ kind: 'tool', nodeId: 'dt' })
+      expect(logs.some((l) => l.message.includes('dt'))).toBe(true)
+    })
+
+    it('runWorkflowFromTool runs datetime through agent to text-output', async () => {
+      const dt = makeTool('dt', 'datetime', { mode: 'format-now' })
+      const agent = makeAgent('a')
+      const encode = makeTool('enc', 'base64-encode')
+      const output = makeTool('out', 'text-output')
+      Object.assign(output.data, { toolType: 'text-output', outputLog: [] })
+      storeNodes = [dt, agent, encode, output]
+      const nodes = [dt, agent, encode, output]
+      const edges = [
+        edgeWithHandles('e1', 'dt', 'a', 'out', 'context'),
+        edgeWithHandles('e2', 'a', 'enc', 'out', 'in'),
+        edgeWithHandles('e3', 'enc', 'out', 'out', 'in'),
+      ]
+      await runWorkflowFromTool(nodes, edges, 'dt', {})
+      expect(mockChat).toHaveBeenCalled()
+      const outNode = storeNodes.find((n) => n.id === 'out')
+      const log = (outNode?.data as { outputLog?: { text: string }[] }).outputLog
+      expect(log?.length).toBeGreaterThan(0)
     })
 
     it('runWorkflowToSink rejects when Chat or Agent is upstream', async () => {

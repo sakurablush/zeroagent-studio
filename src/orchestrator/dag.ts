@@ -15,6 +15,7 @@ import {
   isToolAvailableForConfig,
   getToolAvailabilityMessage,
   shouldSkipToolExecution,
+  canToolRunWithoutUpstreamInput,
 } from '../tools/registry'
 import type { ToolType } from '../tools/registry'
 import { useDebugStore } from '../stores/debugStore'
@@ -31,6 +32,7 @@ import {
   getDownstreamNodes,
   getUpstreamNodes,
   canRunCaptureSink,
+  downstreamClosure,
 } from './executionScope'
 import { recordEdgeTransfersForNode, setFlowingEdgesForNode } from '../lib/edgeTransfers'
 import { appendOutputLog, parseOutputLogMaxEntries } from '../tools/textOutput'
@@ -158,6 +160,17 @@ export class DAGOrchestrator {
           source: 'Orchestrator',
           message: `Starting capture run into "${label}"`,
         })
+      } else if (trigger.kind === 'tool') {
+        const toolNode = this.nodes.find((n) => n.id === trigger.nodeId)
+        if (!toolNode || toolNode.type !== 'tool') {
+          throw new Error('No tool trigger node found in workflow')
+        }
+        const label = (toolNode.data as ToolNodeData).label || toolNode.id
+        this.log({
+          level: 'info',
+          source: 'Orchestrator',
+          message: `Starting execution from tool "${label}"`,
+        })
       } else {
         const agentNode = this.nodes.find((n) => n.id === trigger.nodeId)
         if (!agentNode || agentNode.type !== 'agent') {
@@ -181,6 +194,7 @@ export class DAGOrchestrator {
           continue
         }
 
+        executionStore.clearFlowingEdges()
         executionStore.setCurrentNode(node.id)
         executionStore.addThinkingNode(node.id)
         setFlowingEdgesForNode(node.id, this.edges)
@@ -229,9 +243,10 @@ export class DAGOrchestrator {
           }
         } finally {
           executionStore.removeThinkingNode(node.id)
-          executionStore.clearFlowingEdges()
         }
       }
+
+      executionStore.clearFlowingEdges()
 
       const chatReplyBase =
         trigger.kind === 'chat' && lastAgentOutput ? lastAgentOutput : finalOutput
@@ -536,6 +551,29 @@ export async function runWorkflowFromAgent(
   const log = useDebugStore.getState().addLog
   const orchestrator = new DAGOrchestrator(nodes, edges, apiKeys, log)
   return orchestrator.executeWithTrigger({ kind: 'agent', nodeId: agentNodeId })
+}
+
+export async function runWorkflowFromTool(
+  nodes: Node[],
+  edges: Edge[],
+  toolNodeId: string,
+  apiKeys: ApiKeys
+): Promise<string> {
+  const toolNode = nodes.find((n) => n.id === toolNodeId && n.type === 'tool')
+  if (!toolNode) {
+    throw new Error('No tool trigger node found in workflow')
+  }
+  const data = toolNode.data as ToolNodeData
+  const tool = getTool(data.toolType)
+  if (!canToolRunWithoutUpstreamInput(tool, data.config)) {
+    throw new Error('This tool needs upstream input or configuration before it can start a workflow')
+  }
+  if (downstreamClosure(toolNodeId, edges).size === 0) {
+    throw new Error('Wire this tool downstream before running the workflow')
+  }
+  const log = useDebugStore.getState().addLog
+  const orchestrator = new DAGOrchestrator(nodes, edges, apiKeys, log)
+  return orchestrator.executeWithTrigger({ kind: 'tool', nodeId: toolNodeId })
 }
 
 export async function runWorkflowToSink(

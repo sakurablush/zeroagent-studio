@@ -36,6 +36,7 @@ export interface ToolNodeData extends Record<string, unknown> {
 export type WorkflowTrigger =
   | { kind: 'chat'; nodeId: string; userInput: string }
   | { kind: 'agent'; nodeId: string }
+  | { kind: 'tool'; nodeId: string }
   | { kind: 'sink'; nodeId: string }
 
 export interface ChatNodeData extends Record<string, unknown> {

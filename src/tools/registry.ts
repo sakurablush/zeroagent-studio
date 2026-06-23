@@ -536,3 +536,17 @@ export function shouldSkipToolExecution(
 
   return { skip: true, reason: 'Skipped — auto-run disabled and no upstream input' }
 }
+
+/** Tool can produce output without an upstream wire (workflow starter). */
+export function canToolRunWithoutUpstreamInput(
+  tool: ToolDefinition,
+  config: Record<string, string> = {}
+): boolean {
+  if (tool.autoRun?.canRunWithoutInput(config)) {
+    return true
+  }
+  if (tool.engine === 'generate' || tool.engine === 'date') {
+    return true
+  }
+  return false
+}

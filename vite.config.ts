@@ -25,6 +25,7 @@ export default defineConfig({
         'src/components/nodes/AgentNode.tsx',
         'src/components/nodes/ChatNode.tsx',
         'src/components/nodes/ToolNode.tsx',
+        'src/components/nodes/NodeActionBar.tsx',
         'src/components/canvas/FlowCanvas.tsx',
         'src/components/canvas/CanvasHintBar.tsx',
         'src/components/header/Header.tsx',
