@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   upstreamClosure,
+  downstreamClosure,
   forwardReachableAgents,
   resolveExecutionScope,
   getReachableNodeIds,
@@ -24,6 +25,87 @@ describe('executionScope', () => {
     expect(closure.has('c')).toBe(true)
     expect(closure.has('dt')).toBe(true)
     expect(closure.size).toBe(2)
+  })
+
+  it('downstreamClosure collects serial post-agent tools', () => {
+    const edges = [
+      edgeWithHandles('e1', 'a', 't1', 'out', 'in'),
+      edgeWithHandles('e2', 't1', 't2', 'out', 'in'),
+    ]
+    const closure = downstreamClosure('a', edges)
+    expect(closure.has('t1')).toBe(true)
+    expect(closure.has('t2')).toBe(true)
+    expect(closure.size).toBe(2)
+  })
+
+  it('downstreamClosure deduplicates converging branches', () => {
+    const edges = [
+      edgeWithHandles('e1', 'a', 't1', 'out', 'in'),
+      edgeWithHandles('e2', 'a', 't2', 'out', 'in'),
+      edgeWithHandles('e3', 't1', 'merge', 'out', 'in'),
+      edgeWithHandles('e4', 't2', 'merge', 'out', 'in'),
+    ]
+    const closure = downstreamClosure('a', edges)
+    expect(closure.has('merge')).toBe(true)
+    expect(closure.size).toBe(3)
+  })
+
+  it('resolveExecutionScope includes post-agent tool for chat trigger', () => {
+    const chat = makeChat('c')
+    const agent = makeAgent('a')
+    const trim = makeTool('t', 'trim-text')
+    const nodes = [chat, agent, trim]
+    const edges = [
+      edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+      edgeWithHandles('e2', 'a', 't', 'out', 'in'),
+    ]
+    const scope = resolveExecutionScope(
+      { kind: 'chat', nodeId: 'c', userInput: 'hi' },
+      nodes,
+      edges
+    )
+    expect(scope.has('t')).toBe(true)
+    expect(scope.has('a')).toBe(true)
+    expect(scope.has('c')).toBe(true)
+  })
+
+  it('resolveExecutionScope includes serial post-agent tools for agent trigger', () => {
+    const agent = makeAgent('a')
+    const trim = makeTool('t', 'trim-text')
+    const speech = makeTool('sp', 'speech')
+    const edges = [
+      edgeWithHandles('e1', 'a', 't', 'out', 'in'),
+      edgeWithHandles('e2', 't', 'sp', 'out', 'in'),
+    ]
+    const scope = resolveExecutionScope({ kind: 'agent', nodeId: 'a' }, [agent, trim, speech], edges)
+    expect(scope.has('t')).toBe(true)
+    expect(scope.has('sp')).toBe(true)
+    expect(scope.has('a')).toBe(true)
+    expect(scope.size).toBe(3)
+  })
+
+  it('resolveExecutionScope post-agent chains do not leak across parallel agents', () => {
+    const chat = makeChat('c')
+    const a1 = makeAgent('a1')
+    const a2 = makeAgent('a2')
+    const t1 = makeTool('t1', 'trim-text')
+    const t2 = makeTool('t2', 'uppercase')
+    const nodes = [chat, a1, a2, t1, t2]
+    const edges = [
+      edgeWithHandles('e1', 'c', 'a1', 'message', 'context'),
+      edgeWithHandles('e2', 'c', 'a2', 'message', 'context'),
+      edgeWithHandles('e3', 'a1', 't1', 'out', 'in'),
+      edgeWithHandles('e4', 'a2', 't2', 'out', 'in'),
+    ]
+    const scope = resolveExecutionScope(
+      { kind: 'chat', nodeId: 'c', userInput: 'x' },
+      nodes,
+      edges
+    )
+    expect(scope.has('t1')).toBe(true)
+    expect(scope.has('t2')).toBe(true)
+    expect(scope.has('a1')).toBe(true)
+    expect(scope.has('a2')).toBe(true)
   })
 
   it('forwardReachableAgents finds agents downstream from chat', () => {

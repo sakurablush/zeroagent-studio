@@ -9,7 +9,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=15161f)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-[![tests](https://img.shields.io/badge/tests-752_%7C_100%25_cov-10b981?style=flat-square)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-761_%7C_100%25_cov-10b981?style=flat-square)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
 [![telemetry](https://img.shields.io/badge/telemetry-none-8b5cf6?style=flat-square)](#privacy-in-plain-language)
 
 **Draw AI agent workflows in your browser — like a flowchart, except the boxes can read your files, fetch a web page, listen to your voice, and think.**
@@ -73,6 +73,7 @@ We built this with a simple rule: **the fire should be free.** Local models work
 | Read a web page and get a brief | Chat → **Web Scraper** → **Agent** |
 | Speak instead of type | Chat → **Speech** → **Agent** |
 | Chain two AI steps (draft → polish) | Chat → Agent → Agent |
+| Transform agent output (encode, trim, speak) | Chat → **Agent** → **Binary Encode** / **Trim Text** / **Speech** (Agent **Out** → Tool **In**) |
 | Transform or parse text | Chat → **Text Transform** or **JSON Tool** → **Agent** |
 | Format dates or do quick math | Chat → **Date & Time** or **Calculator** → **Agent** |
 | Copy/paste in a workflow step | Chat → **Clipboard** → **Agent** |

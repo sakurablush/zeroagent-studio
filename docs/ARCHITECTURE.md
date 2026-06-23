@@ -45,13 +45,15 @@ obscurity.
 ```
 User sends message in Chat (optional) or clicks Run on an Agent
         ↓
-Orchestrator resolves execution scope (upstream of sink agents + parallel context modules)
+Orchestrator resolves execution scope (upstream feeders + downstream post-agent chains per sink agent)
         ↓
 Each node: Agent (LLM) or Tool (registry run function) in topological order
         ↓
 Agent receives labeled context blocks (user message + tool outputs as structured JSON)
         ↓
-Final reply appears in Chat history (when Chat is present) or Agent lastOutput
+Post-agent tools run on Agent Out (transform, TTS, …)
+        ↓
+Final reply in Chat = Agent text (TTS is a side effect); tool-only runs return last step output
 ```
 
 **Typed ports** (`src/lib/ports.ts`, `connectionValidation.ts`) block invalid

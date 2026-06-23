@@ -27,6 +27,22 @@ export function upstreamClosure(nodeId: string, edges: Edge[]): Set<string> {
   return closure
 }
 
+/** All descendants of a node (forward BFS along edges). */
+export function downstreamClosure(nodeId: string, edges: Edge[]): Set<string> {
+  const closure = new Set<string>()
+  const queue = [...getDownstreamNodeIds(nodeId, edges)]
+
+  while (queue.length > 0) {
+    const current = queue.shift()!
+    if (!closure.has(current)) {
+      closure.add(current)
+      queue.push(...getDownstreamNodeIds(current, edges))
+    }
+  }
+
+  return closure
+}
+
 /** Agent nodes reachable forward from a start node (BFS downstream). */
 export function forwardReachableAgents(startId: string, nodes: Node[], edges: Edge[]): string[] {
   const nodeById = new Map(nodes.map((n) => [n.id, n]))
@@ -51,7 +67,8 @@ export function forwardReachableAgents(startId: string, nodes: Node[], edges: Ed
   return agents
 }
 
-/** Nodes that should run for a given workflow trigger. */
+/** Nodes that should run for a given workflow trigger.
+ *  Per sink agent: the agent itself, upstream feeders (Context/In), and downstream post-agent chains (Out → In). */
 export function resolveExecutionScope(
   trigger: WorkflowTrigger,
   nodes: Node[],
@@ -75,6 +92,9 @@ export function resolveExecutionScope(
   for (const agentId of sinkAgents) {
     scope.add(agentId)
     for (const id of upstreamClosure(agentId, edges)) {
+      scope.add(id)
+    }
+    for (const id of downstreamClosure(agentId, edges)) {
       scope.add(id)
     }
   }

@@ -157,6 +157,7 @@ export class DAGOrchestrator {
       const sorted = topologicalSort(this.nodes, this.edges).filter((n) => scope.has(n.id))
       const nodeErrors: string[] = []
       let finalOutput = trigger.kind === 'chat' ? trigger.userInput : ''
+      let lastAgentOutput = ''
 
       for (const node of sorted) {
         if (trigger.kind === 'chat' && node.id === trigger.nodeId && node.type === 'chat') {
@@ -174,6 +175,9 @@ export class DAGOrchestrator {
         try {
           const output = await this.executeNode(node)
           if (output) finalOutput = output
+          if (node.type === 'agent' && output) {
+            lastAgentOutput = output
+          }
 
           if (node.type === 'agent') {
             workflowStore.updateNodeData(node.id, {
@@ -212,7 +216,9 @@ export class DAGOrchestrator {
         }
       }
 
-      const outputWithErrors = finalOutput + formatWorkflowErrors(nodeErrors)
+      const chatReplyBase =
+        trigger.kind === 'chat' && lastAgentOutput ? lastAgentOutput : finalOutput
+      const outputWithErrors = chatReplyBase + formatWorkflowErrors(nodeErrors)
 
       if (trigger.kind === 'chat') {
         const storeNodes = useWorkflowStore.getState().nodes ?? this.nodes

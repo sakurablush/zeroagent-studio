@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { buildExampleWorkflow, EXAMPLE_WORKFLOWS, loadExampleWorkflow } from '../../src/lib/exampleWorkflows'
+import { resolveExecutionScope } from '../../src/orchestrator/executionScope'
 import { useWorkflowStore } from '../../src/stores/workflowStore'
+import type { ToolNodeData } from '../../src/types'
 
 describe('exampleWorkflows', () => {
   it('lists five example workflows', () => {
@@ -25,6 +27,18 @@ describe('exampleWorkflows', () => {
     const { nodes } = buildExampleWorkflow('tool-only')
     expect(nodes.some((n) => n.type === 'chat')).toBe(false)
     expect(nodes.some((n) => n.type === 'agent')).toBe(true)
+  })
+
+  it('scraper-cleanup includes Speech in agent trigger scope', () => {
+    const { nodes, edges } = buildExampleWorkflow('scraper-cleanup')
+    const agent = nodes.find((n) => n.type === 'agent')
+    const speech = nodes.find(
+      (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'speech'
+    )
+    expect(agent).toBeDefined()
+    expect(speech).toBeDefined()
+    const scope = resolveExecutionScope({ kind: 'agent', nodeId: agent!.id }, nodes, edges)
+    expect(scope.has(speech!.id)).toBe(true)
   })
 
   it('loadExampleWorkflow updates workflow store', () => {

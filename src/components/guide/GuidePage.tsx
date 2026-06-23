@@ -459,6 +459,11 @@ export default function GuidePage() {
               serial chains like Chat → Tool → Agent.
             </li>
             <li>
+              <strong>Post-agent chains.</strong> Wire <code>Agent Out</code> → <code>Tool In</code> → … to
+              transform or speak the reply (e.g. Base64 encode → Speech TTS). Tools after the Agent run once
+              the Agent finishes.
+            </li>
+            <li>
               <strong>No loops.</strong> If you wire A → B → A in a circle, the app will stop and ask
               you to remove the loop. Flow must go one way.
             </li>
@@ -479,8 +484,9 @@ export default function GuidePage() {
             <li>
               <span className="guide-step-num">1</span>
               <div>
-                The orchestrator finds all blocks upstream of the target Agent(s) — including tools wired
-                in <strong>parallel</strong> to Context, not only blocks downstream from Chat.
+                The orchestrator finds all blocks <strong>upstream and downstream</strong> of the target
+                Agent(s) — tools wired to Context <em>before</em> the Agent, plus any chain after{' '}
+                <code>Agent Out</code> (e.g. transform → Speech).
               </div>
             </li>
             <li>
@@ -500,8 +506,16 @@ export default function GuidePage() {
             <li>
               <span className="guide-step-num">4</span>
               <div>
-                The Agent reply appears in Chat (when present) or in the Agent&apos;s last output. Load
-                ready-made flows from header <strong>Examples</strong>.
+                The Agent reply appears in Chat (when present) or in the Agent&apos;s last output — even when
+                a post-agent <strong>Speech</strong> block speaks it aloud (TTS plays in the background).
+                Load ready-made flows from header <strong>Examples</strong> (try <strong>Scraper cleanup</strong>).
+              </div>
+            </li>
+            <li>
+              <span className="guide-step-num">5</span>
+              <div>
+                Any tools wired <strong>after</strong> the Agent (<code>Out</code> → <code>In</code>) run next
+                in order — encode, prefix, speak, or more transforms on the Agent&apos;s text.
               </div>
             </li>
           </ol>

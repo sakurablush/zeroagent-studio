@@ -49,6 +49,8 @@ vi.mock('../../src/tools/webScraper', () => ({
 
 vi.mock('../../src/tools/speech', () => ({
   runSpeechTool: vi.fn(async () => 'Transcript: hello world'),
+  isSpeechRecognitionAvailable: vi.fn(() => true),
+  isSpeechSynthesisAvailable: vi.fn(() => true),
 }))
 
 vi.mock('../../src/stores/executionStore', () => ({
@@ -546,6 +548,65 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       expect(logs.some((l) => l.message === 'Custom skip message')).toBe(true)
       expect(logs.some((l) => l.message.includes('auto-run disabled'))).toBe(true)
       vi.restoreAllMocks()
+    })
+
+    it('runs post-agent tool chain Chat → Agent → trim-text', async () => {
+      const logs: string[] = []
+      const chat = makeChat('c')
+      const agent = makeAgent('a')
+      const trim = makeTool('t', 'trim-text')
+      const orch = new DAGOrchestrator(
+        [chat, agent, trim],
+        [
+          edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+          edgeWithHandles('e2', 'a', 't', 'out', 'in'),
+        ],
+        {},
+        (e) => logs.push(e.message)
+      )
+      const out = await orch.execute('hello')
+      expect(out).toBe('AI says hi')
+      expect(logs.some((m) => m.includes('Running tool: trim-text'))).toBe(true)
+    })
+
+    it('keeps agent reply in chat when post-agent Speech TTS runs', async () => {
+      const { runSpeechTool } = await import('../../src/tools/speech')
+      vi.mocked(runSpeechTool).mockResolvedValueOnce('Spoken: synthesized reply')
+
+      const chat = makeChat('c')
+      const agent = makeAgent('a')
+      const speech = makeTool('sp', 'speech', { mode: 'tts', language: 'en-US' })
+      const orch = new DAGOrchestrator(
+        [chat, agent, speech],
+        [
+          edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+          edgeWithHandles('e2', 'a', 'sp', 'out', 'in'),
+        ],
+        {},
+        vi.fn()
+      )
+      const out = await orch.execute('read this aloud')
+      expect(out).toBe('AI says hi')
+      expect(runSpeechTool).toHaveBeenCalled()
+    })
+
+    it('runWorkflowFromAgent runs post-agent Speech in scraper-cleanup pattern', async () => {
+      const { runSpeechTool } = await import('../../src/tools/speech')
+      vi.mocked(runSpeechTool).mockResolvedValueOnce('Spoken: summary')
+
+      const scraper = makeTool('sc', 'web-scraper', { url: 'https://example.com' })
+      const html = makeTool('html', 'html-to-text')
+      const agent = makeAgent('a', { label: 'Summary Agent' })
+      const speech = makeTool('sp', 'speech', { mode: 'tts', language: 'en-US' })
+      const nodes = [scraper, html, agent, speech]
+      const edges = [
+        edgeWithHandles('e1', 'sc', 'html', 'out', 'in'),
+        edgeWithHandles('e2', 'html', 'a', 'out', 'context'),
+        edgeWithHandles('e3', 'a', 'sp', 'out', 'in'),
+      ]
+      const out = await runWorkflowFromAgent(nodes, edges, 'a', {})
+      expect(out).toBe('Spoken: summary')
+      expect(runSpeechTool).toHaveBeenCalled()
     })
   })
 })

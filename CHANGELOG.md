@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Post-agent tool chains** — `Agent Out → Tool → …` (encode, Speech TTS, etc.) now run after the Agent. Previously only upstream tools were in execution scope; example **Scraper cleanup** and `Chat → Agent → Speech` were silently skipped.
+- **Chat reply with TTS** — assistant message in Chat shows the Agent text; Speech plays in the background without replacing the reply.
+
+### Tests
+
+- 761 tests, 100% coverage on enforced `src/` paths.
+
 ## [1.0.0] - 2026-06-22
 
 First public open-source release of ZeroAgent Studio.

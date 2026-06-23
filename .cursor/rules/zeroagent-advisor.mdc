@@ -29,6 +29,7 @@ alwaysApply: false
 - **202 tools** in registry (`getSiteStats()`); typed ports on all blocks
 - **Default brain:** OpenRouter when a key is saved; otherwise Transformers.js (free local)
 - **Four guided quests:** Snack → Pipeline → Encoding → Parallel Context (`getQuestCatalog()` / `tutorialQuests.ts`)
+- **Post-agent chains:** `Agent Out → Tool → …` runs after the Agent (encode, Speech TTS); Chat shows Agent text, not TTS log output
 - Brains: Transformers.js & WebLLM (local free) · OpenRouter/Groq/Gemini (optional BYOK)
 - Tools: file reader, web scraper (CORS proxies), Web Speech API, manifest transform presets
 - Curated **JSON Tool** uses text ports; manifest **JSON Pretty** etc. require JSON-typed wires
