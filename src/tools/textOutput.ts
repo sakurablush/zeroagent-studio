@@ -25,6 +25,15 @@ export function appendOutputLog(
   return next.slice(0, maxEntries)
 }
 
+/** Trim existing history when maxEntries is lowered in the inspector. */
+export function trimOutputLog(
+  log: OutputLogEntry[] | undefined,
+  maxEntries: number
+): OutputLogEntry[] {
+  if (!log?.length || log.length <= maxEntries) return log ?? []
+  return log.slice(0, maxEntries)
+}
+
 export function runTextOutputTool(input: string): string {
   return input.trim()
 }

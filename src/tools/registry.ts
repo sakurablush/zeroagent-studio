@@ -524,6 +524,9 @@ export function shouldSkipToolExecution(
   const canRunWithoutInput = tool.autoRun?.canRunWithoutInput(config) ?? false
 
   if (!canRunWithoutInput) {
+    if (tool.id === 'text-output' && !hasUpstreamInput(tool, portInputs)) {
+      return { skip: true, reason: 'Skipped — no input to capture' }
+    }
     return { skip: false }
   }
 

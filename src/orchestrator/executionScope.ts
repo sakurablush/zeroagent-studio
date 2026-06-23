@@ -67,7 +67,24 @@ export function forwardReachableAgents(startId: string, nodes: Node[], edges: Ed
   return agents
 }
 
+/** True when any ancestor is Chat or Agent (Run capture is tool-only). */
+export function hasChatOrAgentUpstream(nodeId: string, nodes: Node[], edges: Edge[]): boolean {
+  const nodeById = new Map(nodes.map((n) => [n.id, n]))
+  for (const id of upstreamClosure(nodeId, edges)) {
+    const type = nodeById.get(id)?.type
+    if (type === 'chat' || type === 'agent') return true
+  }
+  return false
+}
+
+/** Run capture is valid only for tool-only upstream chains with at least one feeder. */
+export function canRunCaptureSink(nodeId: string, nodes: Node[], edges: Edge[]): boolean {
+  if (upstreamClosure(nodeId, edges).size === 0) return false
+  return !hasChatOrAgentUpstream(nodeId, nodes, edges)
+}
+
 /** Nodes that should run for a given workflow trigger.
+ *  Sink capture: Text Output plus tool-only upstream feeders.
  *  Per sink agent: the agent itself, upstream feeders (Context/In), and downstream post-agent chains (Out → In). */
 export function resolveExecutionScope(
   trigger: WorkflowTrigger,
@@ -77,9 +94,12 @@ export function resolveExecutionScope(
   const scope = new Set<string>()
 
   if (trigger.kind === 'sink') {
+    const nodeById = new Map(nodes.map((n) => [n.id, n]))
     scope.add(trigger.nodeId)
     for (const id of upstreamClosure(trigger.nodeId, edges)) {
-      scope.add(id)
+      if (nodeById.get(id)?.type === 'tool') {
+        scope.add(id)
+      }
     }
     return scope
   }

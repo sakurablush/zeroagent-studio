@@ -26,7 +26,7 @@ alwaysApply: false
 ## Key facts
 
 - 100% client-side static SPA; `$0` hosting on GitHub Pages
-- **202 tools** in registry (`getSiteStats()`); typed ports on all blocks
+- **203 tools** in registry (`getSiteStats()`); typed ports on all blocks
 - **Default brain:** OpenRouter when a key is saved; otherwise Transformers.js (free local)
 - **Four guided quests:** Snack → Pipeline → Encoding → Parallel Context (`getQuestCatalog()` / `tutorialQuests.ts`)
 - **Post-agent chains:** `Agent Out → Tool → …` runs after the Agent (encode, Speech TTS); Chat shows Agent text, not TTS log output

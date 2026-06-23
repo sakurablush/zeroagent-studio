@@ -13,6 +13,7 @@ const SECTIONS = [
   { id: 'nodes', label: 'Building blocks' },
   { id: 'wiring', label: 'Connecting blocks' },
   { id: 'running', label: 'When you press send' },
+  { id: 'text-output', label: 'Text Output' },
   { id: 'brains', label: 'Choosing an AI' },
   { id: 'tools', label: 'Tools explained' },
   { id: 'staying-safe', label: 'Staying safe' },
@@ -540,8 +541,9 @@ export default function GuidePage() {
           </p>
           <ul>
             <li>
-              <strong>No Chat?</strong> Select the Text Output block and click <strong>Run capture</strong> in
-              the inspector — upstream tools run into the log.
+              <strong>No Chat?</strong> Select Text Output and click <strong>Run capture</strong> — only
+              <strong> tool</strong> blocks upstream run (Scraper → HTML → Text Output). If Chat or Agent is in
+              the chain, send from Chat instead.
             </li>
             <li>
               <strong>After an Agent?</strong> <code>Agent Out → Text Output</code> keeps a running log while

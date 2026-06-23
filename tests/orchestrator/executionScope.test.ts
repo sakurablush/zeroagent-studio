@@ -5,6 +5,8 @@ import {
   forwardReachableAgents,
   resolveExecutionScope,
   getReachableNodeIds,
+  canRunCaptureSink,
+  hasChatOrAgentUpstream,
 } from '../../src/orchestrator/executionScope'
 import {
   makeChat,
@@ -192,6 +194,40 @@ describe('executionScope', () => {
     expect(scope.has('html')).toBe(true)
     expect(scope.has('out')).toBe(true)
     expect(scope.size).toBe(3)
+  })
+
+  it('resolveExecutionScope sink omits Chat and Agent ancestors', () => {
+    const chat = makeChat('c')
+    const agent = makeAgent('a')
+    const trim = makeTool('t', 'trim-text')
+    const output = makeTool('out', 'text-output')
+    const nodes = [chat, agent, trim, output]
+    const edges = [
+      edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+      edgeWithHandles('e2', 'a', 't', 'out', 'in'),
+      edgeWithHandles('e3', 't', 'out', 'out', 'in'),
+    ]
+    const scope = resolveExecutionScope({ kind: 'sink', nodeId: 'out' }, nodes, edges)
+    expect(scope.has('t')).toBe(true)
+    expect(scope.has('out')).toBe(true)
+    expect(scope.has('c')).toBe(false)
+    expect(scope.has('a')).toBe(false)
+    expect(scope.size).toBe(2)
+  })
+
+  it('canRunCaptureSink requires tool-only upstream', () => {
+    const scraper = makeTool('sc', 'web-scraper')
+    const output = makeTool('out', 'text-output')
+    const agent = makeAgent('a')
+    const nodes = [scraper, output]
+    const toolEdges = [edgeWithHandles('e1', 'sc', 'out', 'out', 'in')]
+    expect(canRunCaptureSink('out', nodes, toolEdges)).toBe(true)
+
+    const agentNodes = [agent, output]
+    const agentEdges = [edgeWithHandles('e2', 'a', 'out', 'out', 'in')]
+    expect(canRunCaptureSink('out', agentNodes, agentEdges)).toBe(false)
+    expect(hasChatOrAgentUpstream('out', agentNodes, agentEdges)).toBe(true)
+    expect(canRunCaptureSink('out', [output], [])).toBe(false)
   })
 
   it('forwardReachableAgents deduplicates converging branches', () => {

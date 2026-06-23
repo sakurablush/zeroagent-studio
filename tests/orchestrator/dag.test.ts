@@ -682,6 +682,30 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       await expect(runWorkflowToSink([trim], [], 't', {})).rejects.toThrow(/Text Output/i)
     })
 
+    it('runWorkflowToSink rejects when Chat or Agent is upstream', async () => {
+      const chat = makeChat('c')
+      const agent = makeAgent('a')
+      const trim = makeTool('t', 'trim-text')
+      const output = makeTool('out', 'text-output')
+      Object.assign(output.data, { toolType: 'text-output', outputLog: [] })
+      const nodes = [chat, agent, trim, output]
+      const edges = [
+        edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+        edgeWithHandles('e2', 'a', 't', 'out', 'in'),
+        edgeWithHandles('e3', 't', 'out', 'out', 'in'),
+      ]
+      await expect(runWorkflowToSink(nodes, edges, 'out', {})).rejects.toThrow(/tool-only/i)
+      expect(mockChat).not.toHaveBeenCalled()
+    })
+
+    it('runWorkflowToSink rejects direct Agent upstream wire', async () => {
+      const agent = makeAgent('a')
+      const output = makeTool('out', 'text-output')
+      Object.assign(output.data, { toolType: 'text-output', outputLog: [] })
+      const edges = [edgeWithHandles('e1', 'a', 'out', 'out', 'in')]
+      await expect(runWorkflowToSink([agent, output], edges, 'out', {})).rejects.toThrow(/tool-only/i)
+    })
+
     it('sink trigger logs node id when capture tool has no label', async () => {
       const logs: { message: string }[] = []
       const output = makeTool('cap', 'text-output')

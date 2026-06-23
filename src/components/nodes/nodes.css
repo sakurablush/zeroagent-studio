@@ -138,6 +138,12 @@
   text-overflow: ellipsis;
 }
 
+.node-output-preview-snippet.node-output-error {
+  white-space: normal;
+  color: var(--accent-red, #f87171);
+  opacity: 1;
+}
+
 .agent-node .node-header {
   border-left: 3px solid var(--accent-purple);
 }

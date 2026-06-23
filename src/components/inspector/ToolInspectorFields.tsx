@@ -4,7 +4,8 @@ import { useConfirmStore } from '../../stores/confirmStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useWorkflowStore } from '../../stores/workflowStore'
 import { useExecutionStore } from '../../stores/executionStore'
-import { runWorkflowToSink, getUpstreamNodes } from '../../orchestrator/dag'
+import { runWorkflowToSink } from '../../orchestrator/dag'
+import { canRunCaptureSink } from '../../orchestrator/executionScope'
 import {
   listTools,
   getTool,
@@ -34,7 +35,7 @@ import { getManifestConfigFields } from '../../lib/manifestConfigFields'
 import { getToolSafetyNotice } from '../../lib/toolSafety'
 import { ToolSafetyNotice } from './ToolSafetyNotice'
 import { InspectorSetupNotice } from './InspectorSetupNotice'
-import { formatOutputLogForCopy } from '../../tools/textOutput'
+import { formatOutputLogForCopy, parseOutputLogMaxEntries, trimOutputLog } from '../../tools/textOutput'
 
 export function ToolInspectorFields({
   nodeId,
@@ -60,8 +61,15 @@ export function ToolInspectorFields({
   const [loading, setLoading] = useState(false)
   const [speechListening, setSpeechListening] = useState(false)
   const [speechSpeaking, setSpeechSpeaking] = useState(false)
-  const hasUpstreamWire =
-    data.toolType === 'text-output' ? getUpstreamNodes(nodeId, edges).length > 0 : false
+  const [captureStatus, setCaptureStatus] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(
+    null
+  )
+  const captureReady =
+    data.toolType === 'text-output' ? canRunCaptureSink(nodeId, nodes, edges) : false
+  const hasAnyUpstream =
+    data.toolType === 'text-output'
+      ? edges.some((e) => e.target === nodeId)
+      : false
 
   const setConfig = (patch: Record<string, string>) => {
     updateNodeData(nodeId, { config: { ...data.config, ...patch } })
@@ -74,10 +82,17 @@ export function ToolInspectorFields({
     if (newType === data.toolType) return
 
     const hasConfig = Object.values(data.config ?? {}).some((v) => String(v ?? '').trim())
-    if (hasConfig) {
+    const hasOutputHistory =
+      data.toolType === 'text-output' && (data.outputLog?.length ?? 0) > 0
+    if (hasConfig || hasOutputHistory) {
       const ok = await confirm({
         title: 'Change tool type?',
-        message: 'Switching tools clears this block’s settings and preview.',
+        message:
+          hasConfig && hasOutputHistory
+            ? 'Switching tools clears this block’s settings, capture history, and preview.'
+            : hasOutputHistory
+              ? 'Switching tools clears capture history and preview.'
+              : 'Switching tools clears this block’s settings and preview.',
         confirmLabel: 'Change tool',
         variant: 'default',
       })
@@ -88,6 +103,7 @@ export function ToolInspectorFields({
     }
 
     setPreview(null)
+    setCaptureStatus(null)
     updateNodeData(nodeId, {
       toolType: newType,
       config: {},
@@ -134,6 +150,46 @@ export function ToolInspectorFields({
     }
   }
 
+  const handleRunCapture = async () => {
+    setCaptureStatus(null)
+    try {
+      const result = await runWorkflowToSink(nodes, edges, nodeId, apiKeys)
+      const trimmed = result.trim()
+      const hasStepErrors = trimmed.includes('⚠ Some workflow steps failed')
+      const preview = trimmed.replace(/\n\n⚠[\s\S]*/, '').slice(0, 240)
+      setCaptureStatus({
+        tone: hasStepErrors ? 'warn' : 'ok',
+        text: preview
+          ? `${hasStepErrors ? 'Partial capture' : 'Captured'}: ${preview}${result.length > 240 ? '…' : ''}`
+          : hasStepErrors
+            ? 'Capture finished with errors — see activity log.'
+            : 'Capture run finished.',
+      })
+    } catch (err) {
+      setCaptureStatus({
+        tone: 'warn',
+        text: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+
+  const handleCopyOutputLog = async () => {
+    try {
+      await navigator.clipboard.writeText(formatOutputLogForCopy(data.outputLog))
+      setCaptureStatus({ tone: 'ok', text: 'Copied to clipboard.' })
+    } catch {
+      setCaptureStatus({ tone: 'warn', text: 'Copy failed — check clipboard permission.' })
+    }
+  }
+
+  const handleMaxEntriesChange = (value: string) => {
+    const max = parseOutputLogMaxEntries({ maxEntries: value })
+    setConfig({ maxEntries: value })
+    if (data.outputLog?.length && data.outputLog.length > max) {
+      updateNodeData(nodeId, { outputLog: trimOutputLog(data.outputLog, max) })
+    }
+  }
+
   return (
     <BaseInspectorShell
       title="Tool settings"
@@ -175,7 +231,7 @@ export function ToolInspectorFields({
           {data.toolType === 'text-output' ? (
             <>
               Wire <strong>In</strong> from upstream tools or <strong>Agent Out</strong>. Each run appends
-              here — use <strong>Run capture</strong> when you have no Chat block.
+              here — <strong>Run capture</strong> is for tool-only chains without Chat.
             </>
           ) : (
             <>
@@ -189,14 +245,35 @@ export function ToolInspectorFields({
             <button
               type="button"
               className="inspector-action-btn"
-              disabled={isRunning || !hasUpstreamWire}
-              title={hasUpstreamWire ? undefined : 'Wire at least one upstream block into In'}
-              onClick={() => void runWorkflowToSink(nodes, edges, nodeId, apiKeys)}
+              disabled={isRunning || !captureReady}
+              title={
+                captureReady
+                  ? undefined
+                  : hasAnyUpstream
+                    ? 'Run capture needs a tool-only chain — send from Chat when Chat or Agent is upstream'
+                    : 'Wire at least one upstream tool into In'
+              }
+              onClick={() => void handleRunCapture()}
             >
               {isRunning ? 'Running…' : 'Run capture'}
             </button>
-            {!hasUpstreamWire && (
-              <p className="inspector-hint">Connect an upstream tool to <strong>In</strong> first.</p>
+            {!captureReady && (
+              <p className="inspector-hint">
+                {hasAnyUpstream ? (
+                  'Run capture works on tool-only chains. When Chat or Agent is upstream, send from Chat instead.'
+                ) : (
+                  <>
+                    Connect an upstream tool to <strong>In</strong> first.
+                  </>
+                )}
+              </p>
+            )}
+            {captureStatus && (
+              <p
+                className={`inspector-hint ${captureStatus.tone === 'warn' ? 'inspector-warn' : ''}`}
+              >
+                {captureStatus.text}
+              </p>
             )}
             <label>
               Max history entries
@@ -205,7 +282,7 @@ export function ToolInspectorFields({
                 min={1}
                 max={500}
                 value={data.config?.maxEntries ?? '50'}
-                onChange={(e) => setConfig({ maxEntries: e.target.value })}
+                onChange={(e) => handleMaxEntriesChange(e.target.value)}
               />
               <span className="inspector-hint">Oldest entries drop off when full. Saved with your workflow.</span>
             </label>
@@ -217,7 +294,7 @@ export function ToolInspectorFields({
                     type="button"
                     className="inspector-link-btn"
                     disabled={!data.outputLog?.length}
-                    onClick={() => void navigator.clipboard.writeText(formatOutputLogForCopy(data.outputLog))}
+                    onClick={() => void handleCopyOutputLog()}
                   >
                     Copy all
                   </button>

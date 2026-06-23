@@ -82,6 +82,13 @@ function ToolNodeComponent({ id, data, selected }: NodeProps) {
                 {latestCapture.length > 80 ? `${latestCapture.slice(0, 80)}…` : latestCapture}
               </div>
             )}
+            {hasError && nodeData.lastOutput && (
+              <div className="node-output-preview-snippet node-output-error">
+                {nodeData.lastOutput.length > 80
+                  ? `${nodeData.lastOutput.slice(0, 80)}…`
+                  : nodeData.lastOutput}
+              </div>
+            )}
           </div>
         ) : (
           nodeData.lastOutput && (

@@ -30,6 +30,7 @@ import {
   getReachableNodeIds,
   getDownstreamNodes,
   getUpstreamNodes,
+  canRunCaptureSink,
 } from './executionScope'
 import { recordEdgeTransfersForNode, setFlowingEdgesForNode } from '../lib/edgeTransfers'
 import { appendOutputLog, parseOutputLogMaxEntries } from '../tools/textOutput'
@@ -550,6 +551,11 @@ export async function runWorkflowToSink(
   const sinkData = sinkNode.data as ToolNodeData
   if (sinkData.toolType !== 'text-output') {
     throw new Error('Run capture is only available on Text Output blocks')
+  }
+  if (!canRunCaptureSink(sinkNodeId, nodes, edges)) {
+    throw new Error(
+      'Run capture needs a tool-only upstream chain — send from Chat when Chat or Agent is upstream'
+    )
   }
   const log = useDebugStore.getState().addLog
   const orchestrator = new DAGOrchestrator(nodes, edges, apiKeys, log)

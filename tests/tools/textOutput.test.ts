@@ -5,6 +5,7 @@ import {
   runTextOutputTool,
   formatOutputLogForCopy,
   DEFAULT_OUTPUT_LOG_MAX,
+  trimOutputLog,
 } from '../../src/tools/textOutput'
 
 describe('textOutput', () => {
@@ -40,5 +41,16 @@ describe('textOutput', () => {
     expect(text).toContain('old')
     expect(text.indexOf('old')).toBeLessThan(text.indexOf('new'))
     expect(formatOutputLogForCopy([])).toBe('')
+  })
+
+  it('trimOutputLog drops oldest when over max', () => {
+    const log = [
+      { text: 'new', timestamp: 3 },
+      { text: 'mid', timestamp: 2 },
+      { text: 'old', timestamp: 1 },
+    ]
+    expect(trimOutputLog(log, 2).map((e) => e.text)).toEqual(['new', 'mid'])
+    expect(trimOutputLog(log, 5)).toEqual(log)
+    expect(trimOutputLog(undefined, 3)).toEqual([])
   })
 })

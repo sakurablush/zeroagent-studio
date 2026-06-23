@@ -61,6 +61,12 @@ describe('tool autoRun', () => {
     expect(shouldSkipToolExecution(data, tool, {}).skip).toBe(true)
   })
 
+  it('text-output skips when there is no upstream input', () => {
+    const tool = getTool('text-output')
+    const data: ToolNodeData = { label: 'Out', toolType: 'text-output', outputLog: [] }
+    expect(shouldSkipToolExecution(data, tool, {}).skip).toBe(true)
+  })
+
   it('evaluates canRunWithoutInput helpers on curated tools', () => {
     expect(getTool('file-reader').autoRun?.canRunWithoutInput({})).toBe(true)
     expect(getTool('web-scraper').autoRun?.canRunWithoutInput({ url: 'https://x.com' })).toBe(true)
