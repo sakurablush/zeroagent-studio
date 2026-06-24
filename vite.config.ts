@@ -30,6 +30,7 @@ export default defineConfig({
         'src/components/canvas/CanvasHintBar.tsx',
         'src/components/header/Header.tsx',
         'src/components/sidebar/NodePalette.tsx',
+        'src/components/sidebar/PaletteAccordionSection.tsx',
         'src/components/inspector/NodeInspector.tsx',
         'src/components/inspector/EdgeInspector.tsx',
         'src/components/inspector/ToolInspectorFields.tsx',

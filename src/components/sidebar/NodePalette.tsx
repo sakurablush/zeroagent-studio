@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { addPaletteNodeAt } from '../../lib/addPaletteNode'
 import { getViewportCenterPosition } from '../../lib/flowCanvasRegistry'
@@ -11,8 +11,20 @@ import {
   getPaletteTutorialTarget,
   getPaletteItemLock,
   BROWSER_SUBCATEGORY_LABELS,
+  getBrowserSubcategorySortIndex,
   type BrowserSubcategory,
 } from '../../tools/registry'
+import type { ToolDefinition } from '../../tools/registryTypes'
+import {
+  paletteSectionId,
+  readPaletteCollapsedSections,
+  writePaletteCollapsedSections,
+  togglePaletteCollapsedSection,
+  getPaletteRevealSectionsForHighlights,
+  resolvePaletteCollapsedSections,
+  isPaletteSectionCollapsed,
+} from '../../lib/paletteCollapse'
+import { PaletteAccordionSection } from './PaletteAccordionSection'
 
 const CORE_ITEMS = [
   { type: 'chat', icon: '💬', label: 'Chat', desc: 'Type here to start', badge: '$0', tier: 'legendary' as const },
@@ -25,6 +37,10 @@ const GROUP_LABELS: Record<string, string> = {
   custom: 'Custom',
 }
 
+const BROWSER_SUBCATEGORIES = (Object.keys(BROWSER_SUBCATEGORY_LABELS) as BrowserSubcategory[]).sort(
+  (a, b) => getBrowserSubcategorySortIndex(a) - getBrowserSubcategorySortIndex(b)
+)
+
 function paletteTarget(type: string): string {
   return getPaletteTutorialTarget(type)
 }
@@ -35,6 +51,7 @@ function matchesSearch(text: string, query: string): boolean {
 
 export default function NodePalette() {
   const [search, setSearch] = useState('')
+  const [collapsedSections, setCollapsedSections] = useState(readPaletteCollapsedSections)
   const stepIndex = useTutorialStore((s) => s.stepIndex)
   const questId = useTutorialStore((s) => s.questId)
   const tutorialActive = useTutorialStore((s) => s.active)
@@ -46,6 +63,7 @@ export default function NodePalette() {
   const tools = listToolsForPalette(apiKeys)
   const groups = ['browser', 'cloud', 'custom'] as const
   const query = search.trim()
+  const accordionsEnabled = !query
 
   const filteredTools = useMemo(() => {
     if (!query) return tools
@@ -57,6 +75,28 @@ export default function NodePalette() {
     )
   }, [tools, query])
 
+  const revealSections = useMemo(
+    () => getPaletteRevealSectionsForHighlights(tools, highlight),
+    [tools, highlight]
+  )
+
+  const effectiveCollapsed = useMemo(
+    () =>
+      resolvePaletteCollapsedSections(collapsedSections, {
+        accordionsEnabled,
+        revealSections,
+      }),
+    [collapsedSections, accordionsEnabled, revealSections]
+  )
+
+  const toggleSection = useCallback((sectionId: string) => {
+    setCollapsedSections((prev) => {
+      const next = togglePaletteCollapsedSection(prev, sectionId)
+      writePaletteCollapsedSections(next)
+      return next
+    })
+  }, [])
+
   const onDragStart = (e: React.DragEvent, type: string) => {
     e.dataTransfer.setData('application/reactflow', type)
     e.dataTransfer.effectAllowed = 'move'
@@ -65,6 +105,8 @@ export default function NodePalette() {
   const onDoubleClickAdd = (type: string) => {
     addPaletteNodeAt(type, getViewportCenterPosition())
   }
+
+  let itemIndex = 0
 
   const renderItem = (
     item: { type: string; icon: string; label: string; desc: string; badge: string; tier?: 'legendary' | 'epic' | 'rare' },
@@ -122,7 +164,22 @@ export default function NodePalette() {
     )
   }
 
-  let itemIndex = 0
+  const renderToolItem = (tool: ToolDefinition, tier?: 'legendary' | 'epic' | 'rare') => {
+    const lock = getPaletteItemLock(tool.paletteDragType, apiKeys)
+    return renderItem(
+      {
+        type: tool.paletteDragType,
+        icon: tool.icon,
+        label: tool.label,
+        desc: tool.description,
+        badge: getToolBadge(tool, apiKeys),
+        tier,
+      },
+      itemIndex++,
+      false,
+      lock.locked ? lock.reason : undefined
+    )
+  }
 
   const browserBySub = useMemo(() => {
     const map = new Map<BrowserSubcategory, typeof filteredTools>()
@@ -141,7 +198,9 @@ export default function NodePalette() {
         <span className="game-panel-title-icon" aria-hidden>⚡</span>
         Building blocks
       </h3>
-      <p className="palette-intro">Drag onto the canvas, or double-click to add at center.</p>
+      <p className="palette-intro">
+        Drag onto the canvas, or double-click to add at center. Click category headers to fold sections.
+      </p>
       <input
         type="search"
         className="palette-search"
@@ -161,65 +220,63 @@ export default function NodePalette() {
           const groupTools = filteredTools.filter((t) => t.paletteGroup === group)
           if (groupTools.length === 0) return null
 
+          const groupSectionId = paletteSectionId('group', group)
+
           if (group === 'browser' && !query) {
             return (
               <div key={group} className="palette-group">
-                <h4 className={`palette-group-title palette-group-title--${group}`}>{GROUP_LABELS[group]}</h4>
-                {([...Object.keys(BROWSER_SUBCATEGORY_LABELS)] as BrowserSubcategory[]).map((sub) => {
-                  const subTools = browserBySub.get(sub)
-                  if (!subTools?.length) return null
-                  return (
-                    <div key={sub} className="palette-subgroup">
-                      <h5 className={`palette-subgroup-title palette-subgroup-title--${sub}`}>
-                        {BROWSER_SUBCATEGORY_LABELS[sub]}
-                      </h5>
-                      {subTools.map((tool) => {
-                        const lock = getPaletteItemLock(tool.paletteDragType, apiKeys)
-                        const tier =
-                          sub === 'output'
-                            ? ('legendary' as const)
-                            : sub === 'curated'
-                              ? ('epic' as const)
-                              : undefined
-                        return renderItem(
-                          {
-                            type: tool.paletteDragType,
-                            icon: tool.icon,
-                            label: tool.label,
-                            desc: tool.description,
-                            badge: getToolBadge(tool, apiKeys),
-                            tier,
-                          },
-                          itemIndex++,
-                          false,
-                          lock.locked ? lock.reason : undefined
-                        )
-                      })}
-                    </div>
-                  )
-                })}
+                <PaletteAccordionSection
+                  sectionId={groupSectionId}
+                  title={GROUP_LABELS[group]}
+                  titleClassName={`palette-group-title--${group}`}
+                  count={groupTools.length}
+                  collapsed={isPaletteSectionCollapsed(groupSectionId, effectiveCollapsed)}
+                  onToggle={() => toggleSection(groupSectionId)}
+                >
+                  {BROWSER_SUBCATEGORIES.map((sub) => {
+                    const subTools = browserBySub.get(sub)
+                    if (!subTools?.length) return null
+                    const subSectionId = paletteSectionId('sub', sub)
+                    return (
+                      <PaletteAccordionSection
+                        key={sub}
+                        sectionId={subSectionId}
+                        title={BROWSER_SUBCATEGORY_LABELS[sub]}
+                        titleClassName={`palette-subgroup-title--${sub}`}
+                        count={subTools.length}
+                        collapsed={isPaletteSectionCollapsed(subSectionId, effectiveCollapsed)}
+                        onToggle={() => toggleSection(subSectionId)}
+                        variant="sub"
+                      >
+                        {subTools.map((tool) => {
+                          const tier =
+                            sub === 'output'
+                              ? ('legendary' as const)
+                              : sub === 'curated'
+                                ? ('epic' as const)
+                                : undefined
+                          return renderToolItem(tool, tier)
+                        })}
+                      </PaletteAccordionSection>
+                    )
+                  })}
+                </PaletteAccordionSection>
               </div>
             )
           }
 
           return (
             <div key={group} className="palette-group">
-              <h4 className={`palette-group-title palette-group-title--${group}`}>{GROUP_LABELS[group]}</h4>
-              {groupTools.map((tool) => {
-                const lock = getPaletteItemLock(tool.paletteDragType, apiKeys)
-                return renderItem(
-                  {
-                    type: tool.paletteDragType,
-                    icon: tool.icon,
-                    label: tool.label,
-                    desc: tool.description,
-                    badge: getToolBadge(tool, apiKeys),
-                  },
-                  itemIndex++,
-                  false,
-                  lock.locked ? lock.reason : undefined
-                )
-              })}
+              <PaletteAccordionSection
+                sectionId={groupSectionId}
+                title={GROUP_LABELS[group]}
+                titleClassName={`palette-group-title--${group}`}
+                count={groupTools.length}
+                collapsed={isPaletteSectionCollapsed(groupSectionId, effectiveCollapsed)}
+                onToggle={() => toggleSection(groupSectionId)}
+              >
+                {groupTools.map((tool) => renderToolItem(tool))}
+              </PaletteAccordionSection>
             </div>
           )
         })}
