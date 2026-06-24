@@ -205,7 +205,7 @@ export default function NodePalette() {
   }, [filteredTools])
 
   return (
-    <aside className="sidebar palette game-panel">
+    <aside className="sidebar palette game-panel" data-tutorial-target="palette">
       <h3 className="sidebar-title game-panel-title">
         <span className="game-panel-title-icon" aria-hidden>⚡</span>
         Building blocks

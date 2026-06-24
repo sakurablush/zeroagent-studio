@@ -5,6 +5,18 @@ import {
   hasDataPipelinePath,
   hasEncodingChainPath,
   hasParallelContextPath,
+  hasWritersRoomPath,
+  hasTwoAgents,
+  twoAgentsRoleBriefed,
+  writersPromptDropped,
+  hasUrlDetectivePath,
+  urlEvidenceDropped,
+  hasVoiceBoothPath,
+  speechConfigured,
+  hasCaptureDeskPath,
+  captureAgentRan,
+  captureDeskCompleted,
+  voiceRunCompleted,
   parallelQuestionDropped,
   customScriptConfigured,
   chatJsonEvidenceDropped,
@@ -19,7 +31,9 @@ import {
   DEFAULT_WORKFLOW_NAME,
 } from '../../src/lib/tutorialValidators'
 import { makeChat, makeAgent, makeTool, edge, edgeWithHandles } from '../helpers/graphBuilders'
+import type { ToolNodeData } from '../../src/types'
 import type { TutorialSnapshot } from '../../src/lib/tutorialValidators'
+import { getAllQuestSteps } from '../../src/lib/tutorialQuests'
 
 function snapshot(overrides: Partial<TutorialSnapshot> = {}): TutorialSnapshot {
   return {
@@ -248,6 +262,7 @@ describe('tutorialValidators — pipeline quest', () => {
     expect(isStepComplete('pipeline-ports-lesson', snapshot({ connectionRejectionCount: 1 }))).toBe(
       true
     )
+    expect(isStepComplete('pipeline-ports-lesson', snapshot({ nodes, edges }))).toBe(true)
     expect(isStepComplete('pipeline-ports-lesson', snapshot())).toBe(false)
 
     expect(isStepComplete('pipeline-drag-chat', snapshot({ nodes: [chat] }))).toBe(true)
@@ -379,5 +394,143 @@ describe('tutorialValidators — snack investigator quest (continued)', () => {
     expect(
       investigationLaunched(snapshot({ runFinished: true, nodes: [noMessages] }))
     ).toBe(false)
+  })
+})
+
+describe('tutorialValidators — writers room quest', () => {
+  it('validates multi-agent path, roles, and launch', () => {
+    const chat = makeChat('c')
+    const writer = makeAgent('w', { role: 'Copywriter' })
+    const editor = makeAgent('e', { role: 'Editor' })
+    const nodes = [chat, writer, editor]
+    const edges = [
+      edgeWithHandles('e1', 'c', 'w', 'message', 'context'),
+      edgeWithHandles('e2', 'w', 'e', 'out', 'context'),
+    ]
+    expect(hasTwoAgents(nodes)).toBe(true)
+    expect(hasTwoAgents([chat, writer])).toBe(false)
+    expect(hasWritersRoomPath(nodes, edges)).toBe(true)
+    expect(twoAgentsRoleBriefed(nodes)).toBe(true)
+    expect(twoAgentsRoleBriefed([writer, makeAgent('x', { role: 'Assistant' })])).toBe(false)
+    ;(chat.data as { inputValue: string }).inputValue = 'Write a tagline for our workflow app'
+    expect(writersPromptDropped([chat])).toBe(true)
+    expect(isStepComplete('writers-wire', snapshot({ nodes, edges }))).toBe(true)
+    ;(chat.data as { messages: unknown[] }).messages = [
+      { id: '1', role: 'assistant', content: 'Sharp tagline here', timestamp: 1 },
+    ]
+    expect(isStepComplete('writers-launch', snapshot({ nodes, runFinished: true }))).toBe(true)
+  })
+})
+
+describe('tutorialValidators — url detective quest', () => {
+  it('validates parse-url path and URL evidence', () => {
+    const chat = makeChat('c')
+    const parseUrl = makeTool('p', 'parse-url')
+    const agent = makeAgent('a')
+    const nodes = [chat, parseUrl, agent]
+    const edges = [
+      edgeWithHandles('e1', 'c', 'p', 'message', 'in'),
+      edgeWithHandles('e2', 'p', 'a', 'out', 'context'),
+    ]
+    expect(hasUrlDetectivePath(nodes, edges)).toBe(true)
+    ;(chat.data as { inputValue: string }).inputValue = 'https://github.com/zeroclaw/zeroclaw'
+    expect(urlEvidenceDropped([chat])).toBe(true)
+    expect(isStepComplete('url-wire', snapshot({ nodes, edges }))).toBe(true)
+  })
+})
+
+describe('tutorialValidators — voice booth quest', () => {
+  it('validates speech path, TTS config, and voice completion', () => {
+    const chat = makeChat('c')
+    const agent = makeAgent('a', { lastOutput: 'Hello there' })
+    const speech = makeTool('s', 'speech', { mode: 'tts' })
+    const nodes = [chat, agent, speech]
+    const edges = [
+      edgeWithHandles('e1', 'c', 'a', 'message', 'context'),
+      edgeWithHandles('e2', 'a', 's', 'out', 'in'),
+    ]
+    expect(hasVoiceBoothPath(nodes, edges)).toBe(true)
+    expect(speechConfigured(nodes)).toBe(true)
+    expect(speechConfigured([makeTool('x', 'speech', { mode: 'stt' })])).toBe(false)
+    expect(voiceRunCompleted(snapshot({ nodes, runFinished: true }))).toBe(true)
+    expect(isStepComplete('voice-wire', snapshot({ nodes, edges }))).toBe(true)
+  })
+})
+
+describe('tutorialValidators — capture desk quest', () => {
+  it('validates capture path, agent run, and output log', () => {
+    const datetime = makeTool('d', 'datetime')
+    const uuid = makeTool('u', 'uuid-v4')
+    const agent = makeAgent('a', { role: 'ID Clerk' })
+    const output = makeTool('o', 'text-output')
+    ;(output.data as ToolNodeData).outputLog = [{ text: 'ticket line', timestamp: 1 }]
+    const nodes = [datetime, uuid, agent, output]
+    const edges = [
+      edgeWithHandles('e1', 'd', 'a', 'out', 'context'),
+      edgeWithHandles('e2', 'u', 'a', 'out', 'context'),
+      edgeWithHandles('e3', 'a', 'o', 'out', 'in'),
+    ]
+    expect(hasCaptureDeskPath(nodes, edges)).toBe(true)
+    expect(captureAgentRan(snapshot({ runAttempted: true }))).toBe(true)
+    expect(captureDeskCompleted(snapshot({ nodes }))).toBe(true)
+    expect(isStepComplete('capture-wire', snapshot({ nodes, edges }))).toBe(true)
+    expect(isStepComplete('capture-run-capture', snapshot({ nodes }))).toBe(true)
+  })
+})
+
+describe('tutorialValidators — coverage for new helpers', () => {
+  it('covers false branches on path and completion helpers', () => {
+    expect(captureDeskCompleted(snapshot())).toBe(false)
+    expect(captureDeskCompleted(snapshot({ nodes: [makeTool('o', 'text-output')] }))).toBe(false)
+    expect(captureAgentRan(snapshot())).toBe(false)
+    expect(voiceRunCompleted(snapshot())).toBe(false)
+    expect(voiceRunCompleted(snapshot({ runFinished: true, nodes: [] }))).toBe(false)
+    expect(
+      voiceRunCompleted(snapshot({ runFinished: true, nodes: [makeAgent('a')] }))
+    ).toBe(false)
+    expect(hasWritersRoomPath([], [])).toBe(false)
+    expect(hasUrlDetectivePath([], [])).toBe(false)
+    expect(hasVoiceBoothPath([], [])).toBe(false)
+    expect(hasCaptureDeskPath([], [])).toBe(false)
+    expect(speechConfigured([])).toBe(false)
+    expect(urlEvidenceDropped([])).toBe(false)
+    expect(writersPromptDropped([])).toBe(false)
+    expect(twoAgentsRoleBriefed([makeAgent('a')])).toBe(false)
+    const blankRolePair = [makeAgent('a', { role: 'Writer' }), makeAgent('b', { role: '   ' })]
+    expect(twoAgentsRoleBriefed(blankRolePair)).toBe(false)
+    const noRole = makeAgent('n')
+    delete (noRole.data as { role?: string }).role
+    expect(twoAgentsRoleBriefed([noRole, makeAgent('e', { role: 'Editor' })])).toBe(false)
+    const promptChat = makeChat('p')
+    delete (promptChat.data as { inputValue?: string }).inputValue
+    expect(writersPromptDropped([promptChat])).toBe(false)
+    ;(promptChat.data as { inputValue: string }).inputValue = 'hello only'
+    expect(urlEvidenceDropped([promptChat])).toBe(false)
+    ;(promptChat.data as { inputValue: string }).inputValue = '   '
+    expect(urlEvidenceDropped([promptChat])).toBe(false)
+    const urlChat = makeChat('u')
+    delete (urlChat.data as { inputValue?: string }).inputValue
+    expect(urlEvidenceDropped([urlChat])).toBe(false)
+  })
+
+  it('invokes every auto-step validator function', () => {
+    for (const { steps } of getAllQuestSteps()) {
+      for (const step of steps) {
+        if (step.advance !== 'auto') continue
+        const validator = getStepValidator(step.id)
+        expect(validator).not.toBeNull()
+        validator!(snapshot())
+      }
+    }
+  })
+
+  it('voiceRunCompleted accepts investigationLaunched path', () => {
+    const chat = makeChat('c')
+    ;(chat.data as { messages: unknown[] }).messages = [
+      { id: '1', role: 'assistant', content: 'heard', timestamp: 1 },
+    ]
+    expect(
+      voiceRunCompleted(snapshot({ runFinished: true, nodes: [chat, makeAgent('a')] }))
+    ).toBe(true)
   })
 })

@@ -1,12 +1,10 @@
-import type { TutorialQuestId } from '../lib/tutorialQuests'
-import { runWithDiscardGuard } from '../lib/workflowGuard'
+import type { TutorialQuestId } from './tutorialQuests'
+import { runWithDiscardGuard } from './workflowGuard'
 import { useTutorialStore } from '../stores/tutorialStore'
+import { getQuestCatalog } from './tutorialQuests'
 
-const QUEST_LABELS: Record<TutorialQuestId, string> = {
-  snack: 'Snack Investigator',
-  pipeline: 'Pipeline Apprentice',
-  encoding: 'Encoding Chain',
-  parallel: 'Parallel Context',
+function questLabel(questId: TutorialQuestId): string {
+  return getQuestCatalog().find((q) => q.id === questId)?.shortLabel ?? questId
 }
 
 export async function startQuestWithGuard(questId: TutorialQuestId): Promise<void> {
@@ -15,7 +13,7 @@ export async function startQuestWithGuard(questId: TutorialQuestId): Promise<voi
       useTutorialStore.getState().start({ resetCanvas: true, questId })
     },
     {
-      title: `Start ${QUEST_LABELS[questId]}?`,
+      title: `Start ${questLabel(questId)}?`,
       message:
         'Starting a guided quest clears the canvas and replaces it with a fresh tutorial workflow.',
       confirmLabel: 'Start quest',

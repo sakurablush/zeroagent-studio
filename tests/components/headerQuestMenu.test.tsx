@@ -54,6 +54,13 @@ describe('HeaderQuestMenu', () => {
     expect(startQuestModule.startQuestWithGuard).toHaveBeenCalledWith('encoding')
   })
 
+  it('starts advanced capture desk quest', () => {
+    render(<HeaderQuestMenu />)
+    fireEvent.click(screen.getByRole('button', { name: /Quests/i }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Capture Desk/i }))
+    expect(startQuestModule.startQuestWithGuard).toHaveBeenCalledWith('capture-desk')
+  })
+
   it('keeps menu open when clicking inside the dropdown', () => {
     render(<HeaderQuestMenu />)
     fireEvent.click(screen.getByRole('button', { name: /Quests/i }))

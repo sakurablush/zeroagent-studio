@@ -1,9 +1,7 @@
 import { TOOL_REGISTRY, getToolCount } from '../tools/registry'
 import { MANIFEST_TOOLS } from '../tools/manifests/index'
 import { EXAMPLE_WORKFLOWS } from './exampleWorkflows'
-
-/** Number of interactive guided quests (Snack, Pipeline, Encoding, Parallel). */
-export const GUIDED_QUEST_COUNT = 4
+import { QUEST_IDS } from './quests/registry'
 
 export interface SiteStats {
   /** Registered tools in the palette (excludes Chat and Agent blocks). */
@@ -39,7 +37,7 @@ export function getSiteStats(): SiteStats {
     cloudTools,
     customTools,
     paletteBuildingBlocks: totalTools + 2,
-    guidedQuests: GUIDED_QUEST_COUNT,
+    guidedQuests: QUEST_IDS.length,
     exampleWorkflows: EXAMPLE_WORKFLOWS.length,
   }
 }

@@ -118,6 +118,113 @@ export function chatJsonEvidenceDropped(nodes: Node[]): boolean {
   }
 }
 
+export function hasTwoAgents(nodes: Node[]): boolean {
+  return nodes.filter((n) => n.type === 'agent').length >= 2
+}
+
+export function hasWritersRoomPath(nodes: Node[], edges: Edge[]): boolean {
+  const chat = nodes.find((n) => n.type === 'chat')
+  const agents = nodes.filter((n) => n.type === 'agent')
+  if (!chat || agents.length < 2) return false
+  const [writer, editor] = agents
+  return (
+    hasValidEdge(nodes, edges, chat.id, writer.id, 'message', 'context') &&
+    hasValidEdge(nodes, edges, writer.id, editor.id, 'out', 'context')
+  )
+}
+
+export function twoAgentsRoleBriefed(nodes: Node[]): boolean {
+  const agents = nodes.filter((n) => n.type === 'agent')
+  if (agents.length < 2) return false
+  return agents.every((n) => {
+    const role = (n.data as AgentNodeData).role?.trim() ?? ''
+    return role.length > 0 && role !== DEFAULT_AGENT_ROLE
+  })
+}
+
+export function writersPromptDropped(nodes: Node[]): boolean {
+  const chat = nodes.find((n) => n.type === 'chat')
+  if (!chat) return false
+  const input = ((chat.data as ChatNodeData).inputValue ?? '').trim().toLowerCase()
+  return /tagline|workflow/.test(input)
+}
+
+export function hasUrlDetectivePath(nodes: Node[], edges: Edge[]): boolean {
+  const chat = nodes.find((n) => n.type === 'chat')
+  const parseUrl = nodes.find(
+    (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'parse-url'
+  )
+  const agent = nodes.find((n) => n.type === 'agent')
+  if (!chat || !parseUrl || !agent) return false
+
+  return (
+    hasValidEdge(nodes, edges, chat.id, parseUrl.id, 'message', 'in') &&
+    hasValidEdge(nodes, edges, parseUrl.id, agent.id, 'out', 'context')
+  )
+}
+
+export function urlEvidenceDropped(nodes: Node[]): boolean {
+  const chat = nodes.find((n) => n.type === 'chat')
+  if (!chat) return false
+  const input = ((chat.data as ChatNodeData).inputValue ?? '').trim()
+  if (!input) return false
+  return /https?:\/\//.test(input) || input.includes('.')
+}
+
+export function hasVoiceBoothPath(nodes: Node[], edges: Edge[]): boolean {
+  const chat = nodes.find((n) => n.type === 'chat')
+  const agent = nodes.find((n) => n.type === 'agent')
+  const speech = nodes.find(
+    (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'speech'
+  )
+  if (!chat || !agent || !speech) return false
+
+  return (
+    hasValidEdge(nodes, edges, chat.id, agent.id, 'message', 'context') &&
+    hasValidEdge(nodes, edges, agent.id, speech.id, 'out', 'in')
+  )
+}
+
+export function speechConfigured(nodes: Node[]): boolean {
+  const speech = nodes.find(
+    (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'speech'
+  )
+  if (!speech) return false
+  return (speech.data as ToolNodeData).config?.mode === 'tts'
+}
+
+export function hasCaptureDeskPath(nodes: Node[], edges: Edge[]): boolean {
+  const datetime = nodes.find(
+    (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'datetime'
+  )
+  const uuid = nodes.find(
+    (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'uuid-v4'
+  )
+  const agent = nodes.find((n) => n.type === 'agent')
+  const output = nodes.find(
+    (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'text-output'
+  )
+  if (!datetime || !uuid || !agent || !output) return false
+
+  return (
+    hasValidEdge(nodes, edges, datetime.id, agent.id, 'out', 'context') &&
+    hasValidEdge(nodes, edges, uuid.id, agent.id, 'out', 'context') &&
+    hasValidEdge(nodes, edges, agent.id, output.id, 'out', 'in')
+  )
+}
+
+export function captureAgentRan(snapshot: TutorialSnapshot): boolean {
+  return snapshot.runAttempted
+}
+
+export function captureDeskCompleted(snapshot: TutorialSnapshot): boolean {
+  const output = snapshot.nodes.find(
+    (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'text-output'
+  )
+  if (!output) return false
+  return ((output.data as ToolNodeData).outputLog?.length ?? 0) > 0
+}
+
 export function hasParallelContextPath(nodes: Node[], edges: Edge[]): boolean {
   const chat = nodes.find((n) => n.type === 'chat')
   const datetime = nodes.find(
@@ -192,6 +299,15 @@ export function investigationLaunched(snapshot: TutorialSnapshot): boolean {
   return isSuccessfulAssistantReply(assistant.content, assistant.id)
 }
 
+export function voiceRunCompleted(snapshot: TutorialSnapshot): boolean {
+  if (!snapshot.runFinished) return false
+  if (investigationLaunched(snapshot)) return true
+  const agent = snapshot.nodes.find((n) => n.type === 'agent')
+  if (!agent) return false
+  const lastOutput = (agent.data as AgentNodeData).lastOutput?.trim() ?? ''
+  return lastOutput.length > 0
+}
+
 export function getStepValidator(
   stepId: string
 ): ((snapshot: TutorialSnapshot) => boolean) | null {
@@ -221,7 +337,8 @@ export function getStepValidator(
     case 'pipeline-drag-agent':
       return (s) => hasNodeType(s.nodes, 'agent')
     case 'pipeline-ports-lesson':
-      return (s) => portBlockingLessonSeen(s)
+      return (s) =>
+        portBlockingLessonSeen(s) || hasDataPipelinePath(s.nodes, s.edges)
     case 'pipeline-wire':
       return (s) => hasDataPipelinePath(s.nodes, s.edges)
     case 'pipeline-script':
@@ -256,6 +373,62 @@ export function getStepValidator(
       return (s) => parallelQuestionDropped(s.nodes)
     case 'parallel-launch':
       return (s) => investigationLaunched(s)
+    case 'writers-drag-chat':
+      return (s) => hasNodeType(s.nodes, 'chat')
+    case 'writers-drag-writer':
+      return (s) => hasNodeType(s.nodes, 'agent')
+    case 'writers-drag-editor':
+      return (s) => hasTwoAgents(s.nodes)
+    case 'writers-wire':
+      return (s) => hasWritersRoomPath(s.nodes, s.edges)
+    case 'writers-roles':
+      return (s) => twoAgentsRoleBriefed(s.nodes)
+    case 'writers-drop-prompt':
+      return (s) => writersPromptDropped(s.nodes)
+    case 'writers-launch':
+      return (s) => investigationLaunched(s)
+    case 'url-drag-chat':
+      return (s) => hasNodeType(s.nodes, 'chat')
+    case 'url-drag-parse':
+      return (s) => hasNodeType(s.nodes, 'tool', 'parse-url')
+    case 'url-drag-agent':
+      return (s) => hasNodeType(s.nodes, 'agent')
+    case 'url-wire':
+      return (s) => hasUrlDetectivePath(s.nodes, s.edges)
+    case 'url-drop-url':
+      return (s) => urlEvidenceDropped(s.nodes)
+    case 'url-launch':
+      return (s) => investigationLaunched(s)
+    case 'voice-drag-chat':
+      return (s) => hasNodeType(s.nodes, 'chat')
+    case 'voice-drag-agent':
+      return (s) => hasNodeType(s.nodes, 'agent')
+    case 'voice-drag-speech':
+      return (s) => hasNodeType(s.nodes, 'tool', 'speech')
+    case 'voice-wire':
+      return (s) => hasVoiceBoothPath(s.nodes, s.edges)
+    case 'voice-configure':
+      return (s) => speechConfigured(s.nodes)
+    case 'voice-drop-prompt':
+      return (s) => chatTextEvidenceDropped(s.nodes)
+    case 'voice-launch':
+      return (s) => voiceRunCompleted(s)
+    case 'capture-drag-datetime':
+      return (s) => hasNodeType(s.nodes, 'tool', 'datetime')
+    case 'capture-drag-uuid':
+      return (s) => hasNodeType(s.nodes, 'tool', 'uuid-v4')
+    case 'capture-drag-agent':
+      return (s) => hasNodeType(s.nodes, 'agent')
+    case 'capture-drag-output':
+      return (s) => hasNodeType(s.nodes, 'tool', 'text-output')
+    case 'capture-wire':
+      return (s) => hasCaptureDeskPath(s.nodes, s.edges)
+    case 'capture-brief-agent':
+      return (s) => agentRoleBriefed(s.nodes)
+    case 'capture-run-agent':
+      return (s) => captureAgentRan(s)
+    case 'capture-run-capture':
+      return (s) => captureDeskCompleted(s)
     default:
       return null
   }

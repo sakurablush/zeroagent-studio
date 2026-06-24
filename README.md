@@ -14,7 +14,7 @@
 
 **Draw AI agent workflows in your browser — like a flowchart, except the boxes can read your files, fetch a web page, listen to your voice, and think.**
 
-Free **visual AI agent builder** for students, makers, and anyone who wants workflow automation without spinning up a server. **203 chainable tools**, **four guided quests**, local models that work **without an API key**, and optional cloud tiers (OpenRouter, Groq, Gemini) only when *you* paste the key.
+Free **visual AI agent builder** for students, makers, and anyone who wants workflow automation without spinning up a server. **203 chainable tools**, **eight guided quests**, local models that work **without an API key**, and optional cloud tiers (OpenRouter, Groq, Gemini) only when *you* paste the key.
 
 No install · No subscription · No account · No analytics SDK
 
@@ -87,6 +87,10 @@ We built this with a simple rule: **the fire should be free.** Local models work
 | Learn JSON + script chaining | Welcome **Pipeline** card or **Quests** → Pipeline Apprentice |
 | Learn typed ports + encoding | Welcome **Encoding** card or **Quests** → Encoding Chain |
 | Learn parallel context blocks | Welcome **Parallel** card or **Quests** → Parallel Context |
+| Learn multi-agent chains | Header **Quests** → Writer's room |
+| Learn URL parsing | Header **Quests** → URL detective |
+| Learn post-agent TTS | Header **Quests** → Voice booth |
+| Learn capture sinks (no chat) | Header **Quests** → Capture desk |
 
 All palette items are **$0** on-device or use your own free API keys. The left sidebar lists **203 tools** (live count via `getSiteStats()` in the in-app **Guide**) — search at the top, then browse **Browser** sub-groups (**Output**, Essentials, Text, Encoding, JSON, Lists, Math, Date, Validate, Flow, Regex, Generate, HTML, Markdown, CSV, Compare), **Cloud** (API tools), and **Custom Script**.
 
@@ -98,6 +102,10 @@ All palette items are **$0** on-device or use your own free API keys. The left s
 | 2 | **Pipeline** — Data Pipeline Apprentice | Chat → JSON Tool → Custom Script → Agent | Typed ports lesson, JSON, sandbox script |
 | 3 | **Encoding** — Encoding Chain | Chat → Base64 Encode → Base64 Decode → Agent | Manifest presets, text port chaining |
 | 4 | **Parallel** — Parallel Context | Chat + Date & Time → Agent Context | Parallel context blocks, auto-run tools |
+| 5 | **Writer's room** | Chat → Agent (writer) → Agent (editor) | Multi-agent **Out → Context** chains |
+| 6 | **URL detective** | Chat → Parse URL → Agent | Structured JSON context from links |
+| 7 | **Voice booth** | Chat → Agent → Speech (TTS) | Post-agent tool chain, browser text-to-speech |
+| 8 | **Capture desk** | Date & Time + UUID → Agent → Text Output | No-chat workflow, capture sink, inspector run |
 
 Replay anytime from the header **Quests** menu. Progress is saved per quest in your browser (no account).
 
@@ -134,7 +142,7 @@ See **Guide → Tools explained** in the app for per-tool details. Curated **JSO
 2. **Recommended:** click **Privacy & keys** and paste a free [OpenRouter](https://openrouter.ai/keys) key (`sk-or-…`). Agents auto-rotate between $0 models when one hits a limit.
 3. Click **Examples → Hello, Agent** — a Chat and Agent appear, already connected. Explore **203 tools** in the left palette (187 manifest presets + 16 curated modules).
 4. Type a question in the Chat box and press **Enter**.
-5. Read the reply in Chat. For a guided tour, try **Snack Investigator** → **Pipeline Apprentice** → **Encoding Chain** → **Parallel Context** from the welcome banner or header **Quests** — or open **Guide** for the full manual.
+5. Read the reply in Chat. For a guided tour, try the eight quests from the welcome banner or header **Quests** (Snack → Pipeline → Encoding → Parallel, then Writer's room, URL detective, Voice booth, Capture desk) — or open **Guide** for the full manual.
 
 **First visit:** title splash → privacy notice → performance advice (WebLLM vs free API keys) → optional welcome banner.
 
@@ -271,7 +279,7 @@ When changing quests, tools, or ports, update together:
 
 | Artifact | Path |
 |----------|------|
-| Quest steps & copy | `src/lib/tutorialQuests.ts` |
+| Quest steps & copy | `src/lib/quests/` (barrel: `src/lib/tutorialQuests.ts`) |
 | Auto-advance validators | `src/lib/tutorialValidators.ts` |
 | In-app manual | `src/components/guide/GuidePage.tsx` |
 | Repo overview | `README.md` (this file) |

@@ -39,7 +39,9 @@ export interface AppStorageCategory {
   configurable: boolean
 }
 
-const QUEST_IDS = ['snack', 'pipeline', 'encoding', 'parallel'] as const
+import { QUEST_IDS } from './tutorialQuests'
+
+export const APP_STORAGE_QUEST_IDS = QUEST_IDS
 
 export const APP_STORAGE_CATEGORIES: AppStorageCategory[] = [
   {
@@ -155,7 +157,7 @@ function dispatchStorageCleared(categories: AppStorageCategoryId[]): void {
 
 export function clearTutorialProgress(): void {
   if (typeof localStorage === 'undefined') return
-  for (const questId of QUEST_IDS) {
+  for (const questId of APP_STORAGE_QUEST_IDS) {
     localStorage.removeItem(getTutorialCompletedKey(questId))
   }
   localStorage.removeItem(LEGACY_TUTORIAL_COMPLETED_KEY)

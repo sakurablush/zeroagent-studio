@@ -27,12 +27,14 @@ describe('WelcomeBanner', () => {
     useWorkflowStore.getState().newWorkflow()
   })
 
-  it('renders quest cards and footer links', () => {
+  it('renders basics quest cards and advanced hint', () => {
     render(<WelcomeBanner onDismiss={onDismiss} />)
     expect(screen.getByText(/Snack Investigator/i)).toBeInTheDocument()
     expect(screen.getByText(/Pipeline Apprentice/i)).toBeInTheDocument()
     expect(screen.getByText(/Encoding Chain/i)).toBeInTheDocument()
     expect(screen.getByText(/Parallel Context/i)).toBeInTheDocument()
+    expect(screen.getByText(/\+4 more in header/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Capture Desk/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Try Hello, Agent/i })).toBeInTheDocument()
   })
 

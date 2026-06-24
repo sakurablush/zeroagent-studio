@@ -6,7 +6,7 @@ import {
   TUTORIAL_COMPLETED_KEY,
   registerTutorialWorkflowAccessor,
 } from '../../src/stores/tutorialStore'
-import { makeChat } from '../helpers/graphBuilders'
+import { makeChat, makeAgent, makeTool } from '../helpers/graphBuilders'
 
 describe('tutorialStore', () => {
   beforeEach(() => {
@@ -53,6 +53,14 @@ describe('tutorialStore', () => {
     useTutorialStore.getState().start({ questId: 'encoding' })
     expect(useTutorialStore.getState().questId).toBe('encoding')
     expect(useTutorialStore.getState().stepIndex).toBe(0)
+  })
+
+  it('starts advanced quests at step zero', () => {
+    for (const questId of ['writers-room', 'url-detective', 'voice-booth', 'capture-desk'] as const) {
+      useTutorialStore.getState().start({ questId })
+      expect(useTutorialStore.getState().questId).toBe(questId)
+      expect(useTutorialStore.getState().stepIndex).toBe(0)
+    }
   })
 
   it('advances manual steps with next()', () => {
@@ -250,6 +258,33 @@ describe('tutorialStore', () => {
       connectionRejectionCount: 0,
     })
     expect(useTutorialStore.getState().stepIndex).toBe(999)
+  })
+
+  it('trackExecution marks run finished from text-output capture log', () => {
+    useTutorialStore.getState().start({ questId: 'capture-desk' })
+    useTutorialStore.setState({ runAttempted: true })
+    const output = makeTool('o', 'text-output')
+    ;(output.data as { outputLog: { text: string; timestamp: number }[] }).outputLog = [
+      { text: 'captured', timestamp: 1 },
+    ]
+    useTutorialStore.getState().trackExecution(false, [output])
+    expect(useTutorialStore.getState().runFinished).toBe(true)
+  })
+
+  it('trackExecution marks run finished from agent lastOutput without chat', () => {
+    useTutorialStore.getState().start({ questId: 'voice-booth' })
+    useTutorialStore.setState({ runAttempted: true })
+    const agent = makeAgent('a', { lastOutput: 'spoken line' })
+    useTutorialStore.getState().trackExecution(false, [agent])
+    expect(useTutorialStore.getState().runFinished).toBe(true)
+  })
+
+  it('trackExecution ignores text-output with empty log', () => {
+    useTutorialStore.getState().start({ questId: 'capture-desk' })
+    useTutorialStore.setState({ runAttempted: true })
+    const output = makeTool('o', 'text-output')
+    useTutorialStore.getState().trackExecution(false, [output])
+    expect(useTutorialStore.getState().runFinished).toBe(false)
   })
 
   it('trackExecution ignores finish when chat node is missing', () => {

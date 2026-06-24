@@ -279,6 +279,7 @@ export function ToolInspectorFields({
             <button
               type="button"
               className="inspector-action-btn"
+              data-tutorial-target="inspector-run-capture"
               disabled={isRunning || !captureReady}
               title={
                 captureReady
@@ -489,6 +490,7 @@ export function ToolInspectorFields({
             <label>
               Mode
               <select
+                data-tutorial-target="inspector-speech-mode"
                 value={data.config?.mode ?? 'stt'}
                 onChange={(e) => setConfig({ mode: e.target.value })}
               >

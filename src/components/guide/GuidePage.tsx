@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import './guide.css'
 import { navigateTo } from '../../lib/appRoute'
 import { getSiteStats } from '../../lib/siteStats'
+import { getQuestCatalog } from '../../lib/tutorialQuests'
 import {
   EXAMPLE_CATEGORY_LABELS,
   getExampleKeyBadgeLabel,
@@ -172,63 +173,31 @@ export default function GuidePage() {
         <section id="quests" className="guide-section">
           <h2>Guided quests — learn by doing</h2>
           <p>
-            Four interactive walkthroughs ship with the app. Each one clears the canvas, spotlights the
-            right UI element, and advances when you complete the step — like a quest log in a game.
-            Progress is saved per quest in your browser (no account).
+            {getSiteStats().guidedQuests} interactive walkthroughs ship with the app. Each one clears the canvas,
+            spotlights the right UI element, and advances when you complete the step — like a quest log in a
+            game. Progress is saved per quest in your browser (no account).
           </p>
 
           <div className="guide-grid-2">
-            <div className="guide-card">
-              <h3>Late-Night Snack Investigator</h3>
-              <p className="guide-example-flow">Snack Investigator · Chat → Web Scraper → Agent</p>
-              <p>
-                Best first quest. You drag three blocks, wire typed ports (**Message**, **In**, **Context**),
-                paste a food URL (e.g. Wikipedia pizza), and let an AI play snack critic. No API key required.
-              </p>
-              <p className="guide-muted">
-                Start: welcome banner <strong>Snack Investigator</strong> or header <strong>Quests</strong>.
-              </p>
-            </div>
-            <div className="guide-card">
-              <h3>Data Pipeline Apprentice</h3>
-              <p className="guide-example-flow">Pipeline Apprentice · Chat → JSON Tool → Custom Script → Agent</p>
-              <p>
-                Second quest. Includes a **typed ports** lesson — incompatible connections dim red and log a
-                hint. Paste JSON in Chat, pretty-print with <strong>JSON Tool</strong>, extract a field with{' '}
-                <strong>Custom Script</strong>, then let an Agent explain.
-              </p>
-              <p className="guide-muted">
-                Start: welcome banner <strong>Pipeline Apprentice</strong> or header <strong>Quests</strong>.
-              </p>
-            </div>
-            <div className="guide-card">
-              <h3>Encoding Chain</h3>
-              <p className="guide-example-flow">Encoding Chain · Chat → Base64 Encode → Base64 Decode → Agent</p>
-              <p>
-                Short third quest. Search the palette for Base64 tools, wire a four-block text pipeline, and
-                watch text round-trip through encode and decode before the agent replies.
-              </p>
-              <p className="guide-muted">
-                Start: welcome banner <strong>Encoding Chain</strong> or header <strong>Quests</strong>.
-              </p>
-            </div>
-            <div className="guide-card">
-              <h3>Parallel Context</h3>
-              <p className="guide-example-flow">Parallel Context · Chat + Date &amp; Time → Agent Context</p>
-              <p>
-                Fourth quest. Wire tools <strong>in parallel</strong> to an Agent&apos;s Context port alongside Chat —
-                Date &amp; Time, Clipboard, and scrapers all become labeled context the model understands.
-              </p>
-              <p className="guide-muted">
-                Start: welcome banner <strong>Parallel Context</strong> or header <strong>Quests</strong>.
-              </p>
-            </div>
+            {getQuestCatalog().map((q) => (
+              <div className="guide-card" key={q.id}>
+                <h3>{q.title}</h3>
+                <p className="guide-example-flow">
+                  {q.shortLabel} · {q.flow}
+                </p>
+                <p>{q.description}</p>
+                <p className="guide-muted">
+                  Start: welcome banner <strong>{q.shortLabel}</strong> or header <strong>Quests</strong>.
+                </p>
+              </div>
+            ))}
           </div>
 
           <ul className="guide-rules">
             <li>
-              <strong>Recommended order:</strong> Snack → Pipeline → Encoding → Parallel. Each builds on the last
-              (basic wiring → typed ports + script → manifest preset chain → parallel context).
+              <strong>Recommended order:</strong> Snack → Pipeline → Encoding → Parallel, then Writer&apos;s room →
+              URL detective → Voice booth → Capture desk. Basics build wiring skills; advanced quests cover
+              multi-agent chains, parse tools, TTS, and capture sinks.
             </li>
             <li>
               <strong>Skip anytime</strong> — every tooltip has <em>Skip quest</em>; your canvas stays as-is.

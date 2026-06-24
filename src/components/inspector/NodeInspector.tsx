@@ -139,6 +139,7 @@ export default function NodeInspector() {
         <button
           type="button"
           className="inspector-action-btn"
+          data-tutorial-target="inspector-run-agent"
           disabled={isRunning}
           onClick={() => void runWorkflowFromAgent(nodes, edges, selectedNode.id, apiKeys)}
         >

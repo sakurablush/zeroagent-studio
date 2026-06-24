@@ -10,6 +10,8 @@ export default function HeaderQuestMenu({ disabled }: HeaderQuestMenuProps) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const quests = getQuestCatalog()
+  const basics = quests.filter((q) => q.category === 'basics')
+  const advanced = quests.filter((q) => q.category === 'advanced')
 
   useEffect(() => {
     if (!open) return
@@ -32,6 +34,22 @@ export default function HeaderQuestMenu({ disabled }: HeaderQuestMenuProps) {
     void startQuestWithGuard(questId)
   }
 
+  const renderQuest = (q: (typeof quests)[number]) => (
+    <button
+      key={q.id}
+      type="button"
+      role="menuitem"
+      className={`header-quest-option ${q.featured ? 'header-quest-option--featured' : ''}`}
+      onClick={() => pickQuest(q.id)}
+    >
+      <span className={`header-quest-step ${q.featured ? 'header-quest-step--featured' : ''}`}>{q.step}</span>
+      <span className="header-quest-option-text">
+        <strong>{q.shortLabel}</strong>
+        <span>{q.flow}</span>
+      </span>
+    </button>
+  )
+
   return (
     <div className="header-quest-menu" ref={wrapRef}>
       <button
@@ -51,21 +69,10 @@ export default function HeaderQuestMenu({ disabled }: HeaderQuestMenuProps) {
       {open && (
         <div className="header-quest-dropdown" role="menu">
           <p className="header-quest-dropdown-hint">Learn by doing — progress saves in your browser</p>
-          {quests.map((q) => (
-            <button
-              key={q.id}
-              type="button"
-              role="menuitem"
-              className={`header-quest-option ${q.featured ? 'header-quest-option--featured' : ''}`}
-              onClick={() => pickQuest(q.id)}
-            >
-              <span className={`header-quest-step ${q.featured ? 'header-quest-step--featured' : ''}`}>{q.step}</span>
-              <span className="header-quest-option-text">
-                <strong>{q.shortLabel}</strong>
-                <span>{q.flow}</span>
-              </span>
-            </button>
-          ))}
+          <p className="header-quest-group-label">Basics</p>
+          {basics.map(renderQuest)}
+          <p className="header-quest-group-label">Advanced</p>
+          {advanced.map(renderQuest)}
         </div>
       )}
     </div>

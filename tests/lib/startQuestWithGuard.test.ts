@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import * as tutorialQuests from '../../src/lib/tutorialQuests'
 import { startQuestWithGuard } from '../../src/lib/startQuestWithGuard'
 import { useTutorialStore } from '../../src/stores/tutorialStore'
 import { useWorkflowStore } from '../../src/stores/workflowStore'
@@ -26,5 +27,14 @@ describe('startQuestWithGuard', () => {
     useConfirmStore.getState().respond(true)
     await run
     expect(start).toHaveBeenCalledWith({ resetCanvas: true, questId: 'encoding' })
+  })
+
+  it('falls back to quest id when catalog entry is missing', async () => {
+    vi.spyOn(tutorialQuests, 'getQuestCatalog').mockReturnValue([])
+    useWorkflowStore.getState().setNodes([makeChat('c')])
+    const run = startQuestWithGuard('snack')
+    expect(useConfirmStore.getState().pending?.title).toContain('snack')
+    useConfirmStore.getState().respond(true)
+    await run
   })
 })

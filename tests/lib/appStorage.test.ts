@@ -61,6 +61,17 @@ describe('appStorage', () => {
     expect(hasAgentSetupAdvice()).toBe(false)
   })
 
+  it('clears all quest completion keys', async () => {
+    const { getTutorialCompletedKey, QUEST_IDS } = await import('../../src/lib/tutorialQuests')
+    for (const id of QUEST_IDS) {
+      localStorage.setItem(getTutorialCompletedKey(id), '1')
+    }
+    await clearAppStorageCategory('tutorial-progress')
+    for (const id of QUEST_IDS) {
+      expect(localStorage.getItem(getTutorialCompletedKey(id))).toBeNull()
+    }
+  })
+
   it('clears categories without injected callbacks', async () => {
     await clearAppStorageCategory('api-keys')
     expect(clearAllStoredApiKeys).toHaveBeenCalled()

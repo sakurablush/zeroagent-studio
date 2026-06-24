@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { getSiteStats, GUIDED_QUEST_COUNT } from '../../src/lib/siteStats'
+import { getSiteStats } from '../../src/lib/siteStats'
+import { QUEST_IDS } from '../../src/lib/tutorialQuests'
 import { EXAMPLE_WORKFLOWS } from '../../src/lib/exampleWorkflows'
 import { MANIFEST_TOOLS } from '../../src/tools/manifests/index'
 import { getToolCount, TOOL_REGISTRY } from '../../src/tools/registry'
@@ -17,8 +18,8 @@ describe('siteStats', () => {
     expect(stats.cloudTools).toBe(4)
     expect(stats.customTools).toBe(1)
     expect(stats.paletteBuildingBlocks).toBe(205)
-    expect(stats.guidedQuests).toBe(4)
-    expect(stats.guidedQuests).toBe(GUIDED_QUEST_COUNT)
+    expect(stats.guidedQuests).toBe(8)
+    expect(stats.guidedQuests).toBe(QUEST_IDS.length)
     expect(stats.exampleWorkflows).toBe(EXAMPLE_WORKFLOWS.length)
   })
 

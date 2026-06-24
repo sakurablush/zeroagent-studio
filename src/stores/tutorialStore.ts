@@ -5,12 +5,14 @@ import type { TutorialQuestId } from '../lib/tutorialQuests'
 import {
   getTutorialCompletedKey,
   LEGACY_TUTORIAL_COMPLETED_KEY,
+  QUEST_IDS,
 } from '../lib/tutorialQuests'
 import {
   isStepComplete,
   isSuccessfulAssistantReply,
   type TutorialSnapshot,
 } from '../lib/tutorialValidators'
+import type { AgentNodeData, ToolNodeData } from '../types'
 import { useConnectionStore } from './connectionStore'
 
 export type { TutorialQuestId } from '../lib/tutorialQuests'
@@ -182,6 +184,23 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
         isSuccessfulAssistantReply(assistant.content ?? '', assistant.id)
       ) {
         set({ runFinished: true })
+        return
+      }
+
+      const textOutput = nodes.find(
+        (n) => n.type === 'tool' && (n.data as ToolNodeData).toolType === 'text-output'
+      )
+      if (textOutput && ((textOutput.data as ToolNodeData).outputLog?.length ?? 0) > 0) {
+        set({ runFinished: true })
+        return
+      }
+
+      const agentWithOutput = nodes.some(
+        (n) =>
+          n.type === 'agent' && Boolean((n.data as AgentNodeData).lastOutput?.trim())
+      )
+      if (agentWithOutput) {
+        set({ runFinished: true })
       }
     }
   },
@@ -195,10 +214,9 @@ export function resetTutorialWorkflowAccessorForTests(): void {
 
 export function resetTutorialStorageForTests(): void {
   if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem(getTutorialCompletedKey('snack'))
-    localStorage.removeItem(getTutorialCompletedKey('pipeline'))
-    localStorage.removeItem(getTutorialCompletedKey('encoding'))
-    localStorage.removeItem(getTutorialCompletedKey('parallel'))
+    for (const questId of QUEST_IDS) {
+      localStorage.removeItem(getTutorialCompletedKey(questId))
+    }
     localStorage.removeItem(LEGACY_TUTORIAL_COMPLETED_KEY)
   }
 }

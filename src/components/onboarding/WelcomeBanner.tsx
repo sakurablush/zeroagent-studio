@@ -11,6 +11,8 @@ interface WelcomeBannerProps {
 export default function WelcomeBanner({ onDismiss }: WelcomeBannerProps) {
   const openSettings = useSettingsStore((s) => s.openSettings)
   const quests = getQuestCatalog()
+  const basicsQuests = quests.filter((q) => q.category === 'basics')
+  const advancedCount = quests.length - basicsQuests.length
 
   const startQuest = (questId: TutorialQuestId) => {
     onDismiss()
@@ -41,7 +43,7 @@ export default function WelcomeBanner({ onDismiss }: WelcomeBannerProps) {
       </div>
 
       <div className="welcome-quest-grid">
-        {quests.map((q) => (
+        {basicsQuests.map((q) => (
           <button
             key={q.id}
             type="button"
@@ -55,6 +57,11 @@ export default function WelcomeBanner({ onDismiss }: WelcomeBannerProps) {
           </button>
         ))}
       </div>
+      {advancedCount > 0 && (
+        <p className="welcome-quest-more">
+          +{advancedCount} more in header <strong>Quests</strong> — Writer&apos;s room, URL detective, Voice booth, and Capture desk.
+        </p>
+      )}
 
       <div className="welcome-footer">
         <button type="button" className="welcome-footer-btn" onClick={loadHelloAgent}>
