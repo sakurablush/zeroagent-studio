@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Privacy & keys** panel — unified data inventory, per-category clear, API key management, replayable startup notices.
+- **Launch onboarding** — title splash on every visit; first-visit privacy notice; performance advice dialog (WebLLM warning + free API key links).
+- **Example auto-layout** — topology-based positioning for example workflows; `fitWorkflowView` on load.
 - **Text Output** tool — capture block at the top of Browser tools (subgroup **Output**). Appends a timestamped history on every run, persists in saved workflows, **Run capture** without Chat via sink trigger.
 - **Example workflow** — **Capture only** (Scraper → HTML → Text Output).
 
@@ -22,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Text Output UX** — Run capture disabled until upstream is wired; canvas shows latest capture snippet; sink trigger validates Text Output tool type.
 - **Sink scope** — Run capture runs tool-only upstream chains (excludes Chat/Agent); avoids empty or repeated agent calls.
 - **Capture polish** — inspector feedback after Run capture, confirm before clearing history on tool switch, trim history when lowering max entries, show errors on canvas when log exists.
-- **Run workflow on canvas** — starter tools (Date & Time, generators, scraper with URL, Text Output sink, etc.) and Agents show a **Run workflow** / **Run capture** button above the block; tool trigger runs downstream chains including Agents.
+- **Launch splash** — dedicated overlay styling; empty state and hint bar hidden during onboarding sequence.
 - **Edge animations** — flow highlight persists through the last step (e.g. into Text Output).
 
 ### Tests

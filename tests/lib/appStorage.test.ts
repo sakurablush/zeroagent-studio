@@ -5,6 +5,9 @@ import {
   clearModelCache,
   clearModelCooldowns,
   clearPrivacyConsent,
+  clearAgentSetupAdvice,
+  hasAgentSetupAdvice,
+  markAgentSetupAdvice,
   clearTutorialProgress,
   clearUiPreferences,
   getAppStorageCategory,
@@ -48,6 +51,14 @@ describe('appStorage', () => {
     expect(hasPrivacyConsent()).toBe(false)
   })
 
+  it('tracks agent setup advice', () => {
+    expect(hasAgentSetupAdvice()).toBe(false)
+    markAgentSetupAdvice()
+    expect(hasAgentSetupAdvice()).toBe(true)
+    clearAgentSetupAdvice()
+    expect(hasAgentSetupAdvice()).toBe(false)
+  })
+
   it('clears categories without injected callbacks', async () => {
     await clearAppStorageCategory('api-keys')
     expect(clearAllStoredApiKeys).toHaveBeenCalled()
@@ -69,14 +80,15 @@ describe('appStorage', () => {
   })
 
   it('clears all app data categories', async () => {
-    const { clearAllAppData, hasPrivacyConsent, markPrivacyConsent } = await import(
-      '../../src/lib/appStorage'
-    )
+    const { clearAllAppData, hasPrivacyConsent, markPrivacyConsent, hasAgentSetupAdvice, markAgentSetupAdvice } =
+      await import('../../src/lib/appStorage')
     markPrivacyConsent()
+    markAgentSetupAdvice()
     const clearApiKeys = vi.fn(async () => undefined)
     await clearAllAppData({ clearApiKeys, resetWorkflowCanvas: vi.fn() })
     expect(clearApiKeys).toHaveBeenCalled()
     expect(hasPrivacyConsent()).toBe(false)
+    expect(hasAgentSetupAdvice()).toBe(false)
   })
 
   it('no-ops storage helpers when browser storage is unavailable', () => {
@@ -88,6 +100,9 @@ describe('appStorage', () => {
     expect(hasPrivacyConsent()).toBe(true)
     expect(() => markPrivacyConsent()).not.toThrow()
     expect(() => clearPrivacyConsent()).not.toThrow()
+    expect(() => markAgentSetupAdvice()).not.toThrow()
+    expect(() => clearAgentSetupAdvice()).not.toThrow()
+    expect(hasAgentSetupAdvice()).toBe(true)
     expect(() => clearTutorialProgress()).not.toThrow()
     expect(() => clearUiPreferences()).not.toThrow()
     expect(() => clearModelCache()).not.toThrow()

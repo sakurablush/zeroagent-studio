@@ -173,46 +173,6 @@
   }
 }
 
-.tutorial-finale {
-  position: fixed;
-  inset: 0;
-  z-index: 9100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(10, 10, 11, 0.82);
-  pointer-events: none;
-}
-
-.tutorial-finale-card {
-  text-align: center;
-  padding: 32px 40px;
-}
-
-.tutorial-finale-welcome {
-  font-size: 1rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-
-.tutorial-finale-title {
-  font-size: clamp(2rem, 6vw, 3.2rem);
-  font-weight: 800;
-  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: none;
-  margin-bottom: 12px;
-}
-
-.tutorial-finale-tagline {
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-}
-
 /* Palette highlight during tutorial */
 body.tutorial-active [data-tutorial-target^="palette-"]:not(.tutorial-palette-highlight) {
   opacity: 0.35;

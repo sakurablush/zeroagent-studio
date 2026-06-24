@@ -22,10 +22,11 @@ describe('LaunchTitleSplash', () => {
   it('shows app title and calls onDone after timeout', async () => {
     const onDone = vi.fn()
     render(<LaunchTitleSplash onDone={onDone} />)
+    expect(screen.getByRole('dialog', { name: /ZeroAgent Studio/i })).toBeInTheDocument()
     expect(screen.getByText('ZeroAgent Studio')).toBeInTheDocument()
     expect(onDone).not.toHaveBeenCalled()
     vi.advanceTimersByTime(2800)
-    expect(onDone).toHaveBeenCalled()
+    expect(onDone).toHaveBeenCalledTimes(1)
   })
 
   it('uses shorter timeout when reduced motion is enabled', async () => {

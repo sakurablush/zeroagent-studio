@@ -19,6 +19,7 @@ describe('settingsStore — BYOK keys stay optional', () => {
       isSettingsOpen: false,
       settingsFocus: null,
       privacyConsentOpen: false,
+      agentAdviceOpen: false,
       isLoaded: false,
     })
   })
@@ -84,6 +85,13 @@ describe('settingsStore — BYOK keys stay optional', () => {
     expect(useSettingsStore.getState().privacyConsentOpen).toBe(true)
     useSettingsStore.getState().closePrivacyConsentDialog()
     expect(useSettingsStore.getState().privacyConsentOpen).toBe(false)
+  })
+
+  it('opens agent setup advice dialog for replay', () => {
+    useSettingsStore.getState().openAgentSetupAdviceDialog()
+    expect(useSettingsStore.getState().agentAdviceOpen).toBe(true)
+    useSettingsStore.getState().closeAgentSetupAdviceDialog()
+    expect(useSettingsStore.getState().agentAdviceOpen).toBe(false)
   })
 
   it('opens settings with data and keys focus targets', () => {

@@ -154,7 +154,7 @@ export default function FlowCanvas({ suppressEmptyState = false }: { suppressEmp
         </svg>
       </ReactFlow>
       <CanvasEmptyState hidden={suppressEmptyState} />
-      <CanvasHintBar />
+      <CanvasHintBar hidden={suppressEmptyState} />
     </div>
   )
 }

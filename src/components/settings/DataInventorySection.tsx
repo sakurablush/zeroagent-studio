@@ -16,8 +16,10 @@ function resolveApiKeysStorageLabel(persistence: KeyPersistence): string {
 
 export default function DataInventorySection({
   onReplayPrivacyConsent,
+  onReplayAgentAdvice,
 }: {
   onReplayPrivacyConsent: () => void
+  onReplayAgentAdvice: () => void
 }) {
   const keyPersistence = useSettingsStore((s) => s.keyPersistence)
   const clearApiKeys = useSettingsStore((s) => s.clearApiKeys)
@@ -106,6 +108,9 @@ export default function DataInventorySection({
         </button>
         <button type="button" className="data-inventory-link" onClick={onReplayPrivacyConsent}>
           View startup privacy notice
+        </button>
+        <button type="button" className="data-inventory-link" onClick={onReplayAgentAdvice}>
+          View startup performance advice
         </button>
       </div>
     </section>

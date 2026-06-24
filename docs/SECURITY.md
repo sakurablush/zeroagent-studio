@@ -73,6 +73,7 @@ Workflows with cloud Agents or cloud tools show a **Chat warning** before send (
 | OpenRouter model caches | localStorage | Public model list names (24h TTL) |
 | Model rate-limit cooldowns | sessionStorage | Cleared when tab closes |
 | Privacy consent seen | localStorage | First-launch notice |
+| Agent performance advice seen | localStorage | WebLLM vs API keys notice on first launch |
 
 Manage or wipe categories in **Privacy & keys** (`src/lib/appStorage.ts`). **Clear everything** removes all of the above plus resets the canvas.
 

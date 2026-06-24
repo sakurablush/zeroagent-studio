@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CANVAS_HINT_DISMISSED_KEY, APP_STORAGE_CLEARED_EVENT } from '../../lib/appStorage'
 
-export default function CanvasHintBar() {
+export default function CanvasHintBar({ hidden = false }: { hidden?: boolean }) {
   const [dismissed, setDismissed] = useState(() => {
     if (typeof localStorage === 'undefined') return false
     return localStorage.getItem(CANVAS_HINT_DISMISSED_KEY) === '1'
@@ -18,7 +18,7 @@ export default function CanvasHintBar() {
     return () => window.removeEventListener(APP_STORAGE_CLEARED_EVENT, onStorageCleared)
   }, [])
 
-  if (dismissed) return null
+  if (hidden || dismissed) return null
 
   return (
     <div className="canvas-hint-bar">

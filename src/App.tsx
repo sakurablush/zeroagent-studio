@@ -9,6 +9,7 @@ import ModelLoadBanner from './components/settings/ModelLoadBanner'
 import WelcomeBanner from './components/onboarding/WelcomeBanner'
 import TutorialOverlay from './components/tutorial/TutorialOverlay'
 import PrivacyConsentDialog from './components/privacy/PrivacyConsentDialog'
+import AgentSetupAdviceDialog from './components/privacy/AgentSetupAdviceDialog'
 import ConfirmDialog from './components/dialog/ConfirmDialog'
 import DebugTerminal from './components/debugger/DebugTerminal'
 import GuideHeader from './components/guide/GuideHeader'
@@ -22,6 +23,8 @@ import {
   WELCOME_DISMISSED_KEY,
   hasPrivacyConsent,
   markPrivacyConsent,
+  hasAgentSetupAdvice,
+  markAgentSetupAdvice,
 } from './lib/appStorage'
 import './index.css'
 
@@ -47,6 +50,8 @@ export default function App() {
   const openSettings = useSettingsStore((s) => s.openSettings)
   const privacyConsentOpen = useSettingsStore((s) => s.privacyConsentOpen)
   const closePrivacyConsentDialog = useSettingsStore((s) => s.closePrivacyConsentDialog)
+  const agentAdviceOpen = useSettingsStore((s) => s.agentAdviceOpen)
+  const closeAgentSetupAdviceDialog = useSettingsStore((s) => s.closeAgentSetupAdviceDialog)
   const showLaunchSplash = useTutorialStore((s) => s.showLaunchSplash)
   const showLaunchSplashAction = useTutorialStore((s) => s.showLaunchSplashAction)
   const nodes = useWorkflowStore((s) => s.nodes)
@@ -55,12 +60,27 @@ export default function App() {
   )
   const [onboardingReady, setOnboardingReady] = useState(false)
   const [needsFirstConsent, setNeedsFirstConsent] = useState(false)
+  const [needsFirstAgentAdvice, setNeedsFirstAgentAdvice] = useState(false)
 
   const showPrivacyConsent = privacyConsentOpen || needsFirstConsent
+  const showAgentAdvice =
+    !showPrivacyConsent && (agentAdviceOpen || needsFirstAgentAdvice)
+
+  const proceedAfterOnboardingDialogs = useCallback(() => {
+    if (!hasAgentSetupAdvice()) {
+      setNeedsFirstAgentAdvice(true)
+      return
+    }
+    setOnboardingReady(true)
+  }, [])
 
   const handleLaunchSplashDone = useCallback(() => {
     if (!hasPrivacyConsent()) {
       setNeedsFirstConsent(true)
+      return
+    }
+    if (!hasAgentSetupAdvice()) {
+      setNeedsFirstAgentAdvice(true)
       return
     }
     setOnboardingReady(true)
@@ -70,15 +90,29 @@ export default function App() {
     if (needsFirstConsent) {
       markPrivacyConsent()
       setNeedsFirstConsent(false)
-      setOnboardingReady(true)
+      proceedAfterOnboardingDialogs()
     }
     closePrivacyConsentDialog()
-  }, [needsFirstConsent, closePrivacyConsentDialog])
+  }, [needsFirstConsent, closePrivacyConsentDialog, proceedAfterOnboardingDialogs])
+
+  const finishAgentAdvice = useCallback(() => {
+    if (needsFirstAgentAdvice) {
+      markAgentSetupAdvice()
+      setNeedsFirstAgentAdvice(false)
+      setOnboardingReady(true)
+    }
+    closeAgentSetupAdviceDialog()
+  }, [needsFirstAgentAdvice, closeAgentSetupAdviceDialog])
 
   const handlePrivacyOpenSettings = useCallback(() => {
     finishPrivacyConsent()
     openSettings('data')
   }, [finishPrivacyConsent, openSettings])
+
+  const handleAgentAdviceOpenSettings = useCallback(() => {
+    finishAgentAdvice()
+    openSettings('keys')
+  }, [finishAgentAdvice, openSettings])
 
   const showWelcome =
     route === 'studio' &&
@@ -86,7 +120,11 @@ export default function App() {
     !welcomeDismissed &&
     nodes.length === 0 &&
     !showPrivacyConsent &&
+    !showAgentAdvice &&
     !showLaunchSplash
+
+  const suppressCanvasOnboarding =
+    showWelcome || showLaunchSplash || showPrivacyConsent || showAgentAdvice
 
   useEffect(() => {
     handleGitHubPagesRedirect()
@@ -102,6 +140,9 @@ export default function App() {
       }
       if (!hasPrivacyConsent()) {
         setNeedsFirstConsent(true)
+      }
+      if (!hasAgentSetupAdvice()) {
+        setNeedsFirstAgentAdvice(true)
       }
     }
     window.addEventListener(APP_STORAGE_CLEARED_EVENT, onStorageCleared)
@@ -142,6 +183,15 @@ export default function App() {
           />
         )}
       </AnimatePresence>
+      <AnimatePresence>
+        {showAgentAdvice && (
+          <AgentSetupAdviceDialog
+            key="agent-setup-advice"
+            onAccept={finishAgentAdvice}
+            onOpenSettings={handleAgentAdviceOpenSettings}
+          />
+        )}
+      </AnimatePresence>
       {showWelcome && <WelcomeBanner onDismiss={dismissWelcome} />}
       <motion.main
         className="app-main"
@@ -150,7 +200,7 @@ export default function App() {
         transition={{ duration: 0.5 }}
       >
         <NodePalette />
-        <FlowCanvas suppressEmptyState={showWelcome} />
+        <FlowCanvas suppressEmptyState={suppressCanvasOnboarding} />
         <NodeInspector />
       </motion.main>
       <DebugTerminal />

@@ -136,6 +136,8 @@ See **Guide → Tools explained** in the app for per-tool details. Curated **JSO
 4. Type a question in the Chat box and press **Enter**.
 5. Read the reply in Chat. For a guided tour, try **Snack Investigator** → **Pipeline Apprentice** → **Encoding Chain** → **Parallel Context** from the welcome banner or header **Quests** — or open **Guide** for the full manual.
 
+**First visit:** title splash → privacy notice → performance advice (WebLLM vs free API keys) → optional welcome banner.
+
 **No key?** Transformers.js runs locally on any PC (slower first download). WebLLM is a slow fallback — OpenRouter free tier is the best experience.
 
 **Optional:** Groq or Gemini keys also work with auto-rotation on rate limits. Keys stay in your browser; we never see them.

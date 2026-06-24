@@ -26,6 +26,7 @@ export default function SettingsPanel() {
   const setKeyPersistence = useSettingsStore((s) => s.setKeyPersistence)
   const clearApiKeys = useSettingsStore((s) => s.clearApiKeys)
   const replayPrivacyConsent = useSettingsStore((s) => s.openPrivacyConsentDialog)
+  const replayAgentAdvice = useSettingsStore((s) => s.openAgentSetupAdviceDialog)
   const confirm = useConfirmStore((s) => s.confirm)
   const [savedFlash, setSavedFlash] = useState(false)
 
@@ -125,6 +126,10 @@ export default function SettingsPanel() {
                 onReplayPrivacyConsent={() => {
                   closeSettings()
                   replayPrivacyConsent()
+                }}
+                onReplayAgentAdvice={() => {
+                  closeSettings()
+                  replayAgentAdvice()
                 }}
               />
 

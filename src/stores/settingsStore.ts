@@ -18,6 +18,7 @@ interface SettingsState {
   /** Scroll target when opening Privacy & keys. */
   settingsFocus: SettingsFocus | null
   privacyConsentOpen: boolean
+  agentAdviceOpen: boolean
   isLoaded: boolean
   setApiKey: (provider: keyof ApiKeys, key: string) => void
   setKeyPersistence: (mode: KeyPersistence) => Promise<void>
@@ -28,6 +29,8 @@ interface SettingsState {
   closeSettings: () => void
   openPrivacyConsentDialog: () => void
   closePrivacyConsentDialog: () => void
+  openAgentSetupAdviceDialog: () => void
+  closeAgentSetupAdviceDialog: () => void
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -36,6 +39,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   isSettingsOpen: false,
   settingsFocus: null,
   privacyConsentOpen: false,
+  agentAdviceOpen: false,
   isLoaded: false,
 
   setApiKey: (provider, key) => {
@@ -73,4 +77,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   closeSettings: () => set({ isSettingsOpen: false, settingsFocus: null }),
   openPrivacyConsentDialog: () => set({ privacyConsentOpen: true }),
   closePrivacyConsentDialog: () => set({ privacyConsentOpen: false }),
+  openAgentSetupAdviceDialog: () => set({ agentAdviceOpen: true }),
+  closeAgentSetupAdviceDialog: () => set({ agentAdviceOpen: false }),
 }))

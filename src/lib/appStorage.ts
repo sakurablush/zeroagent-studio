@@ -12,6 +12,7 @@ import {
 export const WELCOME_DISMISSED_KEY = 'zeroagent-welcome-dismissed'
 export const CANVAS_HINT_DISMISSED_KEY = 'zeroagent-canvas-hint-dismissed'
 export const PRIVACY_CONSENT_KEY = 'zeroagent-privacy-consent-accepted'
+export const AGENT_SETUP_ADVICE_KEY = 'zeroagent-agent-setup-advice-seen'
 
 export const APP_STORAGE_CLEARED_EVENT = 'zeroagent-app-storage-cleared'
 
@@ -66,7 +67,7 @@ export const APP_STORAGE_CATEGORIES: AppStorageCategory[] = [
   {
     id: 'ui-preferences',
     label: 'UI choices',
-    description: 'Welcome banner dismissed, canvas hints, and palette accordion state.',
+    description: 'Welcome banner dismissed, canvas hints, palette accordion, and onboarding notices.',
     storageType: 'local',
     securityNote: 'Cosmetic preferences — no workflow or key data.',
     configurable: false,
@@ -127,6 +128,21 @@ export function markPrivacyConsent(): void {
 export function clearPrivacyConsent(): void {
   if (typeof localStorage === 'undefined') return
   localStorage.removeItem(PRIVACY_CONSENT_KEY)
+}
+
+export function hasAgentSetupAdvice(): boolean {
+  if (typeof localStorage === 'undefined') return true
+  return localStorage.getItem(AGENT_SETUP_ADVICE_KEY) === '1'
+}
+
+export function markAgentSetupAdvice(): void {
+  if (typeof localStorage === 'undefined') return
+  localStorage.setItem(AGENT_SETUP_ADVICE_KEY, '1')
+}
+
+export function clearAgentSetupAdvice(): void {
+  if (typeof localStorage === 'undefined') return
+  localStorage.removeItem(AGENT_SETUP_ADVICE_KEY)
 }
 
 function dispatchStorageCleared(categories: AppStorageCategoryId[]): void {
@@ -220,5 +236,6 @@ export async function clearAllAppData(options: ClearCategoryOptions = {}): Promi
     await clearAppStorageCategory(id, options)
   }
   clearPrivacyConsent()
+  clearAgentSetupAdvice()
   dispatchStorageCleared(ids)
 }

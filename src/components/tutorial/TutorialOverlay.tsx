@@ -97,19 +97,20 @@ export default function TutorialOverlay({
     complete()
   }, [complete])
 
-  const handleLaunchDone = useCallback(() => {
+  const handleLaunchSplashDismiss = useCallback(() => {
     dismissLaunchSplash()
-    onLaunchSplashDone?.()
-  }, [dismissLaunchSplash, onLaunchSplashDone])
+  }, [dismissLaunchSplash])
 
   if (typeof document === 'undefined') return null
 
   return createPortal(
     <>
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={onLaunchSplashDone}>
         {showLaunchSplash && (
-          <LaunchTitleSplash key="launch-splash" onDone={handleLaunchDone} />
+          <LaunchTitleSplash key="launch-splash" onDone={handleLaunchSplashDismiss} />
         )}
+      </AnimatePresence>
+      <AnimatePresence>
         {showFinale && <TutorialFinale key="finale" onDone={dismissFinale} />}
       </AnimatePresence>
 

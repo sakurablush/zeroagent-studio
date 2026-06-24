@@ -2043,6 +2043,16 @@ body {
   margin-top: 8px;
 }
 
+.privacy-consent-link-list a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.privacy-consent-link-list a:hover {
+  color: var(--accent-green);
+}
+
 .privacy-consent-note {
   margin: 0 0 18px;
   font-size: 12px;
