@@ -3,9 +3,16 @@ import { getWorkflowStarterKind, workflowStarterLabel } from '../../src/lib/work
 import { makeAgent, makeTool, edgeWithHandles } from '../helpers/graphBuilders'
 
 describe('workflowStarters', () => {
-  it('returns agent for agent nodes', () => {
+  it('returns agent for connected agent nodes', () => {
     const agent = makeAgent('a')
-    expect(getWorkflowStarterKind(agent, [agent], [], {})).toBe('agent')
+    const tool = makeTool('t', 'trim-text')
+    const edges = [edgeWithHandles('e1', 't', 'a', 'out', 'context')]
+    expect(getWorkflowStarterKind(agent, [agent, tool], edges, {})).toBe('agent')
+  })
+
+  it('returns null for orphan agent without wires', () => {
+    const agent = makeAgent('a')
+    expect(getWorkflowStarterKind(agent, [agent], [], {})).toBeNull()
   })
 
   it('returns tool for datetime with downstream chain', () => {

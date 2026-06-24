@@ -19,6 +19,7 @@ import {
   edge,
   edgeWithHandles,
 } from '../helpers/graphBuilders'
+import * as executionScope from '../../src/orchestrator/executionScope'
 
 const mockChat = vi.fn()
 const mockEngine = {
@@ -442,6 +443,20 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
       expect(mockChat).toHaveBeenCalled()
     })
 
+    it('skips flow-edge hold when execution scope is empty', async () => {
+      vi.useFakeTimers()
+      const scopeSpy = vi
+        .spyOn(executionScope, 'resolveExecutionScope')
+        .mockReturnValue(new Set())
+      const agent = makeAgent('a')
+      const orch = new DAGOrchestrator([agent], [], {}, vi.fn())
+      const run = orch.executeWithTrigger({ kind: 'agent', nodeId: 'a' })
+      await vi.runAllTimersAsync()
+      await expect(run).resolves.toBe('')
+      scopeSpy.mockRestore()
+      vi.useRealTimers()
+    })
+
     it('runWorkflow throws when no chat node exists', async () => {
       const agent = makeAgent('a')
       const { runWorkflow } = await import('../../src/orchestrator/dag')
@@ -692,6 +707,15 @@ describe('DAG orchestrator — graph theory & real workflows', () => {
         runWorkflowFromTool([trim, agent], [edgeWithHandles('e1', 't', 'a', 'out', 'context')], 't', {})
       ).rejects.toThrow(/upstream input/i)
       await expect(runWorkflowFromTool([dt], [], 'dt', {})).rejects.toThrow(/downstream/i)
+    })
+
+    it('runWorkflowFromTool rejects locked tools', async () => {
+      const vision = makeTool('v', 'gemini-vision')
+      const agent = makeAgent('a')
+      const edges = [edgeWithHandles('e1', 'v', 'a', 'out', 'context')]
+      await expect(runWorkflowFromTool([vision, agent], edges, 'v', {})).rejects.toThrow(
+        /Configure API keys/i
+      )
     })
 
     it('executeWithTrigger rejects invalid tool trigger node', async () => {

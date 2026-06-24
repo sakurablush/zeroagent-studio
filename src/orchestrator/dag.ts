@@ -246,6 +246,9 @@ export class DAGOrchestrator {
         }
       }
 
+      if (sorted.length > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 350))
+      }
       executionStore.clearFlowingEdges()
 
       const chatReplyBase =
@@ -565,6 +568,9 @@ export async function runWorkflowFromTool(
   }
   const data = toolNode.data as ToolNodeData
   const tool = getTool(data.toolType)
+  if (!isToolAvailableForConfig(tool, apiKeys, data.config)) {
+    throw new Error('Configure API keys or settings before running this workflow')
+  }
   if (!canToolRunWithoutUpstreamInput(tool, data.config)) {
     throw new Error('This tool needs upstream input or configuration before it can start a workflow')
   }

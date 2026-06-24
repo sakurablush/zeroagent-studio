@@ -4,12 +4,16 @@ import { useConfirmStore } from '../../stores/confirmStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useWorkflowStore } from '../../stores/workflowStore'
 import { useExecutionStore } from '../../stores/executionStore'
-import { runWorkflowToSink, runWorkflowFromTool } from '../../orchestrator/dag'
 import { canRunCaptureSink } from '../../orchestrator/executionScope'
 import {
   getWorkflowStarterKind,
   workflowStarterLabel,
 } from '../../lib/workflowStarters'
+import {
+  runWorkflowStarter,
+  formatWorkflowRunResult,
+  formatWorkflowRunError,
+} from '../../lib/workflowRun'
 import {
   listTools,
   getTool,
@@ -65,9 +69,7 @@ export function ToolInspectorFields({
   const [loading, setLoading] = useState(false)
   const [speechListening, setSpeechListening] = useState(false)
   const [speechSpeaking, setSpeechSpeaking] = useState(false)
-  const [captureStatus, setCaptureStatus] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(
-    null
-  )
+  const [runStatus, setRunStatus] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null)
   const captureReady =
     data.toolType === 'text-output' ? canRunCaptureSink(nodeId, nodes, edges) : false
   const hasAnyUpstream =
@@ -111,7 +113,7 @@ export function ToolInspectorFields({
     }
 
     setPreview(null)
-    setCaptureStatus(null)
+    setRunStatus(null)
     updateNodeData(nodeId, {
       toolType: newType,
       config: {},
@@ -159,57 +161,31 @@ export function ToolInspectorFields({
   }
 
   const handleRunWorkflowFromTool = async () => {
-    setCaptureStatus(null)
+    setRunStatus(null)
     try {
-      const result = await runWorkflowFromTool(nodes, edges, nodeId, apiKeys)
-      const trimmed = result.trim()
-      const hasStepErrors = trimmed.includes('⚠ Some workflow steps failed')
-      const preview = trimmed.replace(/\n\n⚠[\s\S]*/, '').slice(0, 240)
-      setCaptureStatus({
-        tone: hasStepErrors ? 'warn' : 'ok',
-        text: preview
-          ? `${hasStepErrors ? 'Partial run' : 'Done'}: ${preview}${result.length > 240 ? '…' : ''}`
-          : hasStepErrors
-            ? 'Workflow finished with errors — see activity log.'
-            : 'Workflow run finished.',
-      })
+      const result = await runWorkflowStarter('tool', nodeId, nodes, edges, apiKeys)
+      setRunStatus(formatWorkflowRunResult(result, 'tool'))
     } catch (err) {
-      setCaptureStatus({
-        tone: 'warn',
-        text: err instanceof Error ? err.message : String(err),
-      })
+      setRunStatus(formatWorkflowRunError(err))
     }
   }
 
   const handleRunCapture = async () => {
-    setCaptureStatus(null)
+    setRunStatus(null)
     try {
-      const result = await runWorkflowToSink(nodes, edges, nodeId, apiKeys)
-      const trimmed = result.trim()
-      const hasStepErrors = trimmed.includes('⚠ Some workflow steps failed')
-      const preview = trimmed.replace(/\n\n⚠[\s\S]*/, '').slice(0, 240)
-      setCaptureStatus({
-        tone: hasStepErrors ? 'warn' : 'ok',
-        text: preview
-          ? `${hasStepErrors ? 'Partial capture' : 'Captured'}: ${preview}${result.length > 240 ? '…' : ''}`
-          : hasStepErrors
-            ? 'Capture finished with errors — see activity log.'
-            : 'Capture run finished.',
-      })
+      const result = await runWorkflowStarter('sink', nodeId, nodes, edges, apiKeys)
+      setRunStatus(formatWorkflowRunResult(result, 'sink'))
     } catch (err) {
-      setCaptureStatus({
-        tone: 'warn',
-        text: err instanceof Error ? err.message : String(err),
-      })
+      setRunStatus(formatWorkflowRunError(err))
     }
   }
 
   const handleCopyOutputLog = async () => {
     try {
       await navigator.clipboard.writeText(formatOutputLogForCopy(data.outputLog))
-      setCaptureStatus({ tone: 'ok', text: 'Copied to clipboard.' })
+      setRunStatus({ tone: 'ok', text: 'Copied to clipboard.' })
     } catch {
-      setCaptureStatus({ tone: 'warn', text: 'Copy failed — check clipboard permission.' })
+      setRunStatus({ tone: 'warn', text: 'Copy failed — check clipboard permission.' })
     }
   }
 
@@ -264,6 +240,11 @@ export function ToolInspectorFields({
               Wire <strong>In</strong> from upstream tools or <strong>Agent Out</strong>. Each run appends
               here — <strong>Run capture</strong> is for tool-only chains without Chat.
             </>
+          ) : starterKind === 'tool' ? (
+            <>
+              Wire <strong>Out</strong> downstream to chain tools or Agents. This tool can start a workflow
+              without upstream input.
+            </>
           ) : (
             <>
               Connect <strong>Out → Agent Context</strong>. Runs in parallel with other context blocks.
@@ -285,6 +266,12 @@ export function ToolInspectorFields({
               Runs this tool and everything wired downstream (including Agents).
             </p>
           </>
+        )}
+
+        {runStatus && starterKind === 'tool' && (
+          <p className={`inspector-hint ${runStatus.tone === 'warn' ? 'inspector-warn' : ''}`}>
+            {runStatus.text}
+          </p>
         )}
 
         {data.toolType === 'text-output' && (
@@ -315,11 +302,9 @@ export function ToolInspectorFields({
                 )}
               </p>
             )}
-            {captureStatus && (
-              <p
-                className={`inspector-hint ${captureStatus.tone === 'warn' ? 'inspector-warn' : ''}`}
-              >
-                {captureStatus.text}
+            {runStatus && (
+              <p className={`inspector-hint ${runStatus.tone === 'warn' ? 'inspector-warn' : ''}`}>
+                {runStatus.text}
               </p>
             )}
             <label>

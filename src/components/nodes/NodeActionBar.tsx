@@ -1,15 +1,13 @@
 import { useWorkflowStore } from '../../stores/workflowStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useExecutionStore } from '../../stores/executionStore'
-import {
-  runWorkflowFromAgent,
-  runWorkflowFromTool,
-  runWorkflowToSink,
-} from '../../orchestrator/dag'
+import { useDebugStore } from '../../stores/debugStore'
 import {
   getWorkflowStarterKind,
   workflowStarterLabel,
+  workflowStarterHint,
 } from '../../lib/workflowStarters'
+import { runWorkflowStarter, formatWorkflowRunError } from '../../lib/workflowRun'
 
 export function NodeActionBar({
   nodeId,
@@ -23,6 +21,7 @@ export function NodeActionBar({
   const deleteNode = useWorkflowStore((s) => s.deleteNode)
   const apiKeys = useSettingsStore((s) => s.apiKeys)
   const isRunning = useExecutionStore((s) => s.isRunning)
+  const addLog = useDebugStore((s) => s.addLog)
 
   const node = nodes.find((n) => n.id === nodeId)
   const starterKind = node ? getWorkflowStarterKind(node, nodes, edges, apiKeys) : null
@@ -34,15 +33,10 @@ export function NodeActionBar({
   const handleRun = async () => {
     if (!starterKind || isRunning) return
     try {
-      if (starterKind === 'agent') {
-        await runWorkflowFromAgent(nodes, edges, nodeId, apiKeys)
-      } else if (starterKind === 'tool') {
-        await runWorkflowFromTool(nodes, edges, nodeId, apiKeys)
-      } else {
-        await runWorkflowToSink(nodes, edges, nodeId, apiKeys)
-      }
-    } catch {
-      // Errors surface in debug log and node lastOutput from orchestrator
+      await runWorkflowStarter(starterKind, nodeId, nodes, edges, apiKeys)
+    } catch (err) {
+      const status = formatWorkflowRunError(err)
+      addLog({ level: 'error', source: 'Workflow', message: status.text })
     }
   }
 
@@ -53,7 +47,7 @@ export function NodeActionBar({
           type="button"
           className="node-run-workflow-btn"
           disabled={isRunning}
-          title={workflowStarterLabel(starterKind)}
+          title={workflowStarterHint(starterKind)}
           onClick={(e) => {
             e.stopPropagation()
             void handleRun()
