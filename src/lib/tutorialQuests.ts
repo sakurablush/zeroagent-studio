@@ -107,7 +107,7 @@ export const SNACK_QUEST_STEPS: TutorialStep[] = [
   {
     id: 'epilogue',
     title: 'Case Closed — For Now',
-    body: 'You built a real multi-step AI workflow. Ready for more? Try **Pipeline** or **Encoding** quests from the header. For faster runs, add a free **OpenRouter** key (**Keys** in the header). Remix the flow, read the **Guide**, or contribute on GitHub.',
+    body: 'You built a real multi-step AI workflow. Ready for more? Try **Pipeline** or **Encoding** quests from the header. For faster runs, add a free **OpenRouter** key (**Privacy & keys** in the header). Remix the flow, read the **Guide**, or contribute on GitHub.',
     placement: 'center',
     advance: 'manual',
   },

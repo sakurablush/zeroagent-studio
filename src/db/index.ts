@@ -34,6 +34,10 @@ export async function deleteWorkflow(id: number): Promise<void> {
   await db.workflows.delete(id)
 }
 
+export async function clearAllWorkflows(): Promise<void> {
+  await db.workflows.clear()
+}
+
 export async function saveApiKeys(apiKeys: ApiKeys): Promise<void> {
   await db.settings.put({ id: 'api-keys', apiKeys })
 }

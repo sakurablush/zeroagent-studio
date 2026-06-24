@@ -9,20 +9,25 @@ import {
   saveKeyPersistencePreference,
 } from '../lib/keyStorage'
 
+export type SettingsFocus = 'privacy' | 'data' | 'keys'
+
 interface SettingsState {
   apiKeys: ApiKeys
   keyPersistence: KeyPersistence
   isSettingsOpen: boolean
-  /** Scroll target when opening Keys (e.g. privacy section). */
-  settingsFocus: 'privacy' | null
+  /** Scroll target when opening Privacy & keys. */
+  settingsFocus: SettingsFocus | null
+  privacyConsentOpen: boolean
   isLoaded: boolean
   setApiKey: (provider: keyof ApiKeys, key: string) => void
   setKeyPersistence: (mode: KeyPersistence) => Promise<void>
   clearApiKeys: () => Promise<void>
   loadSettings: () => Promise<void>
   saveSettings: () => Promise<void>
-  openSettings: (focus?: 'privacy') => void
+  openSettings: (focus?: SettingsFocus) => void
   closeSettings: () => void
+  openPrivacyConsentDialog: () => void
+  closePrivacyConsentDialog: () => void
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -30,6 +35,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   keyPersistence: 'session',
   isSettingsOpen: false,
   settingsFocus: null,
+  privacyConsentOpen: false,
   isLoaded: false,
 
   setApiKey: (provider, key) => {
@@ -65,4 +71,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   openSettings: (focus) => set({ isSettingsOpen: true, settingsFocus: focus ?? null }),
   closeSettings: () => set({ isSettingsOpen: false, settingsFocus: null }),
+  openPrivacyConsentDialog: () => set({ privacyConsentOpen: true }),
+  closePrivacyConsentDialog: () => set({ privacyConsentOpen: false }),
 }))

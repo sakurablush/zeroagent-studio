@@ -80,9 +80,9 @@ Works on Cloudflare Pages, Netlify Drop, Surge, school web space, or a USB stick
 ## Verifying a deploy
 
 1. Open the live URL.
-2. Click **Free Demo** — Chat and Agent appear, connected.
+2. Click **Examples → Hello, Agent** — Chat and Agent appear, connected.
 3. Open **Guide** — sections load, table of contents scrolls.
-4. **Keys** panel — session storage is the default.
+4. **Privacy & keys** panel — session storage is the default.
 5. DevTools → Application — workflows in IndexedDB; keys in sessionStorage
    unless “Remember on this device” is enabled.
 

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useState, useCallback } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import Header from './components/header/Header'
 import NodePalette from './components/sidebar/NodePalette'
 import NodeInspector from './components/inspector/NodeInspector'
@@ -8,16 +8,22 @@ import SettingsPanel from './components/settings/SettingsPanel'
 import ModelLoadBanner from './components/settings/ModelLoadBanner'
 import WelcomeBanner from './components/onboarding/WelcomeBanner'
 import TutorialOverlay from './components/tutorial/TutorialOverlay'
+import PrivacyConsentDialog from './components/privacy/PrivacyConsentDialog'
 import ConfirmDialog from './components/dialog/ConfirmDialog'
 import DebugTerminal from './components/debugger/DebugTerminal'
 import GuideHeader from './components/guide/GuideHeader'
 import GuidePage from './components/guide/GuidePage'
 import { useSettingsStore } from './stores/settingsStore'
 import { useWorkflowStore } from './stores/workflowStore'
+import { useTutorialStore } from './stores/tutorialStore'
 import { useAppRoute } from './hooks/useAppRoute'
+import {
+  APP_STORAGE_CLEARED_EVENT,
+  WELCOME_DISMISSED_KEY,
+  hasPrivacyConsent,
+  markPrivacyConsent,
+} from './lib/appStorage'
 import './index.css'
-
-const WELCOME_DISMISSED_KEY = 'zeroagent-welcome-dismissed'
 
 function handleGitHubPagesRedirect() {
   const params = new URLSearchParams(window.location.search)
@@ -38,17 +44,69 @@ function handleGitHubPagesRedirect() {
 export default function App() {
   const route = useAppRoute()
   const loadSettings = useSettingsStore((s) => s.loadSettings)
+  const openSettings = useSettingsStore((s) => s.openSettings)
+  const privacyConsentOpen = useSettingsStore((s) => s.privacyConsentOpen)
+  const closePrivacyConsentDialog = useSettingsStore((s) => s.closePrivacyConsentDialog)
+  const showLaunchSplash = useTutorialStore((s) => s.showLaunchSplash)
+  const showLaunchSplashAction = useTutorialStore((s) => s.showLaunchSplashAction)
   const nodes = useWorkflowStore((s) => s.nodes)
   const [welcomeDismissed, setWelcomeDismissed] = useState(
     () => localStorage.getItem(WELCOME_DISMISSED_KEY) === '1'
   )
+  const [onboardingReady, setOnboardingReady] = useState(false)
+  const [needsFirstConsent, setNeedsFirstConsent] = useState(false)
 
-  const showWelcome = route === 'studio' && !welcomeDismissed && nodes.length === 0
+  const showPrivacyConsent = privacyConsentOpen || needsFirstConsent
+
+  const handleLaunchSplashDone = useCallback(() => {
+    if (!hasPrivacyConsent()) {
+      setNeedsFirstConsent(true)
+      return
+    }
+    setOnboardingReady(true)
+  }, [])
+
+  const finishPrivacyConsent = useCallback(() => {
+    if (needsFirstConsent) {
+      markPrivacyConsent()
+      setNeedsFirstConsent(false)
+      setOnboardingReady(true)
+    }
+    closePrivacyConsentDialog()
+  }, [needsFirstConsent, closePrivacyConsentDialog])
+
+  const handlePrivacyOpenSettings = useCallback(() => {
+    finishPrivacyConsent()
+    openSettings('data')
+  }, [finishPrivacyConsent, openSettings])
+
+  const showWelcome =
+    route === 'studio' &&
+    onboardingReady &&
+    !welcomeDismissed &&
+    nodes.length === 0 &&
+    !showPrivacyConsent &&
+    !showLaunchSplash
 
   useEffect(() => {
     handleGitHubPagesRedirect()
     loadSettings()
-  }, [loadSettings])
+    showLaunchSplashAction()
+  }, [loadSettings, showLaunchSplashAction])
+
+  useEffect(() => {
+    const onStorageCleared = (event: Event) => {
+      const detail = (event as CustomEvent<{ categories: string[] }>).detail
+      if (detail.categories.includes('ui-preferences')) {
+        setWelcomeDismissed(false)
+      }
+      if (!hasPrivacyConsent()) {
+        setNeedsFirstConsent(true)
+      }
+    }
+    window.addEventListener(APP_STORAGE_CLEARED_EVENT, onStorageCleared)
+    return () => window.removeEventListener(APP_STORAGE_CLEARED_EVENT, onStorageCleared)
+  }, [])
 
   const dismissWelcome = () => {
     localStorage.setItem(WELCOME_DISMISSED_KEY, '1')
@@ -62,6 +120,8 @@ export default function App() {
         <div className="bg-grid" />
         <GuideHeader />
         <GuidePage />
+        <SettingsPanel />
+        <ConfirmDialog />
       </div>
     )
   }
@@ -72,10 +132,17 @@ export default function App() {
       <div className="bg-grid" />
       <Header />
       <ModelLoadBanner />
-      <TutorialOverlay />
-      {showWelcome && (
-        <WelcomeBanner onDismiss={dismissWelcome} />
-      )}
+      <TutorialOverlay onLaunchSplashDone={handleLaunchSplashDone} />
+      <AnimatePresence>
+        {showPrivacyConsent && (
+          <PrivacyConsentDialog
+            key="privacy-consent"
+            onAccept={finishPrivacyConsent}
+            onOpenSettings={handlePrivacyOpenSettings}
+          />
+        )}
+      </AnimatePresence>
+      {showWelcome && <WelcomeBanner onDismiss={dismissWelcome} />}
       <motion.main
         className="app-main"
         initial={{ opacity: 0 }}

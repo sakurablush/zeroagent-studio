@@ -1,7 +1,6 @@
 import { useSettingsStore } from '../../stores/settingsStore'
 import { navigateTo } from '../../lib/appRoute'
-import { runWithDiscardGuard } from '../../lib/workflowGuard'
-import { loadFreeDemoCanvas } from '../../lib/freeDemo'
+import { requestLoadQuickStartExample } from '../../lib/exampleWorkflowLoad'
 import { getQuestCatalog, type TutorialQuestId } from '../../lib/tutorialQuests'
 import { startQuestWithGuard } from '../../lib/startQuestWithGuard'
 
@@ -18,18 +17,8 @@ export default function WelcomeBanner({ onDismiss }: WelcomeBannerProps) {
     void startQuestWithGuard(questId)
   }
 
-  const startFreeDemo = () => {
-    void runWithDiscardGuard(
-      () => {
-        loadFreeDemoCanvas('welcome')
-        onDismiss()
-      },
-      {
-        title: 'Load Free Demo?',
-        message: 'This replaces your current canvas with a pre-wired Chat and Agent.',
-        confirmLabel: 'Load demo',
-      }
-    )
+  const loadHelloAgent = () => {
+    void requestLoadQuickStartExample(onDismiss)
   }
 
   return (
@@ -42,8 +31,8 @@ export default function WelcomeBanner({ onDismiss }: WelcomeBannerProps) {
           <h2 className="welcome-title">You deserve AI that doesn&apos;t cost money</h2>
           <p className="welcome-text">
             Start with <strong>Transformers.js</strong> — no key needed — or paste a free{' '}
-            <strong>OpenRouter</strong> key for faster replies. Guided quests teach you step by step;
-            everything runs in your browser, $0 to start.
+            <strong>OpenRouter</strong> key for faster replies. Try header <strong>Examples</strong> for
+            ready-made flows, or pick a guided quest below — everything runs in your browser, $0 to start.
           </p>
         </div>
         <button type="button" className="welcome-close" onClick={onDismiss} aria-label="Dismiss welcome">
@@ -68,8 +57,8 @@ export default function WelcomeBanner({ onDismiss }: WelcomeBannerProps) {
       </div>
 
       <div className="welcome-footer">
-        <button type="button" className="welcome-footer-btn" onClick={startFreeDemo}>
-          Skip to free demo
+        <button type="button" className="welcome-footer-btn" onClick={loadHelloAgent}>
+          Try Hello, Agent
         </button>
         <span className="welcome-footer-dot" aria-hidden>
           ·

@@ -11,14 +11,21 @@ import TutorialSpotlight from './TutorialSpotlight'
 import TutorialTooltip from './TutorialTooltip'
 import TutorialArrow from './TutorialArrow'
 import TutorialFinale from './TutorialFinale'
+import LaunchTitleSplash from '../launch/LaunchTitleSplash'
 import { useTutorialTargetRect } from './useTutorialTargetRect'
 import './tutorial.css'
 
-export default function TutorialOverlay() {
+export default function TutorialOverlay({
+  onLaunchSplashDone,
+}: {
+  onLaunchSplashDone?: () => void
+}) {
   const questId = useTutorialStore((s) => s.questId)
   const active = useTutorialStore((s) => s.active)
   const stepIndex = useTutorialStore((s) => s.stepIndex)
   const showFinale = useTutorialStore((s) => s.showFinale)
+  const showLaunchSplash = useTutorialStore((s) => s.showLaunchSplash)
+  const dismissLaunchSplash = useTutorialStore((s) => s.dismissLaunchSplash)
   const runFinished = useTutorialStore((s) => s.runFinished)
   const next = useTutorialStore((s) => s.next)
   const skip = useTutorialStore((s) => s.skip)
@@ -90,11 +97,19 @@ export default function TutorialOverlay() {
     complete()
   }, [complete])
 
+  const handleLaunchDone = useCallback(() => {
+    dismissLaunchSplash()
+    onLaunchSplashDone?.()
+  }, [dismissLaunchSplash, onLaunchSplashDone])
+
   if (typeof document === 'undefined') return null
 
   return createPortal(
     <>
       <AnimatePresence>
+        {showLaunchSplash && (
+          <LaunchTitleSplash key="launch-splash" onDone={handleLaunchDone} />
+        )}
         {showFinale && <TutorialFinale key="finale" onDone={dismissFinale} />}
       </AnimatePresence>
 

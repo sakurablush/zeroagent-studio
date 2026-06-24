@@ -180,7 +180,7 @@ export default function NodeInspector() {
         {brainSetupMessage && (
           <InspectorSetupNotice
             message={brainSetupMessage}
-            onOpenKeys={() => openSettings()}
+            onOpenPrivacyKeys={() => openSettings('keys')}
             onOpenPrivacy={
               data.brain === 'openrouter' || data.brain === 'groq' || data.brain === 'gemini'
                 ? () => openSettings('privacy')
@@ -194,7 +194,7 @@ export default function NodeInspector() {
             <p className="inspector-safety-title">Cloud engine — data leaves your browser</p>
             <p className="inspector-safety-summary">
               Everything wired into this Agent (files, web pages, clipboard text) is sent to your chosen
-              provider using your API key. Open <strong>Keys → Privacy &amp; cloud providers</strong> for
+              provider using your API key. Open <strong>Privacy &amp; keys → Privacy &amp; cloud providers</strong> for
               official per-provider settings and risks. Do not send secrets you would not paste into their chat.
             </p>
           </aside>

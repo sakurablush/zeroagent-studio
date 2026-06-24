@@ -33,7 +33,7 @@ describe('WelcomeBanner', () => {
     expect(screen.getByText(/Pipeline Apprentice/i)).toBeInTheDocument()
     expect(screen.getByText(/Encoding Chain/i)).toBeInTheDocument()
     expect(screen.getByText(/Parallel Context/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Skip to free demo/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Try Hello, Agent/i })).toBeInTheDocument()
   })
 
   it('starts quests via startQuestWithGuard', async () => {
@@ -50,10 +50,11 @@ describe('WelcomeBanner', () => {
     expect(onDismiss).toHaveBeenCalled()
   })
 
-  it('loads free demo and dismisses', () => {
+  it('loads hello agent example and dismisses', () => {
     render(<WelcomeBanner onDismiss={onDismiss} />)
-    fireEvent.click(screen.getByRole('button', { name: /Skip to free demo/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Try Hello, Agent/i }))
     expect(useWorkflowStore.getState().nodes).toHaveLength(2)
+    expect(useWorkflowStore.getState().workflowName).toContain('Hello, Agent')
     expect(onDismiss).toHaveBeenCalled()
   })
 })

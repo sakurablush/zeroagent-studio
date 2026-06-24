@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { addPaletteNodeAt } from '../../lib/addPaletteNode'
 import { getViewportCenterPosition } from '../../lib/flowCanvasRegistry'
@@ -24,6 +24,7 @@ import {
   resolvePaletteCollapsedSections,
   isPaletteSectionCollapsed,
 } from '../../lib/paletteCollapse'
+import { APP_STORAGE_CLEARED_EVENT } from '../../lib/appStorage'
 import { PaletteAccordionSection } from './PaletteAccordionSection'
 
 const CORE_ITEMS = [
@@ -95,6 +96,17 @@ export default function NodePalette() {
       writePaletteCollapsedSections(next)
       return next
     })
+  }, [])
+
+  useEffect(() => {
+    const onStorageCleared = (event: Event) => {
+      const detail = (event as CustomEvent<{ categories: string[] }>).detail
+      if (detail.categories.includes('ui-preferences')) {
+        setCollapsedSections(new Set())
+      }
+    }
+    window.addEventListener(APP_STORAGE_CLEARED_EVENT, onStorageCleared)
+    return () => window.removeEventListener(APP_STORAGE_CLEARED_EVENT, onStorageCleared)
   }, [])
 
   const onDragStart = (e: React.DragEvent, type: string) => {

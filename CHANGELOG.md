@@ -41,8 +41,8 @@ First public open-source release of ZeroAgent Studio.
 - **Example workflows** — parallel context, serial chains, tool-only flows, research stack, scraper cleanup.
 - **Curated tools** — Parse URL, Fetch JSON, plus browser essentials (File Reader, Web Scraper, Speech, JSON Tool, …).
 - **AI engines** — OpenRouter (recommended), Transformers.js, WebLLM, Groq, Gemini with auto-rotation on limits.
-- **Intelligent setup** — Cloud engines, models, and palette tools stay visible but **locked** until configured; inspector **Setup required** banners with **Open Keys**.
-- **Privacy & cloud providers** — Keys panel checklist per vendor; chat warning when cloud paths are active.
+- **Intelligent setup** — Cloud engines, models, and palette tools stay visible but **locked** until configured; inspector **Setup required** banners with **Privacy & keys**.
+- **Privacy & cloud providers** — Privacy & keys panel checklist per vendor; chat warning when cloud paths are active.
 - **Import / export** — `.zeroagent.json` workflows with discard guards on destructive actions.
 - **API key storage** — Session storage default; opt-in persistent storage on device.
 - **In-app Guide** — Full manual at `#/guide`, including privacy, open-source support with copyable crypto addresses, and staying-safe sections.

@@ -4,6 +4,7 @@ import {
   saveWorkflow,
   loadWorkflows,
   deleteWorkflow,
+  clearAllWorkflows,
   saveApiKeys,
   loadApiKeys,
   deleteApiKeys,
@@ -108,5 +109,25 @@ describe('IndexedDB — offline persistence for users without servers', () => {
 
     const list = await loadWorkflows()
     expect(list[0].name).toBe('New')
+  })
+
+  it('clearAllWorkflows removes every saved workflow', async () => {
+    await saveWorkflow({
+      name: 'One',
+      nodes: [],
+      edges: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+    await saveWorkflow({
+      name: 'Two',
+      nodes: [],
+      edges: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+    expect((await loadWorkflows()).length).toBe(2)
+    await clearAllWorkflows()
+    expect(await loadWorkflows()).toEqual([])
   })
 })

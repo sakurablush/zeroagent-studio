@@ -1,5 +1,6 @@
 import { TOOL_REGISTRY, getToolCount } from '../tools/registry'
 import { MANIFEST_TOOLS } from '../tools/manifests/index'
+import { EXAMPLE_WORKFLOWS } from './exampleWorkflows'
 
 /** Number of interactive guided quests (Snack, Pipeline, Encoding, Parallel). */
 export const GUIDED_QUEST_COUNT = 4
@@ -15,6 +16,7 @@ export interface SiteStats {
   /** Chat + Agent + registry tools — everything draggable from the palette. */
   paletteBuildingBlocks: number
   guidedQuests: number
+  exampleWorkflows: number
 }
 
 /**
@@ -38,5 +40,6 @@ export function getSiteStats(): SiteStats {
     customTools,
     paletteBuildingBlocks: totalTools + 2,
     guidedQuests: GUIDED_QUEST_COUNT,
+    exampleWorkflows: EXAMPLE_WORKFLOWS.length,
   }
 }

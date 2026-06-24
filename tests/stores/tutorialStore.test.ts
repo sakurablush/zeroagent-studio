@@ -16,6 +16,7 @@ describe('tutorialStore', () => {
       questId: 'snack',
       stepIndex: 0,
       showFinale: false,
+      showLaunchSplash: false,
       runAttempted: false,
       runFinished: false,
     })
@@ -286,5 +287,12 @@ describe('tutorialStore', () => {
       configurable: true,
       writable: true,
     })
+  })
+
+  it('shows and dismisses launch splash independently from quest finale', () => {
+    useTutorialStore.getState().showLaunchSplashAction()
+    expect(useTutorialStore.getState().showLaunchSplash).toBe(true)
+    useTutorialStore.getState().dismissLaunchSplash()
+    expect(useTutorialStore.getState().showLaunchSplash).toBe(false)
   })
 })

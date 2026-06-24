@@ -52,12 +52,12 @@ describe('CanvasEmptyState', () => {
     expect(start).toHaveBeenCalledWith({ resetCanvas: true, questId: 'snack' })
   })
 
-  it('loads free demo workflow', () => {
+  it('loads hello agent example', () => {
     render(<CanvasEmptyState />)
-    fireEvent.click(screen.getByText('Free demo'))
+    fireEvent.click(screen.getByRole('button', { name: 'Hello, Agent' }))
     expect(useWorkflowStore.getState().nodes).toHaveLength(2)
     expect(useWorkflowStore.getState().edges).toHaveLength(1)
-    expect(useWorkflowStore.getState().workflowName).toBe('Free Demo — $0')
+    expect(useWorkflowStore.getState().workflowName).toContain('Hello, Agent')
   })
 
   it('opens the guide from ghost action', () => {

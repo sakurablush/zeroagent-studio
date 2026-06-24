@@ -18,6 +18,7 @@ describe('settingsStore — BYOK keys stay optional', () => {
       keyPersistence: 'session',
       isSettingsOpen: false,
       settingsFocus: null,
+      privacyConsentOpen: false,
       isLoaded: false,
     })
   })
@@ -71,8 +72,22 @@ describe('settingsStore — BYOK keys stay optional', () => {
     useSettingsStore.getState().openSettings('privacy')
     expect(useSettingsStore.getState().isSettingsOpen).toBe(true)
     expect(useSettingsStore.getState().settingsFocus).toBe('privacy')
+    useSettingsStore.getState().openSettings('data')
+    expect(useSettingsStore.getState().settingsFocus).toBe('data')
     useSettingsStore.getState().closeSettings()
     expect(useSettingsStore.getState().isSettingsOpen).toBe(false)
     expect(useSettingsStore.getState().settingsFocus).toBeNull()
+  })
+
+  it('opens privacy consent dialog for replay', () => {
+    useSettingsStore.getState().openPrivacyConsentDialog()
+    expect(useSettingsStore.getState().privacyConsentOpen).toBe(true)
+    useSettingsStore.getState().closePrivacyConsentDialog()
+    expect(useSettingsStore.getState().privacyConsentOpen).toBe(false)
+  })
+
+  it('opens settings with data and keys focus targets', () => {
+    useSettingsStore.getState().openSettings('keys')
+    expect(useSettingsStore.getState().settingsFocus).toBe('keys')
   })
 })

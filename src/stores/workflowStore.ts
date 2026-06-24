@@ -17,6 +17,7 @@ import {
 } from '../lib/connectionValidation'
 import { useConnectionStore } from './connectionStore'
 import { useDebugStore } from './debugStore'
+import { fitWorkflowView } from '../lib/flowCanvasRegistry'
 
 interface WorkflowState {
   nodes: Node[]
@@ -132,6 +133,7 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
         workflowName: workflow.name,
         isDirty: false,
       })
+      fitWorkflowView()
     }
   },
 
@@ -209,5 +211,6 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       source: 'Workflow',
       message: `Imported "${applied.name}" (${applied.nodes.length} blocks)`,
     })
+    fitWorkflowView()
   },
 }))

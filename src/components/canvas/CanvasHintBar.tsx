@@ -1,12 +1,22 @@
-import { useState } from 'react'
-
-const HINT_KEY = 'zeroagent-canvas-hint-dismissed'
+import { useEffect, useState } from 'react'
+import { CANVAS_HINT_DISMISSED_KEY, APP_STORAGE_CLEARED_EVENT } from '../../lib/appStorage'
 
 export default function CanvasHintBar() {
   const [dismissed, setDismissed] = useState(() => {
     if (typeof localStorage === 'undefined') return false
-    return localStorage.getItem(HINT_KEY) === '1'
+    return localStorage.getItem(CANVAS_HINT_DISMISSED_KEY) === '1'
   })
+
+  useEffect(() => {
+    const onStorageCleared = (event: Event) => {
+      const detail = (event as CustomEvent<{ categories: string[] }>).detail
+      if (detail.categories.includes('ui-preferences')) {
+        setDismissed(false)
+      }
+    }
+    window.addEventListener(APP_STORAGE_CLEARED_EVENT, onStorageCleared)
+    return () => window.removeEventListener(APP_STORAGE_CLEARED_EVENT, onStorageCleared)
+  }, [])
 
   if (dismissed) return null
 
@@ -19,7 +29,7 @@ export default function CanvasHintBar() {
         aria-label="Dismiss hint"
         onClick={() => {
           setDismissed(true)
-          localStorage.setItem(HINT_KEY, '1')
+          localStorage.setItem(CANVAS_HINT_DISMISSED_KEY, '1')
         }}
       >
         ✕

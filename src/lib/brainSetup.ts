@@ -24,11 +24,11 @@ export function getBrainSetupMessage(brain: BrainType, apiKeys: ApiKeys = {}): s
 
   switch (brain) {
     case 'openrouter':
-      return 'No OpenRouter key saved. Open Keys and paste a free key from openrouter.ai/keys — or choose Transformers.js ($0, no key).'
+      return 'No OpenRouter key saved. Open Privacy & keys and paste a free key from openrouter.ai/keys — or choose Transformers.js ($0, no key).'
     case 'groq':
-      return 'No Groq key saved. Open Keys and paste one from console.groq.com (free tier).'
+      return 'No Groq key saved. Open Privacy & keys and paste one from console.groq.com (free tier).'
     case 'gemini':
-      return 'No Gemini key saved. Open Keys and paste one from aistudio.google.com (free tier).'
+      return 'No Gemini key saved. Open Privacy & keys and paste one from aistudio.google.com (free tier).'
     case 'local':
       return 'WebGPU is not available in this browser. Use Transformers.js for local AI, or try Chrome/Edge on a device with graphics acceleration.'
     default:

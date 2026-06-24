@@ -1,10 +1,10 @@
 export function InspectorSetupNotice({
   message,
-  onOpenKeys,
+  onOpenPrivacyKeys,
   onOpenPrivacy,
 }: {
   message: string
-  onOpenKeys?: () => void
+  onOpenPrivacyKeys?: () => void
   onOpenPrivacy?: () => void
 }) {
   return (
@@ -13,11 +13,11 @@ export function InspectorSetupNotice({
         Setup required
       </p>
       <p className="inspector-setup-notice-body">{message}</p>
-      {(onOpenKeys || onOpenPrivacy) && (
+      {(onOpenPrivacyKeys || onOpenPrivacy) && (
         <div className="inspector-setup-notice-actions">
-          {onOpenKeys && (
-            <button type="button" className="inspector-setup-notice-btn" onClick={onOpenKeys}>
-              Open Keys
+          {onOpenPrivacyKeys && (
+            <button type="button" className="inspector-setup-notice-btn" onClick={onOpenPrivacyKeys}>
+              Open Privacy &amp; keys
             </button>
           )}
           {onOpenPrivacy && (

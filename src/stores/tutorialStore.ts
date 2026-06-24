@@ -23,6 +23,7 @@ export interface TutorialState {
   questId: TutorialQuestId
   stepIndex: number
   showFinale: boolean
+  showLaunchSplash: boolean
   runAttempted: boolean
   runFinished: boolean
   start: (options?: { resetCanvas?: boolean; questId?: TutorialQuestId }) => void
@@ -30,6 +31,8 @@ export interface TutorialState {
   skip: () => void
   complete: () => void
   dismissFinale: () => void
+  showLaunchSplashAction: () => void
+  dismissLaunchSplash: () => void
   checkAutoAdvance: (snapshot: Omit<TutorialSnapshot, 'runAttempted' | 'runFinished'>) => void
   trackExecution: (isRunning: boolean, nodes: Node[]) => void
   isCompleted: (questId?: TutorialQuestId) => boolean
@@ -82,6 +85,7 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
   questId: 'snack',
   stepIndex: 0,
   showFinale: false,
+  showLaunchSplash: false,
   runAttempted: false,
   runFinished: false,
 
@@ -137,6 +141,14 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
 
   dismissFinale: () => {
     set({ showFinale: false })
+  },
+
+  showLaunchSplashAction: () => {
+    set({ showLaunchSplash: true })
+  },
+
+  dismissLaunchSplash: () => {
+    set({ showLaunchSplash: false })
   },
 
   checkAutoAdvance: (partial) => {

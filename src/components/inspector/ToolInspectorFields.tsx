@@ -228,7 +228,7 @@ export function ToolInspectorFields({
         {setupMessage && (
           <InspectorSetupNotice
             message={setupMessage}
-            onOpenKeys={needsKeysButton ? () => openSettings() : undefined}
+            onOpenPrivacyKeys={needsKeysButton ? () => openSettings('keys') : undefined}
             onOpenPrivacy={needsKeysButton ? () => openSettings('privacy') : undefined}
           />
         )}

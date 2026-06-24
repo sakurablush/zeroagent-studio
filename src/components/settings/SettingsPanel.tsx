@@ -14,6 +14,7 @@ import { getDefaultAgentBrain } from '../../lib/brainResolver'
 import { getBrainDisplayName } from '../../lib/brainLabels'
 import { listTools, isToolRequirementMet } from '../../tools/registry'
 import { CloudPrivacyGuide } from './CloudPrivacyGuide'
+import DataInventorySection from './DataInventorySection'
 
 export default function SettingsPanel() {
   const isOpen = useSettingsStore((s) => s.isSettingsOpen)
@@ -24,6 +25,7 @@ export default function SettingsPanel() {
   const setApiKey = useSettingsStore((s) => s.setApiKey)
   const setKeyPersistence = useSettingsStore((s) => s.setKeyPersistence)
   const clearApiKeys = useSettingsStore((s) => s.clearApiKeys)
+  const replayPrivacyConsent = useSettingsStore((s) => s.openPrivacyConsentDialog)
   const confirm = useConfirmStore((s) => s.confirm)
   const [savedFlash, setSavedFlash] = useState(false)
 
@@ -72,9 +74,18 @@ export default function SettingsPanel() {
   }, [isOpen, closeSettings])
 
   useEffect(() => {
-    if (!isOpen || settingsFocus !== 'privacy') return
+    if (!isOpen || !settingsFocus) return
+    const targetId =
+      settingsFocus === 'privacy'
+        ? 'settings-privacy-title'
+        : settingsFocus === 'data'
+          ? 'settings-data-section'
+          : settingsFocus === 'keys'
+            ? 'settings-api-keys-section'
+            : null
+    if (!targetId) return
     const timer = window.setTimeout(() => {
-      document.getElementById('settings-privacy-title')?.scrollIntoView({
+      document.getElementById(targetId)?.scrollIntoView({
         behavior: 'smooth',
         block: 'start',
       })
@@ -105,11 +116,18 @@ export default function SettingsPanel() {
             transition={{ type: 'spring', damping: 25 }}
           >
             <div className="settings-header">
-              <h2 id="settings-panel-title">AI engines & optional keys</h2>
+              <h2 id="settings-panel-title">Privacy &amp; keys</h2>
               <button className="close-btn" onClick={closeSettings} aria-label="Close">✕</button>
             </div>
 
             <div className="settings-body">
+              <DataInventorySection
+                onReplayPrivacyConsent={() => {
+                  closeSettings()
+                  replayPrivacyConsent()
+                }}
+              />
+
               <div className="settings-hero">
                 <strong>Recommended: free OpenRouter key.</strong> Fast cloud AI at $0 with auto-rotation
                 when models hit limits. Local Transformers.js works offline; WebLLM is a slow fallback.
@@ -194,8 +212,8 @@ export default function SettingsPanel() {
                 </label>
               </section>
 
-              <section className="settings-section">
-                <h3>Optional cloud keys — free tiers exist</h3>
+              <section className="settings-section" id="settings-api-keys-section">
+                <h3>API keys — optional cloud tiers</h3>
                 <p className="settings-hint">
                   Skip this entire section if you are happy with local AI. Keys are stored only in{' '}
                   <em>your</em> browser and sent to the provider you chose when a cloud step runs — never
@@ -294,7 +312,7 @@ export default function SettingsPanel() {
               </section>
 
               <div className="settings-notice">
-                <strong>Export reminder:</strong> Workflow <strong>Export</strong> never includes Keys
+                <strong>Export reminder:</strong> Workflow <strong>Export</strong> never includes keys
                 from this panel. It can still contain chat text and custom scripts — treat exports
                 like sharing a diary.
               </div>

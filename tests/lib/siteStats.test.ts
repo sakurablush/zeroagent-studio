@@ -18,6 +18,7 @@ describe('siteStats', () => {
     expect(stats.paletteBuildingBlocks).toBe(205)
     expect(stats.guidedQuests).toBe(4)
     expect(stats.guidedQuests).toBe(GUIDED_QUEST_COUNT)
+    expect(stats.exampleWorkflows).toBe(11)
   })
 
   it('matches registry grouping invariants', () => {

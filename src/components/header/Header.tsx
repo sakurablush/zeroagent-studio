@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, type ChangeEvent } from 'react'
+import { useRef, useState, useEffect, useMemo, type ChangeEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useWorkflowStore } from '../../stores/workflowStore'
 import { useSettingsStore } from '../../stores/settingsStore'
@@ -8,8 +8,8 @@ import { useTutorialStore } from '../../stores/tutorialStore'
 import { useConfirmStore } from '../../stores/confirmStore'
 import { parseWorkflowExport } from '../../lib/workflowIo'
 import { runWithDiscardGuard } from '../../lib/workflowGuard'
-import { loadFreeDemoCanvas } from '../../lib/freeDemo'
-import { EXAMPLE_WORKFLOWS, loadExampleWorkflow, type ExampleWorkflowId } from '../../lib/exampleWorkflows'
+import { requestLoadExampleWorkflow } from '../../lib/exampleWorkflowLoad'
+import { listExampleWorkflows, type ExampleWorkflowId } from '../../lib/exampleWorkflows'
 import HeaderQuestMenu from './HeaderQuestMenu'
 
 export default function Header() {
@@ -34,6 +34,7 @@ export default function Header() {
   const [showLoadMenu, setShowLoadMenu] = useState(false)
   const [showExamplesMenu, setShowExamplesMenu] = useState(false)
   const [workflows, setWorkflows] = useState<{ id: number; name: string; updatedAt: number }[]>([])
+  const exampleWorkflows = useMemo(() => listExampleWorkflows(), [])
 
   const handleSave = async () => {
     await saveCurrentWorkflow()
@@ -107,21 +108,8 @@ export default function Header() {
     })
   }
 
-  const loadFreeDemo = () => {
-    void runWithDiscardGuard(() => loadFreeDemoCanvas('header'), {
-      title: 'Load Free Demo?',
-      message: 'This replaces your current canvas with a pre-wired Chat and Agent.',
-      confirmLabel: 'Load demo',
-    })
-  }
-
   const loadExample = (id: ExampleWorkflowId) => {
-    const meta = EXAMPLE_WORKFLOWS.find((e) => e.id === id)
-    void runWithDiscardGuard(() => loadExampleWorkflow(id), {
-      title: `Load ${meta?.name ?? 'example'}?`,
-      message: meta?.description ?? 'This replaces your current canvas.',
-      confirmLabel: 'Load example',
-    })
+    void requestLoadExampleWorkflow(id)
     setShowExamplesMenu(false)
   }
 
@@ -255,32 +243,37 @@ export default function Header() {
         </div>
         <span className="header-divider" aria-hidden />
         <div className="header-group">
-          <button className="header-btn header-btn-legendary" onClick={loadFreeDemo} disabled={isRunning || tutorialActive}>
-            Free Demo
-          </button>
           <div className="load-menu-wrapper" ref={examplesMenuRef}>
             <button
-              className="header-btn header-btn-rare"
+              className="header-btn header-btn-legendary"
               onClick={() => setShowExamplesMenu((v) => !v)}
               disabled={isRunning || tutorialActive}
+              aria-expanded={showExamplesMenu}
+              aria-haspopup="menu"
             >
               Examples
             </button>
             <AnimatePresence>
               {showExamplesMenu && (
                 <motion.div
-                  className="load-menu"
+                  className="load-menu load-menu--examples"
+                  role="menu"
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                 >
-                  {EXAMPLE_WORKFLOWS.map((ex) => (
+                  <p className="load-menu-hint">
+                    {exampleWorkflows.length} ready-made flows — replaces your canvas
+                  </p>
+                  {exampleWorkflows.map((ex) => (
                     <button
                       key={ex.id}
-                      className="load-menu-item"
+                      type="button"
+                      role="menuitem"
+                      className={`load-menu-item load-menu-item--stacked ${ex.featured ? 'load-menu-item--featured' : ''}`}
                       onClick={() => loadExample(ex.id)}
                     >
-                      <span>{ex.name}</span>
+                      <span className="load-menu-item-title">{ex.name}</span>
                       <span className="load-menu-date">{ex.description}</span>
                     </button>
                   ))}
@@ -296,11 +289,15 @@ export default function Header() {
             Guide
           </button>
           <button
-            className="header-btn"
-            onClick={() => openSettings()}
-            title="Optional cloud keys, privacy checklist, local AI info"
+            className="header-btn header-btn-privacy"
+            onClick={() => openSettings('data')}
+            title="Privacy, stored data, and optional API keys"
+            aria-label="Privacy and keys"
           >
-            Keys
+            <span className="header-btn-icon" aria-hidden>
+              🛡️
+            </span>
+            Privacy &amp; keys
           </button>
         </div>
         {isRunning && (

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import './guide.css'
 import { navigateTo } from '../../lib/appRoute'
 import { getSiteStats } from '../../lib/siteStats'
+import { listExampleWorkflows } from '../../lib/exampleWorkflows'
 import SponsorCryptoTable from './SponsorCryptoTable'
 
 const SECTIONS = [
@@ -32,6 +33,7 @@ function scrollToSection(id: string) {
 
 export default function GuidePage() {
   const stats = getSiteStats()
+  const exampleWorkflows = listExampleWorkflows()
   const [activeSection, setActiveSection] = useState<string>('welcome')
 
   useEffect(() => {
@@ -101,7 +103,7 @@ export default function GuidePage() {
             <div className="guide-mini-card">
               <span className="guide-mini-icon">⏱️</span>
               <strong>First reply in</strong>
-              <span>~2 minutes with Free Demo</span>
+              <span>~2 minutes with Examples</span>
             </div>
             <div className="guide-mini-card">
               <span className="guide-mini-icon">🔒</span>
@@ -121,7 +123,7 @@ export default function GuidePage() {
             <li>
               <span className="guide-step-num">1</span>
               <div>
-                <strong>Click &ldquo;Free Demo&rdquo;</strong> at the top.
+                <strong>Click &ldquo;Examples&rdquo;</strong> at the top, then pick <strong>Hello, Agent</strong>.
                 <p>
                   Two blocks appear on the canvas — <em>Chat</em> (where you type) and{' '}
                   <em>Agent</em> (the AI) — already linked. The agent uses a free on-device model. No
@@ -249,11 +251,11 @@ export default function GuidePage() {
                 at the top to find one by name (e.g. &ldquo;Base64&rdquo; or &ldquo;Slug&rdquo;). Browser
                 tools are grouped into sub-sections: Essentials, Text, Encoding &amp; Hash, JSON, Lists,
                 Math, Date &amp; Time, Validate, and Flow. Cloud and Custom groups sit below. Badges show{' '}
-                Badges show <code>$0</code>, <code>locked</code>, <code>key ✓</code>, or{' '}
+                <code>$0</code>, <code>locked</code>, <code>key ✓</code>, or{' '}
                 <code>sandbox</code>. Cloud tools without a matching key appear <strong>locked</strong>{' '}
                 (dashed border, 🔒) — you cannot drag them until you paste the key in{' '}
-                <strong>Keys</strong>. Unlocked cloud tools sort to the top of the Cloud group. The
-                inspector explains what is missing and offers an <strong>Open Keys</strong> button.
+                <strong>Privacy &amp; keys</strong>. Unlocked cloud tools sort to the top of the Cloud group. The
+                inspector explains what is missing and offers a <strong>Privacy &amp; keys</strong> button.
               </p>
             </div>
             <div className="guide-card">
@@ -283,9 +285,9 @@ export default function GuidePage() {
             </div>
           </div>
           <p className="guide-muted">
-            Top bar: name your project, save/load, try <strong>Free Demo</strong>, open the{' '}
+            Top bar: name your project, save/load, browse <strong>Examples</strong>, open the{' '}
             <strong>Quests</strong> menu for guided walkthroughs, add optional keys under{' '}
-            <strong>Keys</strong>, or return here with <strong>Guide</strong>.
+            <strong>Privacy &amp; keys</strong>, or return here with <strong>Guide</strong>.
           </p>
         </section>
 
@@ -357,7 +359,7 @@ export default function GuidePage() {
               </li>
               <li>
                 <strong>Cloud ({stats.cloudTools})</strong> — Groq Transcribe, Gemini Vision, Gemini Embeddings,
-                OpenRouter Embeddings. Add the matching key under <strong>Keys</strong>.
+                OpenRouter Embeddings. Add the matching key under <strong>Privacy &amp; keys</strong>.
               </li>
               <li>
                 <strong>Custom ({stats.customTools})</strong> — Custom Script: your own short JavaScript in a sandboxed
@@ -509,7 +511,7 @@ export default function GuidePage() {
               <div>
                 The Agent reply appears in Chat (when present) or in the Agent&apos;s last output — even when
                 a post-agent <strong>Speech</strong> block speaks it aloud (TTS plays in the background).
-                Load ready-made flows from header <strong>Examples</strong> (try <strong>Scraper cleanup</strong>).
+                Load ready-made flows from header <strong>Examples</strong> (try <strong>Wiki to podcast</strong>).
               </div>
             </li>
             <li>
@@ -524,7 +526,7 @@ export default function GuidePage() {
             <strong>Cloud path?</strong> If your workflow includes a cloud Agent or cloud tool{' '}
             <em>and</em> you saved the matching API key, Chat shows a yellow banner before send —
             your message and anything wired upstream (files, web pages, audio) may leave the browser.
-            Open <strong>Keys → Privacy &amp; cloud providers</strong> for official per-vendor settings.
+            Open <strong>Privacy &amp; keys → Privacy &amp; cloud providers</strong> for official per-vendor settings.
           </div>
           <div className="guide-callout guide-callout--warn">
             <strong>While a run is active</strong>, Save / Load / New are paused. If it feels stuck,
@@ -554,7 +556,7 @@ export default function GuidePage() {
               Chat still shows only the Agent reply.
             </li>
             <li>
-              Try header <strong>Examples → Capture only</strong> for a scraper pipeline without Chat or Agent.
+              Try header <strong>Examples → Silent scraper</strong> for a scraper pipeline without Chat or Agent.
             </li>
           </ul>
           <h3>Post-agent chains — what works</h3>
@@ -664,12 +666,12 @@ export default function GuidePage() {
           <div className="guide-callout guide-callout--tip">
             <strong>Intelligent setup.</strong> Engines and cloud tools you cannot run yet are{' '}
             <strong>locked in the UI</strong> — not hidden, so you always see what exists. Paste the
-            matching free key in <strong>Keys</strong> (or enable WebGPU for WebLLM) and they unlock
+            matching free key in <strong>Privacy &amp; keys</strong> (or enable WebGPU for WebLLM) and they unlock
             instantly. At run time, if you somehow picked a cloud brain without a key, the app still
             falls back to free local Transformers.js and logs a yellow note in the activity log.
           </div>
           <p>
-            Optional keys live under <strong>Keys</strong> in the header. Scroll to{' '}
+            Optional keys live under <strong>Privacy &amp; keys</strong> in the header. Scroll to{' '}
             <strong>Privacy &amp; cloud providers</strong> for an honest per-provider checklist (what
             leaves your browser, risks, official settings links). By default keys are
             <strong> forgotten when you close the browser</strong> — like logging out on a shared
@@ -754,7 +756,7 @@ export default function GuidePage() {
 
           <h3>Cloud tools (optional keys)</h3>
           <p>
-            These talk directly from your browser to the provider — add keys under <strong>Keys</strong>{' '}
+            These talk directly from your browser to the provider — add keys under <strong>Privacy &amp; keys</strong>{' '}
             in the header. Without a key, the step fails with a clear message in the activity log.
           </p>
           <ul>
@@ -812,7 +814,7 @@ export default function GuidePage() {
             </li>
             <li>
               <strong>Cloud tools</strong> (Groq, Gemini, OpenRouter) — Your key, your data, their
-              privacy policy. Read <strong>Keys → Privacy &amp; cloud providers</strong> before
+              privacy policy. Read <strong>Privacy &amp; keys → Privacy &amp; cloud providers</strong> before
               sending sensitive text.
             </li>
             <li>
@@ -820,7 +822,7 @@ export default function GuidePage() {
               scripts.
             </li>
             <li>
-              <strong>Keys panel</strong> — Default is forget on browser close. Clear keys on shared
+              <strong>Privacy &amp; keys</strong> — Default is forget on browser close. Clear keys on shared
               PCs.
             </li>
             <li>
@@ -882,7 +884,7 @@ export default function GuidePage() {
           </ul>
           <h3>Read before you send secrets</h3>
           <p>
-            Open <strong>Keys → Privacy &amp; cloud providers</strong> in the app. Each vendor has an
+            Open <strong>Privacy &amp; keys → Privacy &amp; cloud providers</strong> in the app. Each vendor has an
             honest checklist: what we send, risks in plain language, and links to <em>their</em> privacy
             settings. Free Gemini / AI Studio keys are often &ldquo;Unpaid Services&rdquo; — Google may use
             prompts to improve products unless you are on paid terms. <strong>Trust their docs if ours
@@ -910,6 +912,24 @@ export default function GuidePage() {
 
         <section id="examples" className="guide-section">
           <h2>Ideas to try</h2>
+          <p>
+            Header <strong>Examples</strong> loads {getSiteStats().exampleWorkflows} pre-wired canvases in
+            one click — great when you want to explore before building from scratch.
+          </p>
+          <div className="guide-grid-2">
+            {exampleWorkflows.map((example) => (
+              <div key={example.id} className="guide-card">
+                <h3>
+                  {example.name}
+                  {example.featured ? ' ★' : ''}
+                </h3>
+                <p className="guide-example-flow">Header → Examples → {example.name}</p>
+                <p>{example.description}</p>
+              </div>
+            ))}
+          </div>
+          <h3 className="guide-subheading">Build your own</h3>
+          <p className="guide-muted">Drag blocks from the palette and wire them yourself — starter ideas below.</p>
           <div className="guide-examples">
             <div className="guide-card">
               <h3>Homework helper</h3>
@@ -1066,7 +1086,7 @@ export default function GuidePage() {
               <h3>&ldquo;WebGPU not available&rdquo;?</h3>
               <p>
                 Your device cannot use the faster local path. Switch the Agent to Transformers.js — it
-                works on almost any PC. Keys panel shows your status.
+                works on almost any PC. Privacy &amp; keys shows your status.
               </p>
             </div>
             <div className="guide-card">
@@ -1093,9 +1113,9 @@ export default function GuidePage() {
             <div className="guide-card">
               <h3>Cloud tool is &ldquo;locked&rdquo;?</h3>
               <p>
-                Open <strong>Keys</strong> in the header and add a Groq, Gemini, or OpenRouter key (free
+                Open <strong>Privacy &amp; keys</strong> in the header and add a Groq, Gemini, or OpenRouter key (free
                 tiers exist). Locked palette items cannot be dragged until the key is saved — the
-                inspector shows <strong>Setup required</strong> with an <strong>Open Keys</strong> button.
+                inspector shows <strong>Setup required</strong> with a <strong>Privacy &amp; keys</strong> button.
               </p>
             </div>
             <div className="guide-card">
@@ -1231,14 +1251,14 @@ export default function GuidePage() {
             <dt>What does &ldquo;locked&rdquo; mean in the palette?</dt>
             <dd>
               That tool needs something you have not set up yet — usually a free API key in{' '}
-              <strong>Keys</strong>, or a browser feature (e.g. speech on Chrome/Edge). Locked items stay
+              <strong>Privacy &amp; keys</strong>, or a browser feature (e.g. speech on Chrome/Edge). Locked items stay
               visible so you know what exists; the inspector explains how to unlock them.
             </dd>
             <dt>Where do my API keys live?</dt>
             <dd>
               Only in your browser. The default is <strong>session storage</strong> — keys disappear
               when you close the tab or browser (great for shared computers). You can switch to{' '}
-              <strong>Remember on this device</strong> in the Keys panel if this laptop is only yours.
+              <strong>Remember on this device</strong> in Privacy &amp; keys if this laptop is only yours.
               Exported workflows never include your keys.
             </dd>
             <dt>Does it work offline?</dt>

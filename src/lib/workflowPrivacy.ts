@@ -65,5 +65,5 @@ export function buildChatPrivacyWarning(nodes: Node[], apiKeys: ApiKeys = {}): s
     )
   }
 
-  return `Cloud path active — sending may transmit your message and upstream content to ${summary.providers.join(', ')} (${parts.join('; ')}). Open Keys → Privacy & cloud providers for official settings.`
+  return `Cloud path active — sending may transmit your message and upstream content to ${summary.providers.join(', ')} (${parts.join('; ')}). Open Privacy & keys → Privacy & cloud providers for official settings.`
 }

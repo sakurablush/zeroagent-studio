@@ -9,7 +9,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=15161f)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-[![tests](https://img.shields.io/badge/tests-833_%7C_100%25_cov-10b981?style=flat-square)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-896_%7C_100%25_cov-10b981?style=flat-square)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
 [![telemetry](https://img.shields.io/badge/telemetry-none-8b5cf6?style=flat-square)](#privacy-in-plain-language)
 
 **Draw AI agent workflows in your browser — like a flowchart, except the boxes can read your files, fetch a web page, listen to your voice, and think.**
@@ -20,7 +20,7 @@ No install · No subscription · No account · No analytics SDK
 
 [Live app](https://sakurablush.github.io/zeroagent-studio/) · [In-app Guide](https://sakurablush.github.io/zeroagent-studio/#/guide) · [Report a bug](https://github.com/sakurablush/zeroagent-studio/issues/new/choose) · [Contributing](docs/CONTRIBUTING.md)
 
-> **New here?** Open the [live app](https://sakurablush.github.io/zeroagent-studio/) and click **Guide** — or **Free Demo** and send your first message in about two minutes. Prefer learning by doing? Start **Snack Investigator** on the welcome screen.
+> **New here?** Open the [live app](https://sakurablush.github.io/zeroagent-studio/) and click **Guide** — or **Examples → Hello, Agent** and send your first message in about two minutes. Prefer learning by doing? Start **Snack Investigator** on the welcome screen.
 
 **Canonical repo:** [github.com/sakurablush/zeroagent-studio](https://github.com/sakurablush/zeroagent-studio)
 
@@ -68,7 +68,7 @@ We built this with a simple rule: **the fire should be free.** Local models work
 
 | You want to… | How |
 |--------------|-----|
-| Ask a question and get an answer | **Free Demo** → type in Chat → Enter |
+| Ask a question and get an answer | **Examples → Hello, Agent** → type in Chat → Enter |
 | Summarize your homework file | Chat → **File Reader** → **Agent** |
 | Read a web page and get a brief | Chat → **Web Scraper** → **Agent** |
 | Speak instead of type | Chat → **Speech** → **Agent** |
@@ -101,7 +101,7 @@ All palette items are **$0** on-device or use your own free API keys. The left s
 
 Replay anytime from the header **Quests** menu. Progress is saved per quest in your browser (no account).
 
-**Example workflows** (header **Examples** menu): parallel context, serial chains that preserve your Chat message, tool-only flows (no Chat — run from Agent inspector), research stack, and scraper cleanup (Web Scraper → HTML To Text → Agent → Speech).
+**Example workflows** (header **Examples** menu, 11 one-click flows): **Hello, Agent**, **Math hotline**, **Encode boomerang**, **JSON glow-up**, **Double context**, **Trim & deliver**, **Research party**, **Wiki to podcast**, **ID factory**, **No chat needed**, and **Silent scraper**.
 
 ### Typed ports (quick reference)
 
@@ -131,8 +131,8 @@ See **Guide → Tools explained** in the app for per-tool details. Curated **JSO
 ## Quick start (users)
 
 1. Open the [live app](https://sakurablush.github.io/zeroagent-studio/) (or [local dev](http://localhost:5173/) after `npm run dev`).
-2. **Recommended:** click **Keys** and paste a free [OpenRouter](https://openrouter.ai/keys) key (`sk-or-…`). Agents auto-rotate between $0 models when one hits a limit.
-3. Click **Free Demo** — a Chat and Agent appear, already connected. Explore **203 tools** in the left palette (187 manifest presets + 16 curated modules).
+2. **Recommended:** click **Privacy & keys** and paste a free [OpenRouter](https://openrouter.ai/keys) key (`sk-or-…`). Agents auto-rotate between $0 models when one hits a limit.
+3. Click **Examples → Hello, Agent** — a Chat and Agent appear, already connected. Explore **203 tools** in the left palette (187 manifest presets + 16 curated modules).
 4. Type a question in the Chat box and press **Enter**.
 5. Read the reply in Chat. For a guided tour, try **Snack Investigator** → **Pipeline Apprentice** → **Encoding Chain** → **Parallel Context** from the welcome banner or header **Quests** — or open **Guide** for the full manual.
 
@@ -149,9 +149,9 @@ See **Guide → Tools explained** in the app for per-tool details. Curated **JSO
 | **Export** | Header | Downloads `.zeroagent.json` — portable backup or share. |
 | **Import** | Header | Opens a file picker; validates format and confirms before replacing the canvas. |
 | **New** | Header | Clears the canvas after confirmation when work exists. |
-| **Keys** | Header → Keys | Optional cloud keys. Default: forgotten when you close the browser. |
+| **Privacy & keys** | Header → Privacy & keys | Optional cloud keys and data controls. Default: forgotten when you close the browser. |
 
-Starting **Free Demo**, a **Quest**, or **Import** also warns when it would discard your current flow.
+Starting an **Example**, a **Quest**, or **Import** also warns when it would discard your current flow.
 
 ### API key safety (plain language)
 
@@ -186,16 +186,16 @@ GitHub Actions: **CI** on every PR, **Deploy** to Pages on `main`, **CodeQL** we
 
 - Your workflows are saved **inside your browser** — not on our servers. There is no account, no analytics SDK, and no telemetry endpoint in this app.
 - **We never receive your chats, files, API keys, or prompts.** If you use cloud AI, your browser talks **directly** to that provider — we are not in the middle and cannot monetize your usage.
-- **API keys** default to **session storage** (forgotten when you close the browser). You can opt in to **Remember on this device** in the Keys panel.
+- **API keys** default to **session storage** (forgotten when you close the browser). You can opt in to **Remember on this device** in **Privacy & keys**.
 - **Export** downloads a `.zeroagent.json` file you can back up or share — keys from Settings are **not** included (accidental keys in block config are redacted).
 - **Web Scraper** only fetches URLs you choose — respect site rules; see [docs/TOOL-SAFETY.md](docs/TOOL-SAFETY.md). Third-party CORS helpers may see the URL you requested.
 - **File Reader** never uploads your files to us — but if you wire it to a **cloud Agent**, file text goes to that provider under their terms.
 - **Local AI** runs on your device after model weights download from public CDNs (Hugging Face, MLC). That download is not private cloud inference, but your prompts stay on-device for those steps.
-- **Intelligent setup:** engines, models, and cloud tools you cannot run yet are **locked in the UI** with a plain explanation and an **Open Keys** button — not hidden, not bait-and-switch.
+- **Intelligent setup:** engines, models, and cloud tools you cannot run yet are **locked in the UI** with a plain explanation and a **Privacy & keys** button — not hidden, not bait-and-switch.
 
 ### Cloud APIs — configure privacy on their sites
 
-Open **Keys** in the app → scroll to **Privacy & cloud providers**. That section is the honest checklist:
+Open **Privacy & keys** in the app → scroll to **Privacy & cloud providers**. That section is the honest checklist:
 
 | Provider | What you should verify |
 | -------- | ---------------------- |

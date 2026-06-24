@@ -75,7 +75,7 @@ const NOTICES: Record<string, ToolSafetyNotice> = {
     bullets: [
       'Uses your Groq API key — Groq’s privacy policy applies.',
       'Do not transcribe confidential recordings you cannot share with a cloud vendor.',
-      'Delete the key in Keys when finished on a shared computer.',
+      'Delete the key in Privacy & keys when finished on a shared computer.',
     ],
   },
   'gemini-vision': {

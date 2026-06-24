@@ -18,3 +18,17 @@ export function getViewportCenterPosition(): { x: number; y: number } {
     y: rect.top + rect.height / 2,
   })
 }
+
+/** Frame the current graph after programmatic loads (examples, imports). */
+export function fitWorkflowView(options?: { padding?: number; duration?: number }): void {
+  if (!flowInstance) return
+
+  const padding = options?.padding ?? 0.2
+  const duration = options?.duration ?? 200
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      flowInstance?.fitView({ padding, duration })
+    })
+  })
+}

@@ -99,7 +99,7 @@ Applies to: **Groq Transcribe**, **Gemini Vision**, **Gemini Embeddings**, **Ope
 - Your browser sends data **directly** to the provider using **your** API key.
 - ZeroAgent Studio never sees your key or payload on a central server.
 - Read each provider’s privacy policy before sending personal, confidential, or regulated data.
-- Delete keys in **Keys** when done on a shared computer.
+- Delete keys in **Privacy & keys** when done on a shared computer.
 
 | Tool | What leaves the device |
 | ---- | ---------------------- |
@@ -133,7 +133,7 @@ Not tools, but part of the data path:
 - **Cloud brain** — Messages and upstream context are sent to OpenRouter / Groq / Google per your key. Engines without a saved key are **locked** in the inspector; at run time the app may fall back to local Transformers.js and log a yellow note.
 - **Local brain** — Transformers.js runs on-device; no cloud upload for inference (model weights download once from Hugging Face CDN).
 - **Chat warning** — When a cloud Agent or unlocked cloud tool is on the canvas **and** you have the matching key, Chat shows a banner before send: your message and upstream content may leave the browser.
-- **Privacy checklist** — **Keys → Privacy & cloud providers** links to official per-vendor settings (training, logging, paid vs unpaid terms).
+- **Privacy checklist** — **Privacy & keys → Privacy & cloud providers** links to official per-vendor settings (training, logging, paid vs unpaid terms).
 - **Activity log** — May show truncated prompts/responses on screen; clear sensitive runs before sharing your screen.
 
 ---
@@ -145,7 +145,7 @@ We show every engine and cloud tool — nothing is hidden to bait you into paid 
 | UI signal | Meaning |
 | --------- | ------- |
 | Palette item **locked** (dashed, 🔒) | Cannot drag until requirement met (API key or browser feature) |
-| Inspector **Setup required** | Explains what is missing; **Open Keys** opens the panel |
+| Inspector **Setup required** | Explains what is missing; **Privacy & keys** opens the panel |
 | Agent badge **🔒 OR** / **🔒 Groq** | Engine selected but not configured on this device |
 | Model dropdown disabled | Fix the engine setup first |
 

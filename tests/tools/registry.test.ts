@@ -34,7 +34,7 @@ describe('tool registry', () => {
     expect(isToolRequirementMet(groq.requirement, {})).toBe(false)
     expect(isToolRequirementMet(groq.requirement, { groq: 'gsk' })).toBe(true)
     expect(getToolRequirementMessage(groq.requirement)).toContain('Groq')
-    expect(getToolRequirementMessage(groq.requirement)).toContain('Keys')
+    expect(getToolRequirementMessage(groq.requirement)).toContain('Privacy & keys')
   })
 
   it('locks palette cloud tools without keys', () => {

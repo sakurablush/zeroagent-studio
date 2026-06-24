@@ -385,7 +385,7 @@ export function getToolRequirementMessage(requirement: ToolRequirement): string 
       gemini: 'aistudio.google.com',
     }
     const provider = requirement.provider
-    return `Locked — open Keys and paste your ${names[provider]} API key (free at ${steps[provider]})`
+    return `Locked — open Privacy & keys and paste your ${names[provider]} API key (free at ${steps[provider]})`
   }
   if (requirement.feature === 'speechRecognition') {
     return 'Locked — speech recognition needs Chrome or Edge (Firefox is not supported)'

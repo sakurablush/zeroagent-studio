@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
+  fitWorkflowView,
   getViewportCenterPosition,
   setFlowCanvasInstance,
 } from '../../src/lib/flowCanvasRegistry'
@@ -48,5 +49,48 @@ describe('flowCanvasRegistry', () => {
     } as never)
 
     expect(getViewportCenterPosition()).toEqual({ x: 200, y: 150 })
+  })
+
+  it('fitWorkflowView is a no-op without a canvas instance', () => {
+    expect(() => fitWorkflowView()).not.toThrow()
+  })
+
+  it('fitWorkflowView calls fitView on the registered instance', async () => {
+    const fitView = vi.fn()
+    setFlowCanvasInstance({ fitView } as never)
+
+    fitWorkflowView({ padding: 0.3, duration: 0 })
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+
+    expect(fitView).toHaveBeenCalledWith({ padding: 0.3, duration: 0 })
+  })
+
+  it('fitWorkflowView uses default padding and duration', async () => {
+    const fitView = vi.fn()
+    setFlowCanvasInstance({ fitView } as never)
+
+    fitWorkflowView()
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+
+    expect(fitView).toHaveBeenCalledWith({ padding: 0.2, duration: 200 })
+  })
+
+  it('fitWorkflowView survives canvas unregister before animation frame', async () => {
+    const fitView = vi.fn()
+    setFlowCanvasInstance({ fitView } as never)
+
+    const originalRaf = globalThis.requestAnimationFrame
+    globalThis.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      setFlowCanvasInstance(null)
+      callback(0)
+      return 0
+    }
+
+    expect(() => fitWorkflowView()).not.toThrow()
+    expect(fitView).not.toHaveBeenCalled()
+
+    globalThis.requestAnimationFrame = originalRaf
   })
 })

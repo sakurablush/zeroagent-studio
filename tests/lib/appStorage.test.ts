@@ -1,0 +1,112 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import {
+  clearAppStorageCategory,
+  clearKeyPreference,
+  clearModelCache,
+  clearModelCooldowns,
+  clearPrivacyConsent,
+  clearTutorialProgress,
+  clearUiPreferences,
+  getAppStorageCategory,
+  getStorageTypeLabel,
+  hasPrivacyConsent,
+  markPrivacyConsent,
+} from '../../src/lib/appStorage'
+import { clearAllStoredApiKeys, saveKeyPersistencePreference } from '../../src/lib/keyStorage'
+import { clearAllWorkflows } from '../../src/db'
+
+vi.mock('../../src/db', () => ({
+  clearAllWorkflows: vi.fn(async () => undefined),
+}))
+
+vi.mock('../../src/lib/keyStorage', () => ({
+  clearAllStoredApiKeys: vi.fn(async () => undefined),
+  saveKeyPersistencePreference: vi.fn(),
+}))
+
+describe('appStorage', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    vi.clearAllMocks()
+  })
+
+  it('lists storage categories with metadata', () => {
+    expect(getAppStorageCategory('api-keys')?.label).toBe('API keys')
+    expect(getStorageTypeLabel('session')).toBe('Session')
+    expect(getStorageTypeLabel('local')).toBe('This device')
+    expect(getStorageTypeLabel('indexeddb')).toBe('IndexedDB')
+    expect(getStorageTypeLabel('mixed')).toBe('Varies')
+    expect(getAppStorageCategory('missing' as never)).toBeUndefined()
+  })
+
+  it('tracks privacy consent', () => {
+    expect(hasPrivacyConsent()).toBe(false)
+    markPrivacyConsent()
+    expect(hasPrivacyConsent()).toBe(true)
+    clearPrivacyConsent()
+    expect(hasPrivacyConsent()).toBe(false)
+  })
+
+  it('clears categories without injected callbacks', async () => {
+    await clearAppStorageCategory('api-keys')
+    expect(clearAllStoredApiKeys).toHaveBeenCalled()
+
+    const resetWorkflowCanvas = vi.fn()
+    await clearAppStorageCategory('workflows', { resetWorkflowCanvas })
+    expect(clearAllWorkflows).toHaveBeenCalled()
+    expect(resetWorkflowCanvas).toHaveBeenCalled()
+
+    const resetKeyPersistence = vi.fn(async () => undefined)
+    await clearAppStorageCategory('key-preference', { resetKeyPersistence })
+    expect(resetKeyPersistence).toHaveBeenCalled()
+    expect(saveKeyPersistencePreference).not.toHaveBeenCalled()
+
+    await clearAppStorageCategory('tutorial-progress')
+    await clearAppStorageCategory('ui-preferences')
+    await clearAppStorageCategory('model-cache')
+    await clearAppStorageCategory('model-cooldowns')
+  })
+
+  it('clears all app data categories', async () => {
+    const { clearAllAppData, hasPrivacyConsent, markPrivacyConsent } = await import(
+      '../../src/lib/appStorage'
+    )
+    markPrivacyConsent()
+    const clearApiKeys = vi.fn(async () => undefined)
+    await clearAllAppData({ clearApiKeys, resetWorkflowCanvas: vi.fn() })
+    expect(clearApiKeys).toHaveBeenCalled()
+    expect(hasPrivacyConsent()).toBe(false)
+  })
+
+  it('no-ops storage helpers when browser storage is unavailable', () => {
+    const ls = globalThis.localStorage
+    const ss = globalThis.sessionStorage
+    Object.defineProperty(globalThis, 'localStorage', { value: undefined, configurable: true })
+    Object.defineProperty(globalThis, 'sessionStorage', { value: undefined, configurable: true })
+
+    expect(hasPrivacyConsent()).toBe(true)
+    expect(() => markPrivacyConsent()).not.toThrow()
+    expect(() => clearPrivacyConsent()).not.toThrow()
+    expect(() => clearTutorialProgress()).not.toThrow()
+    expect(() => clearUiPreferences()).not.toThrow()
+    expect(() => clearModelCache()).not.toThrow()
+    expect(() => clearKeyPreference()).not.toThrow()
+    expect(() => clearModelCooldowns()).not.toThrow()
+
+    Object.defineProperty(globalThis, 'localStorage', { value: ls, configurable: true })
+    Object.defineProperty(globalThis, 'sessionStorage', { value: ss, configurable: true })
+  })
+
+  it('defaults key preference reset to session mode', async () => {
+    await clearAppStorageCategory('key-preference')
+    expect(saveKeyPersistencePreference).toHaveBeenCalledWith('session')
+  })
+
+  it('skips dispatch when window is unavailable', async () => {
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'window', { value: undefined, configurable: true })
+    await clearAppStorageCategory('model-cooldowns')
+    Object.defineProperty(globalThis, 'window', { value: originalWindow, configurable: true })
+  })
+})
