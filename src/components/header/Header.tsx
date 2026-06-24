@@ -9,7 +9,11 @@ import { useConfirmStore } from '../../stores/confirmStore'
 import { parseWorkflowExport } from '../../lib/workflowIo'
 import { runWithDiscardGuard } from '../../lib/workflowGuard'
 import { requestLoadExampleWorkflow } from '../../lib/exampleWorkflowLoad'
-import { listExampleWorkflows, type ExampleWorkflowId } from '../../lib/exampleWorkflows'
+import {
+  groupExampleWorkflows,
+  getExampleKeyBadgeLabel,
+  type ExampleWorkflowId,
+} from '../../lib/exampleWorkflows'
 import HeaderQuestMenu from './HeaderQuestMenu'
 
 export default function Header() {
@@ -34,7 +38,11 @@ export default function Header() {
   const [showLoadMenu, setShowLoadMenu] = useState(false)
   const [showExamplesMenu, setShowExamplesMenu] = useState(false)
   const [workflows, setWorkflows] = useState<{ id: number; name: string; updatedAt: number }[]>([])
-  const exampleWorkflows = useMemo(() => listExampleWorkflows(), [])
+  const exampleGroups = useMemo(() => groupExampleWorkflows(), [])
+  const exampleCount = useMemo(
+    () => exampleGroups.reduce((sum, group) => sum + group.items.length, 0),
+    [exampleGroups]
+  )
 
   const handleSave = async () => {
     await saveCurrentWorkflow()
@@ -245,37 +253,56 @@ export default function Header() {
         <div className="header-group">
           <div className="load-menu-wrapper" ref={examplesMenuRef}>
             <button
+              type="button"
               className="header-btn header-btn-legendary"
               onClick={() => setShowExamplesMenu((v) => !v)}
               disabled={isRunning || tutorialActive}
               aria-expanded={showExamplesMenu}
-              aria-haspopup="menu"
+              aria-haspopup="true"
+              aria-controls="examples-menu-panel"
             >
               Examples
             </button>
             <AnimatePresence>
               {showExamplesMenu && (
                 <motion.div
+                  id="examples-menu-panel"
                   className="load-menu load-menu--examples"
-                  role="menu"
+                  role="region"
+                  aria-label="Example workflows"
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                 >
-                  <p className="load-menu-hint">
-                    {exampleWorkflows.length} ready-made flows — replaces your canvas
+                  <p className="load-menu-hint load-menu-hint--sticky">
+                    {exampleCount} ready-made flows — replaces your canvas
                   </p>
-                  {exampleWorkflows.map((ex) => (
-                    <button
-                      key={ex.id}
-                      type="button"
-                      role="menuitem"
-                      className={`load-menu-item load-menu-item--stacked ${ex.featured ? 'load-menu-item--featured' : ''}`}
-                      onClick={() => loadExample(ex.id)}
-                    >
-                      <span className="load-menu-item-title">{ex.name}</span>
-                      <span className="load-menu-date">{ex.description}</span>
-                    </button>
+                  {exampleGroups.map((group) => (
+                    <div key={group.label} className="load-menu-section" role="group" aria-label={group.label}>
+                      <p className="load-menu-section-label">{group.label}</p>
+                      {group.items.map((ex) => {
+                        const keyBadge = getExampleKeyBadgeLabel(ex.requiresKey)
+                        return (
+                          <button
+                            key={ex.id}
+                            type="button"
+                            className={`load-menu-item load-menu-item--stacked ${ex.featured ? 'load-menu-item--featured' : ''}`}
+                            onClick={() => loadExample(ex.id)}
+                          >
+                            <span className="load-menu-item-title-row">
+                              <span className="load-menu-item-title">{ex.name}</span>
+                              {keyBadge && (
+                                <span className="load-menu-item-badge" aria-label={`Requires ${keyBadge}`}>
+                                  {keyBadge}
+                                </span>
+                              )}
+                            </span>
+                            <span className="load-menu-date">{ex.description}</span>
+                            <span className="load-menu-flow">{ex.flow}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
                   ))}
                 </motion.div>
               )}

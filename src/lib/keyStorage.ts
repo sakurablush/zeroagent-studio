@@ -1,5 +1,6 @@
 import type { ApiKeys } from '../types'
 import { deleteApiKeys, hasIndexedDbApiKeys, loadApiKeys, saveApiKeys } from '../db'
+import { DEFAULT_KEY_PERSISTENCE } from './keyPersistenceGuidance'
 
 export type KeyPersistence = 'session' | 'local'
 
@@ -50,7 +51,7 @@ export async function resolveKeyPersistencePreference(): Promise<KeyPersistence>
   const stored = getStoredKeyPersistencePreference()
   if (stored) return stored
   const legacy = await hasIndexedDbApiKeys()
-  const mode: KeyPersistence = legacy ? 'local' : 'session'
+  const mode: KeyPersistence = legacy ? 'local' : DEFAULT_KEY_PERSISTENCE
   saveKeyPersistencePreference(mode)
   return mode
 }

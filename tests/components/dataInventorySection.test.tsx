@@ -70,7 +70,8 @@ describe('DataInventorySection', () => {
         onReplayAgentAdvice={onReplayAgentAdvice}
       />
     )
-    expect(screen.getByText(/Your data on this device/i)).toBeInTheDocument()
+    expect(screen.getByText(/never on our servers/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Badge meanings/i)).toBeInTheDocument()
     expect(screen.getByText(/^API keys$/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /View startup privacy notice/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /View startup performance advice/i })).toBeInTheDocument()
@@ -84,7 +85,20 @@ describe('DataInventorySection', () => {
         onReplayAgentAdvice={onReplayAgentAdvice}
       />
     )
-    expect(screen.getAllByText('Session').length).toBeGreaterThan(0)
+    const apiRow = screen.getByText(/^API keys$/).closest('li')
+    expect(apiRow).toHaveTextContent('Closes with browser')
+  })
+
+  it('shows until-clear badge when keys use persistent storage', () => {
+    keyPersistence = 'local'
+    render(
+      <DataInventorySection
+        onReplayPrivacyConsent={onReplayPrivacyConsent}
+        onReplayAgentAdvice={onReplayAgentAdvice}
+      />
+    )
+    const apiRow = screen.getByText(/^API keys$/).closest('li')
+    expect(apiRow).toHaveTextContent('Until you clear')
   })
 
   it('clears api keys and reloads settings after confirmation', async () => {

@@ -515,6 +515,26 @@
   margin-bottom: 8px !important;
 }
 
+.guide-example-badge {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-amber, #fbbf24);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  vertical-align: middle;
+}
+
+.guide-example-try {
+  font-size: 12px !important;
+  font-style: italic;
+}
+
 .guide-log {
   display: inline-block;
   padding: 2px 8px;

@@ -8,6 +8,7 @@ import {
   clearAllStoredApiKeys,
   saveKeyPersistencePreference,
 } from '../lib/keyStorage'
+import { DEFAULT_KEY_PERSISTENCE } from '../lib/keyPersistenceGuidance'
 
 export type SettingsFocus = 'privacy' | 'data' | 'keys'
 
@@ -35,7 +36,7 @@ interface SettingsState {
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   apiKeys: {},
-  keyPersistence: 'session',
+  keyPersistence: DEFAULT_KEY_PERSISTENCE,
   isSettingsOpen: false,
   settingsFocus: null,
   privacyConsentOpen: false,

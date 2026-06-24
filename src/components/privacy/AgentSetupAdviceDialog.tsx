@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { KEY_STORAGE_ONBOARDING_NOTE } from '../../lib/keyPersistenceGuidance'
 
 interface AgentSetupAdviceDialogProps {
   onAccept: () => void
@@ -90,6 +91,7 @@ export default function AgentSetupAdviceDialog({
               </a>
             </li>
           </ul>
+          <p className="privacy-consent-note">{KEY_STORAGE_ONBOARDING_NOTE}</p>
           <p className="privacy-consent-note">
             When you are ready, open <strong>Privacy &amp; keys</strong> in the header to paste a key
             and review cloud provider checklists.

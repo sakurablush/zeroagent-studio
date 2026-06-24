@@ -1,18 +1,13 @@
-import type { KeyPersistence } from '../../lib/keyStorage'
 import {
   APP_STORAGE_CATEGORIES,
   type AppStorageCategoryId,
   clearAppStorageCategory,
   clearAllAppData,
-  getStorageTypeLabel,
+  getStorageRetentionLabel,
 } from '../../lib/appStorage'
 import { useConfirmStore } from '../../stores/confirmStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useWorkflowStore } from '../../stores/workflowStore'
-
-function resolveApiKeysStorageLabel(persistence: KeyPersistence): string {
-  return persistence === 'session' ? 'Session' : 'IndexedDB'
-}
 
 export default function DataInventorySection({
   onReplayPrivacyConsent,
@@ -69,16 +64,26 @@ export default function DataInventorySection({
     <section className="settings-section settings-data" id="settings-data-section">
       <h3>Your data on this device</h3>
       <p className="settings-hint">
-        ZeroAgent stores everything locally in your browser — never on our servers. Pick what to keep
-        or clear below.
+        Everything below lives in your browser on this computer — never on our servers. Tags show{' '}
+        <strong>when</strong> each item goes away, not a different machine.
       </p>
+      <ul className="data-inventory-legend" aria-label="Badge meanings">
+        <li>
+          <span className="data-inventory-badge">Closes with browser</span>
+          <span>Removed when you close the tab or quit the browser.</span>
+        </li>
+        <li>
+          <span className="data-inventory-badge">Until you clear</span>
+          <span>Stays in the browser until you tap Clear here or wipe this site&apos;s data.</span>
+        </li>
+      </ul>
 
       <ul className="data-inventory-list">
         {APP_STORAGE_CATEGORIES.map((category) => {
           const badge =
             category.id === 'api-keys'
-              ? resolveApiKeysStorageLabel(keyPersistence)
-              : getStorageTypeLabel(category.storageType)
+              ? getStorageRetentionLabel(category.storageType, keyPersistence)
+              : getStorageRetentionLabel(category.storageType)
 
           return (
             <li key={category.id} className="data-inventory-item">

@@ -1,5 +1,6 @@
 import type { Edge, Node } from '@xyflow/react'
 import { getDefaultSourceHandle, getDefaultTargetHandle } from './nodePorts'
+import { ensureNodeDimensions } from './nodeDimensions'
 
 export const WORKFLOW_SCHEMA_VERSION = 2
 
@@ -19,7 +20,7 @@ export function migrateWorkflowEdges(nodes: Node[], edges: Edge[]): Edge[] {
 
 export function migrateWorkflow(nodes: Node[], edges: Edge[]): { nodes: Node[]; edges: Edge[] } {
   return {
-    nodes,
+    nodes: nodes.map(ensureNodeDimensions),
     edges: migrateWorkflowEdges(nodes, edges),
   }
 }

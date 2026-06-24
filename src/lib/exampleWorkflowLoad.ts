@@ -1,16 +1,16 @@
 import { runWithDiscardGuard, type DiscardGuardOptions } from './workflowGuard'
+import { EXAMPLE_TRY_PROMPT_HINT_KEY, EXAMPLE_LOADED_EVENT } from './appStorage'
 import {
-  EXAMPLE_WORKFLOWS,
   loadExampleWorkflow,
+  getExampleWorkflowMeta,
   type ExampleWorkflowId,
-  type ExampleWorkflowMeta,
 } from './exampleWorkflows'
 
-export const QUICK_START_EXAMPLE_ID = 'quick-start' as const satisfies ExampleWorkflowId
+export { getExampleWorkflowMeta }
 
-export function getExampleWorkflowMeta(id: ExampleWorkflowId): ExampleWorkflowMeta | undefined {
-  return EXAMPLE_WORKFLOWS.find((example) => example.id === id)
-}
+export const QUICK_START_EXAMPLE_ID = 'quick-start' as const satisfies ExampleWorkflowId
+export const SNACK_VERDICT_EXAMPLE_ID = 'snack-verdict' as const satisfies ExampleWorkflowId
+export const WRITER_EDITOR_EXAMPLE_ID = 'writer-editor' as const satisfies ExampleWorkflowId
 
 export function getExampleLoadGuardOptions(id: ExampleWorkflowId): DiscardGuardOptions {
   const meta = getExampleWorkflowMeta(id)
@@ -21,6 +21,17 @@ export function getExampleLoadGuardOptions(id: ExampleWorkflowId): DiscardGuardO
   }
 }
 
+function syncExampleTryPromptHint(id: ExampleWorkflowId): void {
+  if (typeof sessionStorage === 'undefined') return
+  const meta = getExampleWorkflowMeta(id)
+  if (meta?.tryPrompt) {
+    sessionStorage.setItem(EXAMPLE_TRY_PROMPT_HINT_KEY, '1')
+  } else {
+    sessionStorage.removeItem(EXAMPLE_TRY_PROMPT_HINT_KEY)
+  }
+  window.dispatchEvent(new CustomEvent(EXAMPLE_LOADED_EVENT))
+}
+
 export async function requestLoadExampleWorkflow(
   id: ExampleWorkflowId,
   afterLoad?: () => void
@@ -28,6 +39,7 @@ export async function requestLoadExampleWorkflow(
   await runWithDiscardGuard(
     () => {
       loadExampleWorkflow(id)
+      syncExampleTryPromptHint(id)
       afterLoad?.()
     },
     getExampleLoadGuardOptions(id)

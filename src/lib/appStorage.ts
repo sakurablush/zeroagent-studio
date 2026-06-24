@@ -1,5 +1,6 @@
 import { clearAllWorkflows } from '../db'
 import { clearAllStoredApiKeys, saveKeyPersistencePreference } from './keyStorage'
+import { DEFAULT_KEY_PERSISTENCE } from './keyPersistenceGuidance'
 import { OPENROUTER_MODELS_CACHE_KEY } from '../engines/openrouter'
 import { OPENROUTER_EMBEDDINGS_CACHE_KEY } from '../tools/openrouterEmbeddings'
 import { MODEL_COOLDOWN_KEY } from './modelRotation'
@@ -11,6 +12,8 @@ import {
 
 export const WELCOME_DISMISSED_KEY = 'zeroagent-welcome-dismissed'
 export const CANVAS_HINT_DISMISSED_KEY = 'zeroagent-canvas-hint-dismissed'
+export const EXAMPLE_TRY_PROMPT_HINT_KEY = 'zeroagent-example-try-prompt-hint'
+export const EXAMPLE_LOADED_EVENT = 'zeroagent-example-loaded'
 export const PRIVACY_CONSENT_KEY = 'zeroagent-privacy-consent-accepted'
 export const AGENT_SETUP_ADVICE_KEY = 'zeroagent-agent-setup-advice-seen'
 
@@ -45,7 +48,7 @@ export const APP_STORAGE_CATEGORIES: AppStorageCategory[] = [
     description: 'Optional OpenRouter, Groq, and Gemini keys you paste for cloud tools.',
     storageType: 'mixed',
     securityNote:
-      'Default: session only — keys disappear when you close the tab. Opt in to remember on this device (IndexedDB).',
+      'Default: keys close with the browser. Opt in below to remember them until you clear site data.',
     configurable: true,
   },
   {
@@ -102,17 +105,15 @@ export function getAppStorageCategory(id: AppStorageCategoryId): AppStorageCateg
   return APP_STORAGE_CATEGORIES.find((category) => category.id === id)
 }
 
-export function getStorageTypeLabel(type: AppStorageLocation): string {
-  switch (type) {
-    case 'session':
-      return 'Session'
-    case 'local':
-      return 'This device'
-    case 'indexeddb':
-      return 'IndexedDB'
-    case 'mixed':
-      return 'Varies'
+export function getStorageRetentionLabel(
+  type: AppStorageLocation,
+  keyPersistence?: 'session' | 'local'
+): string {
+  if (type === 'mixed') {
+    return keyPersistence === 'local' ? 'Until you clear' : 'Closes with browser'
   }
+  if (type === 'session') return 'Closes with browser'
+  return 'Until you clear'
 }
 
 export function hasPrivacyConsent(): boolean {
@@ -222,7 +223,7 @@ export async function clearAppStorageCategory(
       if (options.resetKeyPersistence) {
         await options.resetKeyPersistence()
       } else {
-        saveKeyPersistencePreference('session')
+        saveKeyPersistencePreference(DEFAULT_KEY_PERSISTENCE)
       }
       break
   }

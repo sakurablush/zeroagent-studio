@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { DEFAULT_KEY_PERSISTENCE } from '../../src/lib/keyPersistenceGuidance'
 import {
   KEY_PREFERENCE_STORAGE_KEY,
   SESSION_API_KEYS_KEY,
@@ -31,8 +32,8 @@ describe('keyStorage', () => {
 
   it('defaults to session when no legacy keys exist', async () => {
     const mode = await resolveKeyPersistencePreference()
-    expect(mode).toBe('session')
-    expect(getStoredKeyPersistencePreference()).toBe('session')
+    expect(mode).toBe(DEFAULT_KEY_PERSISTENCE)
+    expect(getStoredKeyPersistencePreference()).toBe(DEFAULT_KEY_PERSISTENCE)
   })
 
   it('returns stored preference without re-resolving', async () => {

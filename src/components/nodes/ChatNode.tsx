@@ -9,6 +9,7 @@ import { runWorkflow } from '../../orchestrator/dag'
 import { getChatPorts } from '../../lib/nodePorts'
 import { buildChatPrivacyWarning } from '../../lib/workflowPrivacy'
 import { PortHandles } from './PortHandles'
+import { NodeResizeControls } from './NodeResizeControls'
 import './nodes.css'
 
 function ChatNodeComponent({ id, data, selected }: NodeProps) {
@@ -95,8 +96,8 @@ function ChatNodeComponent({ id, data, selected }: NodeProps) {
       initial={{ scale: 0.9, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.2 }}
-      style={{ minWidth: 280 }}
     >
+      <NodeResizeControls nodeType="chat" selected={selected} />
       {selected && (
         <div className="node-toolbar">
           <button

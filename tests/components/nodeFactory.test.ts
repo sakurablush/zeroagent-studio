@@ -15,6 +15,8 @@ describe('nodeFactory — defaults favor free local brains', () => {
     expect(node.data.brain).toBe('transformers')
     expect(node.data.model).toBe('Xenova/distilgpt2')
     expect(node.position).toEqual({ x: 10, y: 20 })
+    expect(node.width).toBe(260)
+    expect(node.height).toBe(148)
   })
 
   it('assigns unique incrementing ids across drag-drops', () => {
@@ -33,5 +35,13 @@ describe('nodeFactory — defaults favor free local brains', () => {
     const chat = createChatNode({ x: 0, y: 0 })
     expect(chat.data.messages).toEqual([])
     expect(chat.data.inputValue).toBe('')
+    expect(chat.width).toBe(340)
+    expect(chat.height).toBe(240)
+  })
+
+  it('creates tool nodes with default dimensions', () => {
+    const tool = createToolNode({ x: 0, y: 0 }, 'speech')
+    expect(tool.width).toBe(260)
+    expect(tool.height).toBe(132)
   })
 })

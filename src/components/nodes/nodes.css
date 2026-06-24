@@ -4,10 +4,16 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md, 12px);
   padding: 0;
-  min-width: 200px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
   box-shadow: var(--shadow-node);
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
 }
 
 .custom-node:hover {
@@ -37,6 +43,8 @@
   border-bottom: 1px solid var(--glass-border);
   background: rgba(255, 255, 255, 0.02);
   border-radius: 12px 12px 0 0;
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 .node-icon {
@@ -67,6 +75,11 @@
 
 .node-body {
   padding: 12px 14px;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .node-label {
@@ -74,6 +87,8 @@
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 8px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .node-meta {
@@ -122,6 +137,9 @@
   background: rgba(0, 0, 0, 0.2);
   border-radius: 6px;
   font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
 }
 
 .node-output-preview--log {
@@ -133,9 +151,9 @@
 .node-output-preview-snippet {
   font-size: 10px;
   opacity: 0.85;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
 }
 
 .node-output-preview-snippet.node-output-error {
@@ -160,10 +178,14 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
 }
 
 .chat-messages {
-  max-height: 200px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
@@ -203,6 +225,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 .chat-privacy-warning {
@@ -214,6 +238,8 @@
   border-radius: 6px;
   padding: 6px 8px;
   margin: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .chat-input-row {
@@ -387,4 +413,17 @@
 .port-handle--active {
   box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.7) !important;
   transform: scale(1.3);
+}
+
+.node-resizer-line {
+  border-color: var(--accent-cyan) !important;
+  border-width: 1px !important;
+}
+
+.node-resizer-handle {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 3px !important;
+  background: var(--accent-cyan) !important;
+  border: 2px solid var(--bg-primary) !important;
 }

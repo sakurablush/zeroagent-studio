@@ -8,6 +8,7 @@ import { getToolIcon, getToolLabel, getTool, isToolAvailableForConfig } from '..
 import { getToolPorts } from '../../lib/nodePorts'
 import { PortHandles } from './PortHandles'
 import { NodeActionBar } from './NodeActionBar'
+import { NodeResizeControls } from './NodeResizeControls'
 import './nodes.css'
 
 const SPEECH_MODE_LABELS: Record<string, string> = {
@@ -37,6 +38,7 @@ function ToolNodeComponent({ id, data, selected }: NodeProps) {
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.2 }}
     >
+      <NodeResizeControls nodeType="tool" selected={selected} />
       <NodeActionBar nodeId={id} selected={selected} />
       <PortHandles nodeId={id} ports={ports} />
       <div className="node-header">
@@ -60,23 +62,16 @@ function ToolNodeComponent({ id, data, selected }: NodeProps) {
               {outputEntryCount} {outputEntryCount === 1 ? 'entry' : 'entries'} captured
             </div>
             {latestCapture && (
-              <div className="node-output-preview-snippet">
-                {latestCapture.length > 80 ? `${latestCapture.slice(0, 80)}…` : latestCapture}
-              </div>
+              <div className="node-output-preview-snippet">{latestCapture}</div>
             )}
             {hasError && nodeData.lastOutput && (
-              <div className="node-output-preview-snippet node-output-error">
-                {nodeData.lastOutput.length > 80
-                  ? `${nodeData.lastOutput.slice(0, 80)}…`
-                  : nodeData.lastOutput}
-              </div>
+              <div className="node-output-preview-snippet node-output-error">{nodeData.lastOutput}</div>
             )}
           </div>
         ) : (
           nodeData.lastOutput && (
             <div className={`node-output-preview ${hasError ? 'node-output-error' : ''}`}>
-              {nodeData.lastOutput.slice(0, 80)}
-              {nodeData.lastOutput.length > 80 ? '...' : ''}
+              {nodeData.lastOutput}
             </div>
           )
         )}

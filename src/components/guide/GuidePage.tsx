@@ -3,7 +3,11 @@ import { motion } from 'framer-motion'
 import './guide.css'
 import { navigateTo } from '../../lib/appRoute'
 import { getSiteStats } from '../../lib/siteStats'
-import { listExampleWorkflows } from '../../lib/exampleWorkflows'
+import {
+  EXAMPLE_CATEGORY_LABELS,
+  getExampleKeyBadgeLabel,
+  listExampleWorkflows,
+} from '../../lib/exampleWorkflows'
 import SponsorCryptoTable from './SponsorCryptoTable'
 
 const SECTIONS = [
@@ -922,85 +926,61 @@ export default function GuidePage() {
                 <h3>
                   {example.name}
                   {example.featured ? ' ★' : ''}
+                  {getExampleKeyBadgeLabel(example.requiresKey) ? (
+                    <span className="guide-example-badge">
+                      {getExampleKeyBadgeLabel(example.requiresKey)}
+                    </span>
+                  ) : null}
                 </h3>
-                <p className="guide-example-flow">Header → Examples → {example.name}</p>
+                <p className="guide-example-flow">
+                  {EXAMPLE_CATEGORY_LABELS[example.category]} · {example.flow}
+                </p>
                 <p>{example.description}</p>
+                {example.tryPrompt ? (
+                  <p className="guide-muted guide-example-try">
+                    Try prompt pre-filled: &ldquo;{example.tryPrompt.slice(0, 72)}
+                    {example.tryPrompt.length > 72 ? '…' : ''}&rdquo;
+                  </p>
+                ) : null}
+                <p className="guide-muted">Header → Examples → {example.name}</p>
               </div>
             ))}
           </div>
-          <h3 className="guide-subheading">Build your own</h3>
-          <p className="guide-muted">Drag blocks from the palette and wire them yourself — starter ideas below.</p>
+          <h3 className="guide-subheading">More ways to learn</h3>
+          <p className="guide-muted">
+            Prefer step-by-step? Use guided quests. Want to remix? Load an example from the header, then edit
+            blocks on the canvas.
+          </p>
           <div className="guide-examples">
-            <div className="guide-card">
-              <h3>Homework helper</h3>
-              <p className="guide-example-flow">Chat → File Reader → Agent</p>
-              <p>Open your notes file, then ask the AI to quiz you or summarize.</p>
-            </div>
-            <div className="guide-card">
-              <h3>Article in a nutshell</h3>
-              <p className="guide-example-flow">Chat → Web Scraper → Agent</p>
-              <p>Type a URL in chat; the agent summarizes what was on the page.</p>
-            </div>
-            <div className="guide-card">
-              <h3>Draft, then polish</h3>
-              <p className="guide-example-flow">Chat → Agent (writer) → Agent (editor)</p>
-              <p>First AI writes freely; second AI rewrites with stricter instructions.</p>
-            </div>
-            <div className="guide-card">
-              <h3>Voice question</h3>
-              <p className="guide-example-flow">Chat → Speech (listen) → Agent</p>
-              <p>Speak your question; read the answer in Chat.</p>
-            </div>
-            <div className="guide-card">
-              <h3>Parse API JSON</h3>
-              <p className="guide-example-flow">Chat → JSON Tool → Agent</p>
-              <p>Paste JSON in chat; use JSON Tool to pretty-print or extract a field before the agent reads it.</p>
-            </div>
-            <div className="guide-card">
-              <h3>Transcribe a recording</h3>
-              <p className="guide-example-flow">Chat → Groq Transcribe → Agent</p>
-              <p>Add a free Groq key, then pick an audio file when the step runs. Agent summarizes the transcript.</p>
-            </div>
-            <div className="guide-card">
-              <h3>Ask about a photo</h3>
-              <p className="guide-example-flow">Chat → Gemini Vision → Agent</p>
-              <p>Type your question in chat; pick an image when the vision step runs (Gemini key required).</p>
-            </div>
-            <div className="guide-card">
-              <h3>Custom transform</h3>
-              <p className="guide-example-flow">Chat → Custom Script → Agent</p>
-              <p>Write a tiny script in the inspector to reshape upstream text — runs locally, no network.</p>
-            </div>
-            <div className="guide-card">
-              <h3>Encoding round-trip</h3>
-              <p className="guide-example-flow">Chat → Base64 Encode → Base64 Decode → Agent</p>
-              <p>
-                Type a message in Chat; encode and decode tools restore readable text before the agent
-                replies. Same pattern as the <strong>Encoding quest</strong>.
-              </p>
-            </div>
             <div className="guide-card">
               <h3>Snack Investigator walkthrough</h3>
               <p className="guide-example-flow">Header → Quests → Snack Investigator</p>
               <p>
-                Guided tour for <strong>Chat → Web Scraper → Agent</strong> — great first project if
-                you prefer learning in-app over reading docs.
+                Guided tour for <strong>Chat → Web Scraper → Agent</strong> — or load the{' '}
+                <strong>Snack verdict</strong> example for the same flow in one click.
               </p>
             </div>
             <div className="guide-card">
               <h3>Pipeline Apprentice walkthrough</h3>
               <p className="guide-example-flow">Header → Quests → Pipeline Apprentice</p>
               <p>
-                In-app walkthrough for <strong>Chat → JSON Tool → Custom Script → Agent</strong> — includes
-                a typed-ports lesson. Best second step after Snack Investigator.
+                In-app walkthrough for <strong>Chat → JSON Tool → Custom Script → Agent</strong>. One-click
+                version: <strong>Script laboratory</strong> in Examples.
               </p>
             </div>
             <div className="guide-card">
               <h3>Encoding Chain walkthrough</h3>
               <p className="guide-example-flow">Header → Quests → Encoding Chain</p>
               <p>
-                Short third quest for <strong>Chat → Base64 Encode → Base64 Decode → Agent</strong> —
-                great after Pipeline when you want more manifest preset practice.
+                Short quest for Base64 encode/decode — or load <strong>Encode boomerang</strong> from Examples.
+              </p>
+            </div>
+            <div className="guide-card">
+              <h3>Parallel Context walkthrough</h3>
+              <p className="guide-example-flow">Header → Quests → Parallel Context</p>
+              <p>
+                Learn parallel context ports — then try <strong>Context briefing</strong> or{' '}
+                <strong>Research party</strong> in Examples.
               </p>
             </div>
           </div>

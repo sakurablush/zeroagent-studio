@@ -24,6 +24,7 @@ describe('AgentSetupAdviceDialog', () => {
     )
     expect(screen.getByRole('button', { name: /Got it/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Open Privacy & keys/i })).toBeInTheDocument()
+    expect(screen.getByText(/Forget when I close the browser/i)).toBeInTheDocument()
   })
 
   it('calls onAccept when Got it is clicked', async () => {

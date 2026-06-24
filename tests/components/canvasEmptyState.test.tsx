@@ -9,7 +9,26 @@ vi.mock('../../src/lib/appRoute', () => ({
   navigateTo: vi.fn(),
 }))
 
+vi.mock('../../src/lib/tutorialQuests', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/lib/tutorialQuests')>()
+  return {
+    ...actual,
+    getQuestCatalog: vi.fn(() => [
+      {
+        id: 'snack',
+        shortLabel: 'Snack Investigator',
+        step: '1',
+        title: 'Snack',
+        flow: 'Chat → Scraper → Agent',
+        description: 'Quest',
+        featured: true,
+      },
+    ]),
+  }
+})
+
 import { navigateTo } from '../../src/lib/appRoute'
+import { getQuestCatalog } from '../../src/lib/tutorialQuests'
 
 vi.mock('../../src/stores/settingsStore', () => ({
   useSettingsStore: Object.assign(
@@ -52,12 +71,24 @@ describe('CanvasEmptyState', () => {
     expect(start).toHaveBeenCalledWith({ resetCanvas: true, questId: 'snack' })
   })
 
+  it('loads writer and editor example', () => {
+    render(<CanvasEmptyState />)
+    fireEvent.click(screen.getByRole('button', { name: /Writer & editor/i }))
+    expect(useWorkflowStore.getState().nodes.filter((n) => n.type === 'agent')).toHaveLength(2)
+  })
+
   it('loads hello agent example', () => {
     render(<CanvasEmptyState />)
     fireEvent.click(screen.getByRole('button', { name: 'Hello, Agent' }))
     expect(useWorkflowStore.getState().nodes).toHaveLength(2)
     expect(useWorkflowStore.getState().edges).toHaveLength(1)
     expect(useWorkflowStore.getState().workflowName).toContain('Hello, Agent')
+  })
+
+  it('falls back when snack quest is missing from catalog', () => {
+    vi.mocked(getQuestCatalog).mockReturnValueOnce([])
+    render(<CanvasEmptyState />)
+    expect(screen.getByRole('button', { name: 'Snack Investigator' })).toBeInTheDocument()
   })
 
   it('opens the guide from ghost action', () => {

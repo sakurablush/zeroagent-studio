@@ -131,7 +131,7 @@ export const ZEROAGENT_PRIVACY_TRUTH = {
   bullets: [
     'We have no servers that receive your chat, files, or keys.',
     'No analytics SDK or telemetry endpoint — we cannot measure or monetize your usage.',
-    'Workflows and keys stay in your browser (session or IndexedDB — you choose).',
+    'Workflows and keys stay in your browser — tags in Privacy & keys show when each goes away.',
     'Export (.zeroagent.json) never includes API keys; it can still contain chat text — treat exports like sharing a diary.',
   ],
   chatWarning:

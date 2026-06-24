@@ -11,11 +11,12 @@ import {
   clearTutorialProgress,
   clearUiPreferences,
   getAppStorageCategory,
-  getStorageTypeLabel,
+  getStorageRetentionLabel,
   hasPrivacyConsent,
   markPrivacyConsent,
 } from '../../src/lib/appStorage'
 import { clearAllStoredApiKeys, saveKeyPersistencePreference } from '../../src/lib/keyStorage'
+import { DEFAULT_KEY_PERSISTENCE } from '../../src/lib/keyPersistenceGuidance'
 import { clearAllWorkflows } from '../../src/db'
 
 vi.mock('../../src/db', () => ({
@@ -36,10 +37,11 @@ describe('appStorage', () => {
 
   it('lists storage categories with metadata', () => {
     expect(getAppStorageCategory('api-keys')?.label).toBe('API keys')
-    expect(getStorageTypeLabel('session')).toBe('Session')
-    expect(getStorageTypeLabel('local')).toBe('This device')
-    expect(getStorageTypeLabel('indexeddb')).toBe('IndexedDB')
-    expect(getStorageTypeLabel('mixed')).toBe('Varies')
+    expect(getStorageRetentionLabel('session')).toBe('Closes with browser')
+    expect(getStorageRetentionLabel('local')).toBe('Until you clear')
+    expect(getStorageRetentionLabel('indexeddb')).toBe('Until you clear')
+    expect(getStorageRetentionLabel('mixed', 'session')).toBe('Closes with browser')
+    expect(getStorageRetentionLabel('mixed', 'local')).toBe('Until you clear')
     expect(getAppStorageCategory('missing' as never)).toBeUndefined()
   })
 
@@ -115,7 +117,7 @@ describe('appStorage', () => {
 
   it('defaults key preference reset to session mode', async () => {
     await clearAppStorageCategory('key-preference')
-    expect(saveKeyPersistencePreference).toHaveBeenCalledWith('session')
+    expect(saveKeyPersistencePreference).toHaveBeenCalledWith(DEFAULT_KEY_PERSISTENCE)
   })
 
   it('skips dispatch when window is unavailable', async () => {

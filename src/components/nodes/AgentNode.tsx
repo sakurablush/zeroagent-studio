@@ -8,6 +8,7 @@ import { getAgentBrainBadgeLabel } from '../../lib/brainSetup'
 import { getAgentPorts } from '../../lib/nodePorts'
 import { PortHandles } from './PortHandles'
 import { NodeActionBar } from './NodeActionBar'
+import { NodeResizeControls } from './NodeResizeControls'
 import './nodes.css'
 
 function AgentNodeComponent({ id, data, selected }: NodeProps) {
@@ -23,6 +24,7 @@ function AgentNodeComponent({ id, data, selected }: NodeProps) {
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.2 }}
     >
+      <NodeResizeControls nodeType="agent" selected={selected} />
       <NodeActionBar nodeId={id} selected={selected} />
       <PortHandles nodeId={id} ports={getAgentPorts()} />
       <div className="node-header">
@@ -39,11 +41,7 @@ function AgentNodeComponent({ id, data, selected }: NodeProps) {
           </span>
         </div>
         {nodeData.lastOutput && (
-          <div className="node-output-preview">
-            {nodeData.lastOutput.length > 80
-              ? `${nodeData.lastOutput.slice(0, 80)}...`
-              : nodeData.lastOutput}
-          </div>
+          <div className="node-output-preview">{nodeData.lastOutput}</div>
         )}
       </div>
     </motion.div>

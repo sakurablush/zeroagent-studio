@@ -17,5 +17,7 @@ describe('workflowMigration', () => {
     const agent = makeAgent('a')
     const result = migrateWorkflow([chat, agent], [edge('e1', 'c', 'a')])
     expect(result.edges[0].sourceHandle).toBeTruthy()
+    expect(result.nodes[0].width).toBe(340)
+    expect(result.nodes[1].width).toBe(260)
   })
 })

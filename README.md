@@ -101,7 +101,7 @@ All palette items are **$0** on-device or use your own free API keys. The left s
 
 Replay anytime from the header **Quests** menu. Progress is saved per quest in your browser (no account).
 
-**Example workflows** (header **Examples** menu, 11 one-click flows): **Hello, Agent**, **Math hotline**, **Encode boomerang**, **JSON glow-up**, **Double context**, **Trim & deliver**, **Research party**, **Wiki to podcast**, **ID factory**, **No chat needed**, and **Silent scraper**.
+**Example workflows** (header **Examples** menu — 22 ready-made flows in categories: Starter, Research, Pipelines, Data, Voice, and Power): featured picks include **Hello, Agent**, **Snack verdict**, and **Wiki to podcast**. Each loads a pre-wired canvas with optional try-prompts; cloud **Power** examples show a key badge when a free Groq or Gemini key is needed.
 
 ### Typed ports (quick reference)
 

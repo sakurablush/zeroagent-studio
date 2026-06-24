@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import {
   buildExampleWorkflow,
   EXAMPLE_WORKFLOWS,
@@ -8,15 +8,20 @@ import {
 } from '../../src/lib/exampleWorkflows'
 import { resolveExecutionScope } from '../../src/orchestrator/executionScope'
 import { useWorkflowStore } from '../../src/stores/workflowStore'
-import type { ToolNodeData } from '../../src/types'
+import type { ChatNodeData, ToolNodeData } from '../../src/types'
 import {
   WORKFLOW_LAYOUT_PADDING_X,
   areWorkflowNodePositionsSeparated,
 } from '../../src/lib/workflowLayout'
+import { EXAMPLE_TRY_PROMPT_HINT_KEY } from '../../src/lib/appStorage'
 
 describe('exampleWorkflows', () => {
-  it('lists eleven example workflows', () => {
-    expect(EXAMPLE_WORKFLOWS).toHaveLength(11)
+  beforeEach(() => {
+    sessionStorage.removeItem(EXAMPLE_TRY_PROMPT_HINT_KEY)
+  })
+
+  it('lists twenty-two example workflows', () => {
+    expect(EXAMPLE_WORKFLOWS).toHaveLength(22)
   })
 
   it('puts featured examples first in the menu list', () => {
@@ -45,13 +50,46 @@ describe('exampleWorkflows', () => {
     expect(positions.some((position) => position.x >= WORKFLOW_LAYOUT_PADDING_X)).toBe(true)
   })
 
-  it('quick-start wires chat to agent', () => {
+  it('quick-start wires chat to agent and pre-fills try prompt', () => {
     const { nodes, edges } = buildExampleWorkflow('quick-start')
     const chat = nodes.find((n) => n.type === 'chat')
     const agent = nodes.find((n) => n.type === 'agent')
     expect(chat).toBeDefined()
     expect(agent).toBeDefined()
     expect(edges.some((e) => e.source === chat?.id && e.target === agent?.id)).toBe(true)
+    expect((chat?.data as ChatNodeData).inputValue).toContain('help me build')
+  })
+
+  it('snack-verdict wires chat and scraper in parallel to agent', () => {
+    const { nodes, edges } = buildExampleWorkflow('snack-verdict')
+    const chat = nodes.find((n) => n.type === 'chat')
+    const scraper = nodes.find((n) => (n.data as ToolNodeData).toolType === 'web-scraper')
+    const agent = nodes.find((n) => n.type === 'agent')
+    expect(chat).toBeDefined()
+    expect(scraper).toBeDefined()
+    expect(agent).toBeDefined()
+    expect(edges.some((e) => e.source === chat?.id && e.target === agent?.id)).toBe(true)
+    expect(edges.some((e) => e.source === scraper?.id && e.target === agent?.id)).toBe(true)
+    expect(edges.some((e) => e.source === chat?.id && e.target === scraper?.id)).toBe(false)
+  })
+
+  it('writer-editor chains two agents', () => {
+    const { nodes, edges } = buildExampleWorkflow('writer-editor')
+    const agents = nodes.filter((n) => n.type === 'agent')
+    expect(agents).toHaveLength(2)
+    expect(edges.some((e) => e.source === agents[0]?.id && e.target === agents[1]?.id)).toBe(true)
+  })
+
+  it('script-pipeline includes custom script between json and agent', () => {
+    const { nodes, edges } = buildExampleWorkflow('script-pipeline')
+    const json = nodes.find((n) => (n.data as ToolNodeData).toolType === 'json-tool')
+    const script = nodes.find((n) => (n.data as ToolNodeData).toolType === 'custom-script')
+    const agent = nodes.find((n) => n.type === 'agent')
+    expect(json).toBeDefined()
+    expect(script).toBeDefined()
+    expect((script?.data as ToolNodeData).config?.script).toContain('jsonParse')
+    expect(edges.some((e) => e.source === json?.id && e.target === script?.id)).toBe(true)
+    expect(edges.some((e) => e.source === script?.id && e.target === agent?.id)).toBe(true)
   })
 
   it('json-glow-up pretty-prints json before the agent', () => {
@@ -79,11 +117,11 @@ describe('exampleWorkflows', () => {
     expect(edges.some((e) => e.source === encode?.id && e.target === decode?.id)).toBe(true)
   })
 
-  it('parallel-context wires chat and datetime to agent context', () => {
-    const { nodes, edges } = buildExampleWorkflow('parallel-context')
+  it('context-briefing wires chat, datetime, and uuid to agent context', () => {
+    const { nodes, edges } = buildExampleWorkflow('context-briefing')
     const agent = nodes.find((n) => n.type === 'agent')
     const contextEdges = edges.filter((e) => e.target === agent?.id)
-    expect(contextEdges.length).toBeGreaterThanOrEqual(2)
+    expect(contextEdges.length).toBeGreaterThanOrEqual(3)
   })
 
   it('tool-only has no chat node', () => {
@@ -120,6 +158,17 @@ describe('exampleWorkflows', () => {
     expect(speech).toBeDefined()
     const scope = resolveExecutionScope({ kind: 'agent', nodeId: agent!.id }, nodes, edges)
     expect(scope.has(speech!.id)).toBe(true)
+  })
+
+  it('power examples include cloud tools', () => {
+    const vision = buildExampleWorkflow('describe-image')
+    expect(
+      vision.nodes.some((n) => (n.data as ToolNodeData).toolType === 'gemini-vision')
+    ).toBe(true)
+    const transcribe = buildExampleWorkflow('transcribe-me')
+    expect(
+      transcribe.nodes.some((n) => (n.data as ToolNodeData).toolType === 'groq-transcribe')
+    ).toBe(true)
   })
 
   it('loadExampleWorkflow updates workflow store', () => {

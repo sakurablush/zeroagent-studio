@@ -15,6 +15,10 @@ import { getBrainDisplayName } from '../../lib/brainLabels'
 import { listTools, isToolRequirementMet } from '../../tools/registry'
 import { CloudPrivacyGuide } from './CloudPrivacyGuide'
 import DataInventorySection from './DataInventorySection'
+import {
+  KEY_PERSISTENCE_LOCAL_DESCRIPTION,
+  KEY_PERSISTENCE_SESSION_DESCRIPTION,
+} from '../../lib/keyPersistenceGuidance'
 
 export default function SettingsPanel() {
   const isOpen = useSettingsStore((s) => s.isSettingsOpen)
@@ -178,7 +182,8 @@ export default function SettingsPanel() {
                 <h3>How long should keys stay on this computer?</h3>
                 <p className="settings-hint">
                   These are optional free-tier keys — not bank passwords — but it is still smart to
-                  pick what fits where you are working.
+                  pick what fits where you are working. New users start on session storage (forget on
+                  close) unless you change it here.
                 </p>
 
                 <label className="settings-radio">
@@ -190,11 +195,8 @@ export default function SettingsPanel() {
                   />
                   <span className="settings-radio-body">
                     <strong>Forget when I close the browser</strong>
-                    <span className="settings-radio-badge">Recommended</span>
-                    <p>
-                      Like logging out on a shared PC. Keys disappear when you close this tab or
-                      quit the browser — handy at school, a library, or a friend&apos;s desk.
-                    </p>
+                    <span className="settings-radio-badge">Recommended · default</span>
+                    <p>{KEY_PERSISTENCE_SESSION_DESCRIPTION}</p>
                   </span>
                 </label>
 
@@ -207,12 +209,7 @@ export default function SettingsPanel() {
                   />
                   <span className="settings-radio-body">
                     <strong>Remember on this device</strong>
-                    <p>
-                      Convenient on a laptop that is only yours. Keys stay in the browser until you
-                      clear site data. If someone else opens ZeroAgent here later, they could run
-                      workflows with your keys — they still cannot read the full key from the box,
-                      but the app would work.
-                    </p>
+                    <p>{KEY_PERSISTENCE_LOCAL_DESCRIPTION}</p>
                   </span>
                 </label>
               </section>
