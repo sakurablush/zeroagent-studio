@@ -92,7 +92,7 @@
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
     "@mlc-ai/web-llm": "^0.2.79",
-    "@xyflow/react": "^12.8.2",
+    "@xyflow/react": "^12.11.1",
     "browser-fs-access": "^0.38.0",
     "dexie": "^4.0.11",
     "framer-motion": "^12.23.12",
