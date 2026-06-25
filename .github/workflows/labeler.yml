@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout default branch config
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Apply path-based labels
         uses: actions/labeler@v6
