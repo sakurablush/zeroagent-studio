@@ -9,6 +9,7 @@ import type {
 } from '../types'
 import { getEngine } from '../engines'
 import { resolveAgentBrain } from '../lib/brainResolver'
+import { DAG_NO_BRAIN_ERROR } from '../lib/brainChoiceGuidance'
 import type { ChatMessage } from '../engines/types'
 import {
   getTool,
@@ -404,9 +405,7 @@ export class DAGOrchestrator {
     const available = await engine.isAvailable()
 
     if (!available) {
-      throw new Error(
-        `No free brain available. Try Transformers.js (works on any PC) or add a free API key in Settings.`
-      )
+      throw new Error(DAG_NO_BRAIN_ERROR)
     }
 
     const messages: ChatMessage[] = []

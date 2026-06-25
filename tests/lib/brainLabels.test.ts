@@ -3,9 +3,9 @@ import { getBrainDisplayName } from '../../src/lib/brainLabels'
 
 describe('brainLabels — human-readable engine names', () => {
   it('maps every supported brain to plain language', () => {
-    expect(getBrainDisplayName('transformers')).toContain('any PC')
+    expect(getBrainDisplayName('transformers')).toContain('local')
     expect(getBrainDisplayName('local')).toContain('WebLLM')
-    expect(getBrainDisplayName('openrouter')).toContain('free')
+    expect(getBrainDisplayName('openrouter')).toContain('recommended')
     expect(getBrainDisplayName('groq')).toContain('Groq')
     expect(getBrainDisplayName('gemini')).toContain('Gemini')
   })

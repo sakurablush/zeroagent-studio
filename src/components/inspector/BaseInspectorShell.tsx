@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useWorkflowStore } from '../../stores/workflowStore'
+import { isNodeCanvasLocked, NODE_CANVAS_LOCK_HINT } from '../../lib/nodeCanvasLock'
 
 interface BaseInspectorShellProps {
   title: string
@@ -25,6 +26,7 @@ export function BaseInspectorShell({
   children,
 }: BaseInspectorShellProps) {
   const deleteNode = useWorkflowStore((s) => s.deleteNode)
+  const canvasLocked = useWorkflowStore((s) => isNodeCanvasLocked(s.nodes.find((n) => n.id === nodeId)))
 
   return (
     <aside className="sidebar inspector">
@@ -46,6 +48,8 @@ export function BaseInspectorShell({
         <button
           type="button"
           className="inspector-delete-btn"
+          disabled={canvasLocked}
+          title={canvasLocked ? NODE_CANVAS_LOCK_HINT : undefined}
           onClick={() => deleteNode(nodeId)}
         >
           Delete block

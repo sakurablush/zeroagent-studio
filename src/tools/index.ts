@@ -18,6 +18,7 @@ export {
   getToolRequirementMessage,
   getToolBadge,
   getPaletteTutorialTarget,
+  getPaletteDragTypeFromTutorialTarget,
   getToolIcon,
   getToolLabel,
   paletteDragTypeToToolId,

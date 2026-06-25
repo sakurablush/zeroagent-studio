@@ -470,6 +470,22 @@ export function getPaletteTutorialTarget(dragType: string): string {
   return dragType
 }
 
+/** Reverse map for quest steps — opens the right accordion before scroll. */
+export function getPaletteDragTypeFromTutorialTarget(target: string | undefined): string | null {
+  if (!target || target === 'palette') return null
+  if (target === 'palette-chat') return 'chat'
+  if (target === 'palette-agent') return 'agent'
+  if (!target.startsWith('palette-')) return null
+
+  for (const [toolId, alias] of Object.entries(PALETTE_TUTORIAL_ALIASES)) {
+    if (alias === target) return `tool-${toolId}`
+  }
+
+  const slug = target.slice('palette-'.length)
+  if (TOOL_REGISTRY.some((tool) => tool.id === slug)) return `tool-${slug}`
+  return null
+}
+
 export function getToolBadge(
   tool: ToolDefinition,
   apiKeys: ApiKeys

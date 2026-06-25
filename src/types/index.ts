@@ -13,6 +13,8 @@ export interface AgentNodeData extends Record<string, unknown> {
   model?: string
   isThinking?: boolean
   lastOutput?: string
+  /** When true, block resize, delete, drag, and new connections until unlocked. */
+  locked?: boolean
 }
 
 export interface OutputLogEntry {
@@ -31,6 +33,8 @@ export interface ToolNodeData extends Record<string, unknown> {
   lastOutput?: string
   /** Text Output — captured run history (persisted in saved workflows) */
   outputLog?: OutputLogEntry[]
+  /** When true, block resize, delete, drag, and new connections until unlocked. */
+  locked?: boolean
 }
 
 export type WorkflowTrigger =
@@ -44,6 +48,8 @@ export interface ChatNodeData extends Record<string, unknown> {
   messages: ChatMessage[]
   inputValue?: string
   isRunning?: boolean
+  /** When true, block resize, delete, drag, and new connections until unlocked. */
+  locked?: boolean
 }
 
 export interface ChatMessage {

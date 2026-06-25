@@ -65,6 +65,71 @@ describe('workflowStore — react-flow integration paths', () => {
     expect(useWorkflowStore.getState().nodes).toHaveLength(1)
   })
 
+  it('onConnect rejects canvas-locked endpoints', () => {
+    useWorkflowStore.getState().setNodes([
+      {
+        id: 'c',
+        type: 'chat',
+        position: { x: 0, y: 0 },
+        data: { label: 'Chat', messages: [] },
+      },
+      {
+        id: 'a',
+        type: 'agent',
+        position: { x: 0, y: 0 },
+        data: { label: 'A', role: 'r', systemPrompt: '', brain: 'transformers', locked: true },
+      },
+    ])
+    useWorkflowStore.getState().onConnect({
+      source: 'c',
+      target: 'a',
+      sourceHandle: 'message',
+      targetHandle: 'context',
+    })
+    expect(useWorkflowStore.getState().edges).toHaveLength(0)
+  })
+
+  it('onEdgesChange blocks removing wires on locked nodes', () => {
+    useWorkflowStore.getState().setNodes([
+      { id: 'a', type: 'chat', position: { x: 0, y: 0 }, data: { locked: true } },
+      { id: 'b', type: 'agent', position: { x: 0, y: 0 }, data: {} },
+    ])
+    useWorkflowStore.getState().setEdges([{ id: 'e1', source: 'a', target: 'b' }])
+    useWorkflowStore.getState().onEdgesChange([{ id: 'e1', type: 'remove' }])
+    expect(useWorkflowStore.getState().edges).toHaveLength(1)
+  })
+
+  it('onNodesChange blocks resize on locked nodes', () => {
+    useWorkflowStore.getState().setNodes([
+      { id: 'a', type: 'tool', position: { x: 0, y: 0 }, width: 260, height: 132, data: { locked: true } },
+    ])
+    useWorkflowStore.getState().onNodesChange([
+      {
+        id: 'a',
+        type: 'dimensions',
+        dimensions: { width: 300, height: 200 },
+        resizing: true,
+      },
+    ])
+    expect(useWorkflowStore.getState().nodes[0].width).toBe(260)
+  })
+
+  it('onEdgesChange blocks removing wires when target node is locked', () => {
+    useWorkflowStore.getState().setNodes([
+      { id: 'a', type: 'chat', position: { x: 0, y: 0 }, data: {} },
+      { id: 'b', type: 'agent', position: { x: 0, y: 0 }, data: { locked: true } },
+    ])
+    useWorkflowStore.getState().setEdges([{ id: 'e1', source: 'a', target: 'b' }])
+    useWorkflowStore.getState().onEdgesChange([{ id: 'e1', type: 'remove' }])
+    expect(useWorkflowStore.getState().edges).toHaveLength(1)
+  })
+
+  it('onEdgesChange ignores remove for unknown edge ids', () => {
+    useWorkflowStore.getState().setEdges([{ id: 'e1', source: 'a', target: 'b' }])
+    useWorkflowStore.getState().onEdgesChange([{ id: 'missing', type: 'remove' }])
+    expect(useWorkflowStore.getState().edges).toHaveLength(1)
+  })
+
   it('onConnect adds edge between nodes', () => {
     useWorkflowStore.getState().setNodes([
       { id: 'a', type: 'chat', position: { x: 0, y: 0 }, data: {} },

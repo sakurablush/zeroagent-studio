@@ -1,6 +1,7 @@
 import type { Connection, Edge, Node } from '@xyflow/react'
 import { canConnect } from './ports'
 import { getDefaultSourceHandle, getDefaultTargetHandle, getPortDef } from './nodePorts'
+import { isNodeCanvasLocked, NODE_CANVAS_LOCK_HINT } from './nodeCanvasLock'
 
 export type WorkflowConnection = {
   source: string
@@ -41,6 +42,12 @@ export function describeConnectionRejection(
   }
   if (connection.source === connection.target) {
     return 'A block cannot connect to itself.'
+  }
+
+  const sourceNodeEarly = nodes.find((n) => n.id === connection.source)
+  const targetNodeEarly = nodes.find((n) => n.id === connection.target)
+  if (isNodeCanvasLocked(sourceNodeEarly) || isNodeCanvasLocked(targetNodeEarly)) {
+    return NODE_CANVAS_LOCK_HINT
   }
 
   const normalized = normalizeConnection(
@@ -88,6 +95,11 @@ export function isValidWorkflowConnection(
   if (!connection.source || !connection.target) return false
   if (connection.source === connection.target) return false
 
+  const sourceNode = nodes.find((n) => n.id === connection.source)
+  const targetNode = nodes.find((n) => n.id === connection.target)
+  if (!sourceNode || !targetNode) return false
+  if (isNodeCanvasLocked(sourceNode) || isNodeCanvasLocked(targetNode)) return false
+
   const normalized = normalizeConnection(
     {
       source: connection.source,
@@ -98,9 +110,6 @@ export function isValidWorkflowConnection(
     nodes
   )
   if (!normalized?.sourceHandle || !normalized.targetHandle) return false
-
-  const sourceNode = nodes.find((n) => n.id === normalized.source)!
-  const targetNode = nodes.find((n) => n.id === normalized.target)!
 
   if (targetNode.type === 'chat') return false
 

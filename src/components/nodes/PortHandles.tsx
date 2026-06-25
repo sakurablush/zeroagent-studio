@@ -8,6 +8,7 @@ import { portHighlightLookup } from '../../lib/portHighlights'
 interface PortHandlesProps {
   nodeId: string
   ports: PortDef[]
+  connectable?: boolean
 }
 
 function portOffset(index: number, total: number): string {
@@ -16,7 +17,7 @@ function portOffset(index: number, total: number): string {
   return `${pct}%`
 }
 
-function PortHandlesComponent({ nodeId, ports }: PortHandlesProps) {
+function PortHandlesComponent({ nodeId, ports, connectable = true }: PortHandlesProps) {
   const portHighlights = useConnectionStore((s) => s.portHighlights)
   const connectingFrom = useConnectionStore((s) => s.connectingFrom)
 
@@ -40,6 +41,7 @@ function PortHandlesComponent({ nodeId, ports }: PortHandlesProps) {
             id={port.id}
             type="target"
             position={Position.Left}
+            isConnectable={connectable}
             className={`node-handle port-handle port-handle--${port.dataType} ${highlightFor(port.id, 'target')}`}
             style={{ borderColor: portTypeColor(port.dataType) }}
             title={`${port.label} (${port.dataType})`}
@@ -62,6 +64,7 @@ function PortHandlesComponent({ nodeId, ports }: PortHandlesProps) {
             id={port.id}
             type="source"
             position={Position.Right}
+            isConnectable={connectable}
             className={`node-handle port-handle port-handle--${port.dataType} ${highlightFor(port.id, 'source')}`}
             style={{ borderColor: portTypeColor(port.dataType) }}
             title={`${port.label} (${port.dataType})`}

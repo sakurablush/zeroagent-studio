@@ -11,6 +11,7 @@ import {
   getPaletteItemLock,
   getToolBadge,
   getPaletteTutorialTarget,
+  getPaletteDragTypeFromTutorialTarget,
   listToolsForPalette,
   paletteDragTypeToToolId,
   TOOL_REGISTRY,
@@ -57,6 +58,14 @@ describe('tool registry', () => {
     expect(getPaletteTutorialTarget('tool-json-tool')).toBe('palette-json-tool')
     expect(getPaletteTutorialTarget('tool-custom-script')).toBe('palette-custom-script')
     expect(getPaletteTutorialTarget('unknown-drag')).toBe('unknown-drag')
+    expect(getPaletteDragTypeFromTutorialTarget('palette-scraper')).toBe('tool-web-scraper')
+    expect(getPaletteDragTypeFromTutorialTarget('palette-json-tool')).toBe('tool-json-tool')
+    expect(getPaletteDragTypeFromTutorialTarget('palette-chat')).toBe('chat')
+    expect(getPaletteDragTypeFromTutorialTarget('palette-agent')).toBe('agent')
+    expect(getPaletteDragTypeFromTutorialTarget('palette')).toBeNull()
+    expect(getPaletteDragTypeFromTutorialTarget(undefined)).toBeNull()
+    expect(getPaletteDragTypeFromTutorialTarget('palette-not-real')).toBeNull()
+    expect(getPaletteDragTypeFromTutorialTarget('chat-input')).toBeNull()
   })
 
   it('sorts palette tools with unlocked cloud tools first', () => {

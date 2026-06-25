@@ -43,4 +43,15 @@ describe('NodeResizeControls', () => {
       })
     )
   })
+
+  it('hides resizer when node is canvas-locked', () => {
+    nodeResizerSpy.mockClear()
+    render(<NodeResizeControls nodeType="agent" selected locked />)
+
+    expect(nodeResizerSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isVisible: false,
+      })
+    )
+  })
 })

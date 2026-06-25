@@ -149,7 +149,7 @@ We show every engine and cloud tool — nothing is hidden to bait you into paid 
 | Agent badge **🔒 OR** / **🔒 Groq** | Engine selected but not configured on this device |
 | Model dropdown disabled | Fix the engine setup first |
 
-This is education, not upsell: local Transformers.js always works without a key.
+This is education, not upsell: a free OpenRouter key is recommended for speed; Transformers.js always works without a key if you prefer local inference.
 
 ---
 

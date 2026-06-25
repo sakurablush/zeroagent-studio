@@ -29,6 +29,9 @@ describe('WelcomeBanner', () => {
 
   it('renders basics quest cards and advanced hint', () => {
     render(<WelcomeBanner onDismiss={onDismiss} />)
+    expect(screen.getByText(/Recommended:/i)).toBeInTheDocument()
+    expect(screen.getByText(/no local model download/i)).toBeInTheDocument()
+    expect(screen.getByText(/Transformers\.js/i)).toBeInTheDocument()
     expect(screen.getByText(/Snack Investigator/i)).toBeInTheDocument()
     expect(screen.getByText(/Pipeline Apprentice/i)).toBeInTheDocument()
     expect(screen.getByText(/Encoding Chain/i)).toBeInTheDocument()

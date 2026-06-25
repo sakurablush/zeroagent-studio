@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import { scheduleTutorialTargetScroll } from '../../lib/tutorialScroll'
 
 export interface TargetRect {
   top: number
@@ -15,7 +16,7 @@ export function useTutorialTargetRect(targetId: string | undefined, active: bool
       setRect(null)
       return
     }
-    const el = document.querySelector(`[data-tutorial-target="${targetId}"]`)
+    const el = document.querySelector(`[data-tutorial-target="${CSS.escape(targetId)}"]`)
     if (!el) {
       setRect(null)
       return
@@ -35,6 +36,8 @@ export function useTutorialTargetRect(targetId: string | undefined, active: bool
       return () => cancelAnimationFrame(clearFrame)
     }
 
+    const cancelScroll = scheduleTutorialTargetScroll(targetId, active)
+
     let frame = 0
     const scheduleMeasure = () => {
       cancelAnimationFrame(frame)
@@ -47,12 +50,13 @@ export function useTutorialTargetRect(targetId: string | undefined, active: bool
     const interval = window.setInterval(scheduleMeasure, 400)
 
     return () => {
+      cancelScroll()
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', scheduleMeasure)
       window.removeEventListener('scroll', scheduleMeasure, true)
       window.clearInterval(interval)
     }
-  }, [active, measure])
+  }, [active, targetId, measure])
 
   return rect
 }

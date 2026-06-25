@@ -608,7 +608,8 @@ export default function GuidePage() {
                   <span className="guide-tag guide-tag--green">$0</span>
                 </td>
                 <td>
-                  Offline / no key. Older laptop or no signup. Pick the smallest model if sluggish.
+                  Offline / no signup. First use downloads a small model — can be slow on old hardware.
+                  Pick the smallest model if sluggish.
                 </td>
               </tr>
               <tr>

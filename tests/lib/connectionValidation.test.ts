@@ -28,6 +28,23 @@ describe('connectionValidation', () => {
     ).toBe(true)
   })
 
+  it('returns false for missing nodes after normalization', () => {
+    expect(
+      isValidWorkflowConnection(
+        { source: 'a', target: 'b', sourceHandle: 'message', targetHandle: 'context' },
+        [],
+        []
+      )
+    ).toBe(false)
+    expect(
+      isValidWorkflowConnection(
+        { source: 'c', target: 'missing', sourceHandle: 'message', targetHandle: 'context' },
+        [chat],
+        []
+      )
+    ).toBe(false)
+  })
+
   it('rejects chat as target and self-loop', () => {
     expect(isValidWorkflowConnection({ source: 'c', target: 'c' }, nodes, [])).toBe(false)
     expect(isValidWorkflowConnection({ source: 'a', target: 'c' }, nodes, [])).toBe(false)
@@ -135,5 +152,24 @@ describe('connectionValidation', () => {
         []
       )
     ).toBe(true)
+  })
+
+  it('rejects connections involving canvas-locked nodes', () => {
+    const lockedAgent = { ...agent, data: { ...agent.data, locked: true } }
+    const lockedNodes = [chat, lockedAgent, tool]
+    expect(
+      isValidWorkflowConnection(
+        { source: 'c', target: 'a', sourceHandle: 'message', targetHandle: 'context' },
+        lockedNodes,
+        []
+      )
+    ).toBe(false)
+    expect(
+      describeConnectionRejection(
+        { source: 'c', target: 'a', sourceHandle: 'message', targetHandle: 'context' },
+        lockedNodes,
+        []
+      )
+    ).toMatch(/lock/i)
   })
 })

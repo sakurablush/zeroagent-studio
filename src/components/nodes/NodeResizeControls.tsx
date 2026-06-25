@@ -4,14 +4,16 @@ import { getNodeResizeLimits } from '../../lib/nodeDimensions'
 export function NodeResizeControls({
   nodeType,
   selected,
+  locked = false,
 }: {
   nodeType: 'agent' | 'tool' | 'chat'
   selected: boolean
+  locked?: boolean
 }) {
   const limits = getNodeResizeLimits(nodeType)
   return (
     <NodeResizer
-      isVisible={selected}
+      isVisible={selected && !locked}
       minWidth={limits.minWidth}
       minHeight={limits.minHeight}
       maxWidth={limits.maxWidth}

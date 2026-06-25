@@ -11,8 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Post-agent tool chains** — `Agent Out → Tool → …` (encode, Speech TTS, etc.) now run after the Agent. Previously only upstream tools were in execution scope; example **Scraper cleanup** and `Chat → Agent → Speech` were silently skipped.
 - **Chat reply with TTS** — assistant message in Chat shows the Agent text; Speech plays in the background without replacing the reply.
+- **Resizable nodes** — port handles, toolbar, and wires work again after resize (`overflow: visible` + inner scroll wrapper).
+- **Guided quests** — tutorial steps scroll palette and canvas targets into view (including collapsed accordion sections).
 
 ### Added
+
+- **Canvas lock** — lock icon on selected blocks prevents move, resize, delete, and wire changes until unlocked; persisted in saved workflows.
+- **Shared brain guidance** — `brainChoiceGuidance.ts` for honest OpenRouter-first copy across welcome, settings, privacy, and errors.
+- **Storage retention legend** — shared badges in startup privacy notice and Privacy & keys inventory.
 
 - **Privacy & keys** panel — unified data inventory, per-category clear, API key management, replayable startup notices.
 - **Launch onboarding** — title splash on every visit; first-visit privacy notice; performance advice dialog (WebLLM warning + free API key links).
@@ -22,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Brain onboarding copy** — OpenRouter recommended for most users; Transformers.js described as the no-key local path with first-run download.
+- **Privacy startup notice** — retention badges and key persistence note aligned with the data inventory panel.
 - **Text Output UX** — Run capture disabled until upstream is wired; canvas shows latest capture snippet; sink trigger validates Text Output tool type.
 - **Sink scope** — Run capture runs tool-only upstream chains (excludes Chat/Agent); avoids empty or repeated agent calls.
 - **Capture polish** — inspector feedback after Run capture, confirm before clearing history on tool switch, trim history when lowering max entries, show errors on canvas when log exists.
@@ -30,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Tests
 
-- 801+ tests, 100% coverage on enforced `src/` paths.
+- 1017+ tests, 100% coverage on enforced `src/` paths.
 
 ## [1.0.0] - 2026-06-22
 

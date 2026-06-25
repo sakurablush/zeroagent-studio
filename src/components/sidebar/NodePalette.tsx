@@ -9,6 +9,7 @@ import {
   listToolsForPalette,
   getToolBadge,
   getPaletteTutorialTarget,
+  getPaletteDragTypeFromTutorialTarget,
   getPaletteItemLock,
   BROWSER_SUBCATEGORY_LABELS,
   getBrowserSubcategorySortIndex,
@@ -57,9 +58,13 @@ export default function NodePalette() {
   const questId = useTutorialStore((s) => s.questId)
   const tutorialActive = useTutorialStore((s) => s.active)
   const apiKeys = useSettingsStore((s) => s.apiKeys)
-  const highlight = tutorialActive
-    ? getQuestSteps(questId)[stepIndex]?.highlightPalette
-    : undefined
+  const highlight = useMemo(() => {
+    if (!tutorialActive) return undefined
+    const step = getQuestSteps(questId)[stepIndex]
+    if (step?.highlightPalette?.length) return step.highlightPalette
+    const derived = getPaletteDragTypeFromTutorialTarget(step?.target)
+    return derived ? [derived] : undefined
+  }, [tutorialActive, questId, stepIndex])
 
   const tools = listToolsForPalette(apiKeys)
   const groups = ['browser', 'cloud', 'custom'] as const

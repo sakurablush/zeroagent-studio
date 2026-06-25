@@ -41,18 +41,18 @@ export default function AgentSetupAdviceDialog({
               We strongly recommend not using WebLLM for Agent blocks when you care about speed and
               workflow quality.
             </strong>{' '}
-            For snappy multi-step workflows, cloud keys or Transformers.js are almost always the better
-            fit.
+            For snappy multi-step workflows, a free cloud key is almost always best — OpenRouter is our
+            usual pick. Transformers.js is the honest $0 local path when you skip signup or cloud.
           </p>
           <ul className="privacy-consent-list">
             <li>
-              <strong>Free API keys (recommended)</strong> — OpenRouter, Groq, or Gemini all offer
-              free tiers. Read each provider&apos;s privacy and security settings first, decide if they
-              fit your use case, then paste a key in <strong>Privacy &amp; keys</strong>.
+              <strong>Free API keys (recommended)</strong> — OpenRouter is our usual $0 pick for speed
+              (no local download). Groq and Gemini also offer free tiers. Read each provider&apos;s
+              privacy settings first, then paste a key in <strong>Privacy &amp; keys</strong>.
             </li>
             <li>
-              <strong>Transformers.js</strong> — local, $0, no key. Slower than cloud, but typically
-              faster than WebLLM on most PCs.
+              <strong>Transformers.js</strong> — local, $0, no key. First use downloads a small model;
+              slower than cloud and can feel sluggish on old hardware, but typically faster than WebLLM.
             </li>
           </ul>
           <ul className="privacy-consent-list privacy-consent-link-list">

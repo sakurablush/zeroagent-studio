@@ -6,21 +6,24 @@ import { useWorkflowStore } from '../../stores/workflowStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useExecutionStore } from '../../stores/executionStore'
 import { runWorkflow } from '../../orchestrator/dag'
+import { CHAT_INPUT_PLACEHOLDER } from '../../lib/brainChoiceGuidance'
 import { getChatPorts } from '../../lib/nodePorts'
 import { buildChatPrivacyWarning } from '../../lib/workflowPrivacy'
 import { PortHandles } from './PortHandles'
+import { readNodeLocked } from '../../lib/nodeCanvasLock'
+import { NodeActionBar } from './NodeActionBar'
 import { NodeResizeControls } from './NodeResizeControls'
 import './nodes.css'
 
 function ChatNodeComponent({ id, data, selected }: NodeProps) {
   const nodeData = data as ChatNodeData
   const updateNodeData = useWorkflowStore((s) => s.updateNodeData)
-  const deleteNode = useWorkflowStore((s) => s.deleteNode)
   const nodes = useWorkflowStore((s) => s.nodes)
   const isRunning = useExecutionStore((s) => s.isRunning)
   const messagesRef = useRef<HTMLDivElement>(null)
   const apiKeys = useSettingsStore((s) => s.apiKeys)
   const privacyWarning = useMemo(() => buildChatPrivacyWarning(nodes, apiKeys), [nodes, apiKeys])
+  const canvasLocked = readNodeLocked(nodeData)
 
   const messageCount = nodeData.messages?.length ?? 0
 
@@ -61,7 +64,7 @@ function ChatNodeComponent({ id, data, selected }: NodeProps) {
       const errorMsg = err instanceof Error ? err.message : String(err)
       const help =
         errorMsg.includes('key') || errorMsg.includes('Brain') || errorMsg.includes('OpenRouter')
-          ? '\n\nTip: Add a free OpenRouter key in Privacy & keys (openrouter.ai/keys) — auto-rotates between $0 models. Or use Transformers.js locally.'
+          ? '\n\nTip: For faster replies, add a free OpenRouter key in Privacy & keys (openrouter.ai/keys) — auto-rotates between $0 models. No key? Transformers.js runs locally at $0; the first reply may download a model.'
           : ''
       const freshNode = useWorkflowStore.getState().nodes.find((n) => n.id === id)
       const currentMessages = (freshNode?.data as ChatNodeData | undefined)?.messages ?? []
@@ -92,30 +95,14 @@ function ChatNodeComponent({ id, data, selected }: NodeProps) {
 
   return (
     <motion.div
-      className={`custom-node chat-node ${selected ? 'selected' : ''}`}
+      className={`custom-node chat-node ${selected ? 'selected' : ''} ${canvasLocked ? 'node-canvas-locked' : ''}`}
       initial={{ scale: 0.9, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.2 }}
     >
-      <NodeResizeControls nodeType="chat" selected={selected} />
-      {selected && (
-        <div className="node-toolbar">
-          <button
-            type="button"
-            className="node-toolbar-btn"
-            title="Delete block"
-            aria-label="Delete block"
-            onClick={(e) => {
-              e.stopPropagation()
-              deleteNode(id)
-            }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
-            </svg>
-          </button>
-        </div>
-      )}
+      <NodeResizeControls nodeType="chat" selected={selected} locked={canvasLocked} />
+      <NodeActionBar nodeId={id} selected={selected} locked={canvasLocked} />
+      <div className="custom-node__inner">
       <div className="node-header">
         <span className="node-icon">💬</span>
         <span className="node-type">{nodeData.label || 'Chat'}</span>
@@ -139,7 +126,7 @@ function ChatNodeComponent({ id, data, selected }: NodeProps) {
             <textarea
               className="chat-input nowheel nodrag"
               data-tutorial-target="chat-input"
-              placeholder="Ask something — works free, no key needed…"
+              placeholder={CHAT_INPUT_PLACEHOLDER}
               value={nodeData.inputValue ?? ''}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
@@ -157,7 +144,8 @@ function ChatNodeComponent({ id, data, selected }: NodeProps) {
           </div>
         </div>
       </div>
-      <PortHandles nodeId={id} ports={getChatPorts()} />
+      </div>
+      <PortHandles nodeId={id} ports={getChatPorts()} connectable={!canvasLocked} />
     </motion.div>
   )
 }

@@ -60,7 +60,7 @@ Details for humans: [docs/SECURITY.md](docs/SECURITY.md) · risky tools: [docs/T
 - Anyone who cares about privacy and wants files to stay on their machine  
 - Developers who want a static, hackable orchestrator they can host for free on GitHub Pages  
 
-We built this with a simple rule: **the fire should be free.** Local models work out of the box. Cloud API keys are optional — we recommend a free OpenRouter key for speed, but we will never upsell you, sell your data, or run a backend that sees your chats. See [Privacy](#privacy-in-plain-language).
+We built this with a simple rule: **the fire should be free.** Everything costs $0 to start. We recommend a free OpenRouter key for the best experience (fast, no local download); Transformers.js works without a key if you prefer local inference. We will never upsell you, sell your data, or run a backend that sees your chats. See [Privacy](#privacy-in-plain-language).
 
 ---
 
@@ -146,7 +146,7 @@ See **Guide → Tools explained** in the app for per-tool details. Curated **JSO
 
 **First visit:** title splash → privacy notice → performance advice (WebLLM vs free API keys) → optional welcome banner.
 
-**No key?** Transformers.js runs locally on any PC (slower first download). WebLLM is a slow fallback — OpenRouter free tier is the best experience.
+**No key?** Transformers.js runs locally at $0 but downloads a model on first use and can feel slow on weak hardware. WebLLM is a slow fallback — a free OpenRouter key is the best experience for most people.
 
 **Optional:** Groq or Gemini keys also work with auto-rotation on rate limits. Keys stay in your browser; we never see them.
 

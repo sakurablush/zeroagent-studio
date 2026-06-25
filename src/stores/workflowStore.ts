@@ -15,6 +15,12 @@ import {
   isValidWorkflowConnection,
   normalizeConnection,
 } from '../lib/connectionValidation'
+import {
+  isLockedNodeChangeBlocked,
+  isNodeCanvasLocked,
+  NODE_CANVAS_LOCK_HINT,
+  withNodeCanvasLockFlags,
+} from '../lib/nodeCanvasLock'
 import { useConnectionStore } from './connectionStore'
 import { useDebugStore } from './debugStore'
 import { fitWorkflowView } from '../lib/flowCanvasRegistry'
@@ -40,6 +46,7 @@ interface WorkflowState {
   getWorkflowList: () => Promise<{ id: number; name: string; updatedAt: number }[]>
   removeWorkflow: (id: number) => Promise<void>
   deleteNode: (nodeId: string) => void
+  toggleNodeLock: (nodeId: string) => void
   deleteSelectedNodes: () => void
   exportWorkflowFile: () => void
   importWorkflowDocument: (document: WorkflowExportDocument) => void
@@ -54,16 +61,50 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   isDirty: false,
 
   onNodesChange: (changes) => {
-    set({ nodes: applyNodeChanges(changes, get().nodes), isDirty: true })
+    const nodes = get().nodes
+    const filtered = changes.filter((change) => !isLockedNodeChangeBlocked(change, nodes))
+    set({ nodes: applyNodeChanges(filtered, nodes), isDirty: true })
   },
 
   onEdgesChange: (changes) => {
-    set({ edges: applyEdgeChanges(changes, get().edges), isDirty: true })
+    const nodes = get().nodes
+    const edges = get().edges
+    let blockedLockedRemove = false
+    const filtered = changes.filter((change) => {
+      if (change.type !== 'remove') return true
+      const edge = edges.find((e) => e.id === change.id)
+      if (!edge) return true
+      const source = nodes.find((n) => n.id === edge.source)
+      const target = nodes.find((n) => n.id === edge.target)
+      const blocked = isNodeCanvasLocked(source) || isNodeCanvasLocked(target)
+      if (blocked) blockedLockedRemove = true
+      return !blocked
+    })
+    if (blockedLockedRemove) {
+      useConnectionStore.getState().recordRejection(NODE_CANVAS_LOCK_HINT)
+      useDebugStore.getState().addLog({
+        level: 'warn',
+        source: 'Canvas',
+        message: NODE_CANVAS_LOCK_HINT,
+      })
+    }
+    set({ edges: applyEdgeChanges(filtered, edges), isDirty: true })
   },
 
   onConnect: (connection: Connection) => {
     const nodes = get().nodes
     const edges = get().edges
+    const sourceNode = nodes.find((n) => n.id === connection.source)
+    const targetNode = nodes.find((n) => n.id === connection.target)
+    if (isNodeCanvasLocked(sourceNode) || isNodeCanvasLocked(targetNode)) {
+      useConnectionStore.getState().recordRejection(NODE_CANVAS_LOCK_HINT)
+      useDebugStore.getState().addLog({
+        level: 'warn',
+        source: 'Canvas',
+        message: NODE_CANVAS_LOCK_HINT,
+      })
+      return
+    }
     const normalized = normalizeConnection(connection, nodes)
     if (!normalized || !isValidWorkflowConnection(normalized, nodes, edges)) {
       const reason = describeConnectionRejection(connection, nodes, edges)
@@ -87,14 +128,16 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   setEdges: (edges) => set({ edges }),
 
   addNode: (node) => {
-    set({ nodes: [...get().nodes, node], isDirty: true })
+    set({ nodes: [...get().nodes, withNodeCanvasLockFlags(node)], isDirty: true })
   },
 
   updateNodeData: (nodeId, data) => {
     set({
-      nodes: get().nodes.map((n) =>
-        n.id === nodeId ? { ...n, data: { ...n.data, ...data } } : n
-      ),
+      nodes: get().nodes.map((n) => {
+        if (n.id !== nodeId) return n
+        const next = { ...n, data: { ...n.data, ...data } }
+        return withNodeCanvasLockFlags(next)
+      }),
       isDirty: true,
     })
   },
@@ -164,6 +207,8 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   },
 
   deleteNode: (nodeId) => {
+    const node = get().nodes.find((n) => n.id === nodeId)
+    if (isNodeCanvasLocked(node)) return
     set({
       nodes: get().nodes.filter((n) => n.id !== nodeId),
       edges: get().edges.filter((e) => e.source !== nodeId && e.target !== nodeId),
@@ -171,8 +216,23 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     })
   },
 
+  toggleNodeLock: (nodeId) => {
+    set({
+      nodes: get().nodes.map((n) => {
+        if (n.id !== nodeId) return n
+        const locked = !isNodeCanvasLocked(n)
+        return withNodeCanvasLockFlags({ ...n, data: { ...n.data, locked } })
+      }),
+      isDirty: true,
+    })
+  },
+
   deleteSelectedNodes: () => {
-    const ids = new Set(get().nodes.filter((n) => n.selected).map((n) => n.id))
+    const ids = new Set(
+      get()
+        .nodes.filter((n) => n.selected && !isNodeCanvasLocked(n))
+        .map((n) => n.id)
+    )
     if (ids.size === 0) return
     set({
       nodes: get().nodes.filter((n) => !ids.has(n.id)),

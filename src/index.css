@@ -2178,6 +2178,18 @@ body {
   font-size: 14px;
 }
 
+.privacy-consent-storage-list {
+  margin-bottom: 14px;
+}
+
+.privacy-consent-storage-item {
+  padding: 10px 12px;
+}
+
+.privacy-consent-legend {
+  margin-bottom: 12px;
+}
+
 .privacy-consent-list {
   margin: 0 0 14px;
   padding-left: 18px;

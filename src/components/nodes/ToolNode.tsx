@@ -7,6 +7,7 @@ import { useSettingsStore } from '../../stores/settingsStore'
 import { getToolIcon, getToolLabel, getTool, isToolAvailableForConfig } from '../../tools/registry'
 import { getToolPorts } from '../../lib/nodePorts'
 import { PortHandles } from './PortHandles'
+import { readNodeLocked } from '../../lib/nodeCanvasLock'
 import { NodeActionBar } from './NodeActionBar'
 import { NodeResizeControls } from './NodeResizeControls'
 import './nodes.css'
@@ -25,6 +26,7 @@ function ToolNodeComponent({ id, data, selected }: NodeProps) {
   const toolLabel = getToolLabel(nodeData.toolType)
   const tool = getTool(nodeData.toolType)
   const setupLocked = !isToolAvailableForConfig(tool, apiKeys, nodeData.config)
+  const canvasLocked = readNodeLocked(nodeData)
   const ports = getToolPorts(nodeData.toolType)
 
   const outputEntryCount =
@@ -33,48 +35,50 @@ function ToolNodeComponent({ id, data, selected }: NodeProps) {
 
   return (
     <motion.div
-      className={`custom-node tool-node ${selected ? 'selected' : ''} ${isThinking ? 'thinking' : ''} ${setupLocked ? 'node-setup-locked' : ''}`}
+      className={`custom-node tool-node ${selected ? 'selected' : ''} ${isThinking ? 'thinking' : ''} ${setupLocked ? 'node-setup-locked' : ''} ${canvasLocked ? 'node-canvas-locked' : ''}`}
       initial={{ scale: 0.9, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.2 }}
     >
-      <NodeResizeControls nodeType="tool" selected={selected} />
-      <NodeActionBar nodeId={id} selected={selected} />
-      <PortHandles nodeId={id} ports={ports} />
-      <div className="node-header">
-        <span className="node-icon">{getToolIcon(nodeData.toolType)}</span>
-        <span className="node-type">Tool</span>
-        {isThinking && <span className="thinking-indicator" />}
-      </div>
-      <div className="node-body">
-        <div className="node-label">{nodeData.label || toolLabel}</div>
-        <div className="node-meta">
-          <span className={`tool-type-badge ${setupLocked ? 'tool-type-badge--locked' : ''}`}>
-            {setupLocked ? '🔒 locked' : toolLabel}
-          </span>
-          {nodeData.config?.mode && (
-            <span className="role-badge">{SPEECH_MODE_LABELS[nodeData.config.mode] ?? nodeData.config.mode}</span>
-          )}
+      <NodeResizeControls nodeType="tool" selected={selected} locked={canvasLocked} />
+      <NodeActionBar nodeId={id} selected={selected} locked={canvasLocked} />
+      <PortHandles nodeId={id} ports={ports} connectable={!canvasLocked} />
+      <div className="custom-node__inner">
+        <div className="node-header">
+          <span className="node-icon">{getToolIcon(nodeData.toolType)}</span>
+          <span className="node-type">Tool</span>
+          {isThinking && <span className="thinking-indicator" />}
         </div>
-        {outputEntryCount > 0 ? (
-          <div className="node-output-preview node-output-preview--log">
-            <div>
-              {outputEntryCount} {outputEntryCount === 1 ? 'entry' : 'entries'} captured
-            </div>
-            {latestCapture && (
-              <div className="node-output-preview-snippet">{latestCapture}</div>
-            )}
-            {hasError && nodeData.lastOutput && (
-              <div className="node-output-preview-snippet node-output-error">{nodeData.lastOutput}</div>
+        <div className="node-body">
+          <div className="node-label">{nodeData.label || toolLabel}</div>
+          <div className="node-meta">
+            <span className={`tool-type-badge ${setupLocked ? 'tool-type-badge--locked' : ''}`}>
+              {setupLocked ? '🔒 locked' : toolLabel}
+            </span>
+            {nodeData.config?.mode && (
+              <span className="role-badge">{SPEECH_MODE_LABELS[nodeData.config.mode] ?? nodeData.config.mode}</span>
             )}
           </div>
-        ) : (
-          nodeData.lastOutput && (
-            <div className={`node-output-preview ${hasError ? 'node-output-error' : ''}`}>
-              {nodeData.lastOutput}
+          {outputEntryCount > 0 ? (
+            <div className="node-output-preview node-output-preview--log">
+              <div>
+                {outputEntryCount} {outputEntryCount === 1 ? 'entry' : 'entries'} captured
+              </div>
+              {latestCapture && (
+                <div className="node-output-preview-snippet">{latestCapture}</div>
+              )}
+              {hasError && nodeData.lastOutput && (
+                <div className="node-output-preview-snippet node-output-error">{nodeData.lastOutput}</div>
+              )}
             </div>
-          )
-        )}
+          ) : (
+            nodeData.lastOutput && (
+              <div className={`node-output-preview ${hasError ? 'node-output-error' : ''}`}>
+                {nodeData.lastOutput}
+              </div>
+            )
+          )}
+        </div>
       </div>
     </motion.div>
   )

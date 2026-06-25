@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   fitWorkflowView,
+  focusFlowNode,
+  getFlowCanvasInstance,
   getViewportCenterPosition,
   setFlowCanvasInstance,
 } from '../../src/lib/flowCanvasRegistry'
@@ -92,5 +94,48 @@ describe('flowCanvasRegistry', () => {
     expect(fitView).not.toHaveBeenCalled()
 
     globalThis.requestAnimationFrame = originalRaf
+  })
+
+  it('exposes the registered flow instance', () => {
+    expect(getFlowCanvasInstance()).toBeNull()
+    const instance = { fitView: vi.fn() }
+    setFlowCanvasInstance(instance as never)
+    expect(getFlowCanvasInstance()).toBe(instance)
+  })
+
+  it('focusFlowNode is a no-op without a canvas instance', () => {
+    expect(() => focusFlowNode('chat-1')).not.toThrow()
+  })
+
+  it('focusFlowNode frames a single node', async () => {
+    const fitView = vi.fn()
+    setFlowCanvasInstance({ fitView } as never)
+
+    focusFlowNode('agent-1', { padding: 0.5, duration: 0, maxZoom: 1.1 })
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+
+    expect(fitView).toHaveBeenCalledWith({
+      nodes: [{ id: 'agent-1' }],
+      padding: 0.5,
+      duration: 0,
+      maxZoom: 1.1,
+    })
+  })
+
+  it('focusFlowNode uses default zoom and padding', async () => {
+    const fitView = vi.fn()
+    setFlowCanvasInstance({ fitView } as never)
+
+    focusFlowNode('chat-1')
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+
+    expect(fitView).toHaveBeenCalledWith({
+      nodes: [{ id: 'chat-1' }],
+      padding: 0.4,
+      duration: 280,
+      maxZoom: 1.15,
+    })
   })
 })

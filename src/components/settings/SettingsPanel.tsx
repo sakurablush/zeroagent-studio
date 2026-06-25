@@ -19,6 +19,13 @@ import {
   KEY_PERSISTENCE_LOCAL_DESCRIPTION,
   KEY_PERSISTENCE_SESSION_DESCRIPTION,
 } from '../../lib/keyPersistenceGuidance'
+import {
+  SETTINGS_HERO_RECOMMENDED,
+  SETTINGS_LOCAL_FALLBACK_NOTE,
+  SETTINGS_SKIP_KEYS_NOTE,
+  TRANSFORMERS_SETTINGS_HINT,
+  TRANSFORMERS_SETTINGS_SUBHEAD,
+} from '../../lib/brainChoiceGuidance'
 
 export default function SettingsPanel() {
   const isOpen = useSettingsStore((s) => s.isSettingsOpen)
@@ -138,12 +145,15 @@ export default function SettingsPanel() {
               />
 
               <div className="settings-hero">
-                <strong>Recommended: free OpenRouter key.</strong> Fast cloud AI at $0 with auto-rotation
-                when models hit limits. Local Transformers.js works offline; WebLLM is a slow fallback.
+                <strong>{SETTINGS_HERO_RECOMMENDED}</strong> {SETTINGS_LOCAL_FALLBACK_NOTE}
               </div>
 
               <section className="settings-section settings-free">
                 <h3>Runs on your device — $0 forever</h3>
+                <p className="settings-hint">
+                  Use this section when you cannot or will not use a cloud key. For most people we still
+                  recommend a free OpenRouter key in the section below for speed.
+                </p>
                 <p className="settings-recommended">
                   Best match for this computer:{' '}
                   <strong>{getBrainDisplayName(recommended.brain)}</strong>
@@ -152,8 +162,8 @@ export default function SettingsPanel() {
                   ) : null}
                 </p>
 
-                <h4 className="settings-subhead">Transformers.js — any PC, even old ones</h4>
-                <p className="settings-hint">Start with the smallest model if things feel slow:</p>
+                <h4 className="settings-subhead">{TRANSFORMERS_SETTINGS_SUBHEAD}</h4>
+                <p className="settings-hint">{TRANSFORMERS_SETTINGS_HINT}</p>
                 <ul className="model-list">
                   {TRANSFORMERS_MODELS.map((m) => (
                     <li key={m}>{m}</li>
@@ -217,9 +227,9 @@ export default function SettingsPanel() {
               <section className="settings-section" id="settings-api-keys-section">
                 <h3>API keys — optional cloud tiers</h3>
                 <p className="settings-hint">
-                  Skip this entire section if you are happy with local AI. Keys are stored only in{' '}
-                  <em>your</em> browser and sent to the provider you chose when a cloud step runs — never
-                  to ZeroAgent Studio (we have no servers).
+                  {SETTINGS_SKIP_KEYS_NOTE} Keys are stored only in <em>your</em> browser and sent to the
+                  provider you chose when a cloud step runs — never to ZeroAgent Studio (we have no
+                  servers).
                 </p>
 
                 <h4 className="settings-subhead">OpenRouter — recommended ($0 with free key)</h4>

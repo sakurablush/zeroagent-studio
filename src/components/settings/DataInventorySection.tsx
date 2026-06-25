@@ -8,6 +8,7 @@ import {
 import { useConfirmStore } from '../../stores/confirmStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useWorkflowStore } from '../../stores/workflowStore'
+import StorageRetentionLegend from './StorageRetentionLegend'
 
 export default function DataInventorySection({
   onReplayPrivacyConsent,
@@ -67,16 +68,7 @@ export default function DataInventorySection({
         Everything below lives in your browser on this computer — never on our servers. Tags show{' '}
         <strong>when</strong> each item goes away, not a different machine.
       </p>
-      <ul className="data-inventory-legend" aria-label="Badge meanings">
-        <li>
-          <span className="data-inventory-badge">Closes with browser</span>
-          <span>Removed when you close the tab or quit the browser.</span>
-        </li>
-        <li>
-          <span className="data-inventory-badge">Until you clear</span>
-          <span>Stays in the browser until you tap Clear here or wipe this site&apos;s data.</span>
-        </li>
-      </ul>
+      <StorageRetentionLegend />
 
       <ul className="data-inventory-list">
         {APP_STORAGE_CATEGORIES.map((category) => {

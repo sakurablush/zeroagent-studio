@@ -75,6 +75,29 @@ describe('workflowStore — student saves homework between sessions', () => {
     expect(list[0]).toMatchObject({ id: 1, name: 'Saved' })
   })
 
+  it('deleteNode skips locked nodes', () => {
+    useWorkflowStore.getState().setNodes([
+      { id: 'a', type: 'tool', position: { x: 0, y: 0 }, data: { locked: true } },
+    ])
+    useWorkflowStore.getState().deleteNode('a')
+    expect(useWorkflowStore.getState().nodes).toHaveLength(1)
+  })
+
+  it('toggleNodeLock flips locked state and interaction flags', () => {
+    useWorkflowStore.getState().setNodes([
+      { id: 'a', type: 'tool', position: { x: 0, y: 0 }, data: { label: 'T', toolType: 'file-reader' } },
+      { id: 'b', type: 'tool', position: { x: 0, y: 0 }, data: { label: 'T2', toolType: 'file-reader' } },
+    ])
+    useWorkflowStore.getState().toggleNodeLock('a')
+    let node = useWorkflowStore.getState().nodes[0]
+    expect(node.data.locked).toBe(true)
+    expect(node.draggable).toBe(false)
+    useWorkflowStore.getState().toggleNodeLock('a')
+    node = useWorkflowStore.getState().nodes[0]
+    expect(node.data.locked).toBe(false)
+    expect(node.draggable).toBe(true)
+  })
+
   it('deleteNode removes node and connected edges', () => {
     useWorkflowStore.getState().setNodes([
       { id: 'a', type: 'chat', position: { x: 0, y: 0 }, data: {} },
