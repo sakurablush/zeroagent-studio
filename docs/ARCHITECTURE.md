@@ -104,7 +104,8 @@ included. Import confirms before replacing the canvas (`workflowGuard.ts`).
 - **CI** — `npm run ci` on every PR and push to `main`.
 - **Deploy** — build `dist/`, publish via GitHub Actions Pages (see
   [DEPLOYMENT.md](DEPLOYMENT.md)).
-- **CodeQL** — weekly TypeScript security scan.
+- **CodeQL** — weekly `javascript-typescript` scan (`github/codeql-action@v4`).
+- **Dependency review** — flags risky lockfile changes on pull requests.
 
 Details: [CI-AND-AUTOMATION.md](CI-AND-AUTOMATION.md).
 
@@ -119,6 +120,7 @@ Details: [CI-AND-AUTOMATION.md](CI-AND-AUTOMATION.md).
 | New AI provider | `src/engines/` + `brainResolver.ts` |
 | New quest | `tutorialQuests.ts` + `tutorialValidators.ts` |
 | Connection rules | `connectionValidation.ts` |
+| Canvas lock (move/resize/wires) | `nodeCanvasLock.ts` + `workflowStore.ts` |
 | Catalog counts in copy | `src/lib/siteStats.ts` (tests enforce totals) |
 
 Do not bypass the registry — it keeps palette, inspector, and DAG in sync.

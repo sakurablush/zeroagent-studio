@@ -64,7 +64,7 @@ Workflows with cloud Agents or cloud tools show a **Chat warning** before send (
 
 | Data | Storage | Notes |
 | ---- | ------- | ----- |
-| Saved workflows | IndexedDB (Dexie) | Canvas nodes/edges — clear per workflow or via **Privacy & keys** |
+| Saved workflows | IndexedDB (Dexie) | Canvas nodes/edges — includes optional per-block `locked` canvas flag |
 | API keys (persistent mode) | IndexedDB | Opt-in only |
 | API keys (session mode) | sessionStorage | Default |
 | Key save mode preference | localStorage | `zeroagent-key-persistence` |
@@ -149,8 +149,9 @@ We aim to acknowledge within 72 hours and patch critical issues promptly.
 ## Dependency hygiene
 
 - `npm audit --audit-level=moderate` in CI (must be clean).
-- Dependabot weekly PRs (grouped).
-- CodeQL weekly scan on `main`.
+- Dependabot weekly PRs (npm + GitHub Actions, grouped).
+- CodeQL weekly scan on `main` (`javascript-typescript`, `github/codeql-action@v4`).
+- Dependency review on pull requests when `package-lock.json` changes.
 - Production builds omit source maps (see `vite.config.ts`).
 
 See [CI-AND-AUTOMATION.md](CI-AND-AUTOMATION.md).

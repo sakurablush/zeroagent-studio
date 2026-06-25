@@ -50,3 +50,23 @@ updates:
         applies-to: security-updates
         patterns:
           - '*'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: UTC
+    open-pull-requests-limit: 5
+    target-branch: main
+    commit-message:
+      prefix: ci
+    labels:
+      - dependencies
+      - ci
+      - automated
+    groups:
+      github-actions:
+        patterns:
+          - '*'

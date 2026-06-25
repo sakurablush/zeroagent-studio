@@ -96,7 +96,7 @@ export default function GuidePage() {
             page, listen to you speak, or ask an AI a question. You draw the chart, connect the boxes
             with typed ports (colored dots), and the app runs them in order. All of this happens in your
             browser. You can start for <strong>$0</strong>: no credit card, no API key, no new computer.
-            Four <strong>guided quests</strong> walk you through real workflows if you prefer learning
+            <strong>{stats.guidedQuests} guided quests</strong> walk you through real workflows if you prefer learning
             by doing.
           </p>
           <div className="guide-hero-cards">
@@ -131,8 +131,8 @@ export default function GuidePage() {
                 <strong>Click &ldquo;Examples&rdquo;</strong> at the top, then pick <strong>Hello, Agent</strong>.
                 <p>
                   Two blocks appear on the canvas — <em>Chat</em> (where you type) and{' '}
-                  <em>Agent</em> (the AI) — already linked. The agent uses a free on-device model. No
-                  signup.
+                  <em>Agent</em> (the AI) — already linked. Works without a key; for faster replies,
+                  paste a free OpenRouter key in <strong>Privacy &amp; keys</strong> first.
                 </p>
               </div>
             </li>
@@ -148,20 +148,19 @@ export default function GuidePage() {
             <li>
               <span className="guide-step-num">3</span>
               <div>
-                <strong>Wait for the first download</strong> (only once).
+                <strong>Wait for the reply</strong> (first local run may download a model).
                 <p>
-                  A bar at the top shows progress while the AI model loads into your browser. After
-                  that, the same model is cached — like downloading a level in a game once. Your
-                  answer appears in Chat when everything finishes.
+                  With a free OpenRouter key, answers are usually fast with no download. Without a key,
+                  a bar at the top may show progress while Transformers.js loads a small model into your
+                  browser — like downloading a level once. Your answer appears in Chat when everything finishes.
                 </p>
               </div>
             </li>
           </ol>
           <div className="guide-callout guide-callout--tip">
-            <strong>Want a guided tour?</strong> On the welcome screen, pick{' '}
-            <strong>Snack Investigator</strong>, <strong>Pipeline Apprentice</strong>,{' '}
-            <strong>Encoding Chain</strong>, or <strong>Parallel Context</strong>. Replay any time from the header{' '}
-            <strong>Quests</strong> menu.
+            <strong>Want a guided tour?</strong> On the welcome screen, pick any of the eight quests
+            (Snack, Pipeline, Encoding, Parallel, Writer&apos;s room, URL detective, Voice booth, Capture desk).
+            Replay any time from the header <strong>Quests</strong> menu.
           </div>
           <div className="guide-callout guide-callout--tip">
             <strong>Feels slow the first time?</strong> Totally normal. You are pulling a small AI
@@ -222,7 +221,7 @@ export default function GuidePage() {
                 canvas. The palette lists <strong>{stats.totalTools} tools</strong> (plus Chat and Agent
                 blocks) — use the <strong>search box</strong>{' '}
                 at the top to find one by name (e.g. &ldquo;Base64&rdquo; or &ldquo;Slug&rdquo;). Browser
-                tools are grouped into sub-sections: Essentials, Text, Encoding &amp; Hash, JSON, Lists,
+                tools are grouped into sub-sections: Output, Essentials, Text, Encoding &amp; Hash, JSON, Lists,
                 Math, Date &amp; Time, Validate, and Flow. Cloud and Custom groups sit below. Badges show{' '}
                 <code>$0</code>, <code>locked</code>, <code>key ✓</code>, or{' '}
                 <code>sandbox</code>. Cloud tools without a matching key appear <strong>locked</strong>{' '}
@@ -234,15 +233,17 @@ export default function GuidePage() {
             <div className="guide-card">
               <h3>Center — your canvas</h3>
               <p>
-                Drag the background to pan. Scroll to zoom. Click a block to select it — use the trash
-                icon or press <kbd>Del</kbd> / <kbd>Backspace</kbd> to remove. To connect two blocks,
-                drag from the small dot on the <em>right</em> of one to the next block.
+                Drag the background to pan. Scroll to zoom. Click a block to select it — drag corners to
+                resize (when unlocked). The <strong>lock</strong> icon on the toolbar freezes move, resize,
+                delete, and wire changes; use the trash icon or press <kbd>Del</kbd> / <kbd>Backspace</kbd>{' '}
+                on unlocked blocks. Drag from the small dot on the <em>right</em> of one block to the next.
               </p>
             </div>
             <div className="guide-card">
               <h3>Right — settings for the selected block</h3>
               <p>
-                Click any block to open the inspector: rename it, see its type, or delete it. Agents and
+                Click any block to open the inspector: rename it, see its type, or delete it (delete is
+                disabled while the block is canvas-locked). Agents and Tools also show role, instructions,
                 Tools also show role, instructions, URLs, speech language, port legend, and a{' '}
                 <strong>Test</strong> button where applicable. Chat shows a read-only summary — edit
                 messages directly on the canvas.
@@ -997,7 +998,7 @@ export default function GuidePage() {
           </p>
           <ul>
             <li>
-              <strong>Save</strong> — remembers your blocks, lines, and project name in the browser. A
+              <strong>Save</strong> — remembers your blocks, lines, project name, and canvas-lock flags in the browser. A
               dot beside the name means unsaved changes.
             </li>
             <li>
@@ -1230,15 +1231,19 @@ export default function GuidePage() {
             </dd>
             <dt>What are the guided quests?</dt>
             <dd>
-              <strong>Snack Investigator</strong> (Chat → Web Scraper → Agent),{' '}
-              <strong>Pipeline Apprentice</strong> (JSON + Custom Script, includes a typed-ports lesson),{' '}
-              <strong>Encoding Chain</strong> (Base64 round-trip), and{' '}
-              <strong>Parallel Context</strong> (parallel context blocks + auto-run tools). All are replayable from the header{' '}
-              <strong>Quests</strong> menu; see{' '}
+              <strong>{stats.guidedQuests} walkthroughs</strong> — basics: Snack Investigator, Pipeline Apprentice,
+              Encoding Chain, Parallel Context; advanced: Writer&apos;s room, URL detective, Voice booth, Capture desk.
+              All replayable from the header <strong>Quests</strong> menu; see{' '}
               <button type="button" className="guide-inline-link" onClick={() => scrollToSection('quests')}>
                 Guided quests
               </button>{' '}
-              above.
+              above for flows and order.
+            </dd>
+            <dt>What does the lock icon on a selected block do?</dt>
+            <dd>
+              That is <strong>canvas lock</strong> — it prevents accidental moves, resizes, deletes, and wire
+              changes. It is separate from palette <strong>setup lock</strong> (missing API key). Unlock from the
+              toolbar before editing the block again; the flag is saved with your workflow.
             </dd>
             <dt>I am a developer — where is the code?</dt>
             <dd>

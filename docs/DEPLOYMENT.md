@@ -43,7 +43,7 @@ It builds on every push to `main` and publishes `dist/` via OIDC.
 
 ### 3. Branch protection (recommended)
 
-Require the **CI** check before merging to `main`:
+Require the **CI** check before merging to `main` (optionally **Dependency review** when dependencies change):
 
 **Settings → Branches → Add rule → Require status checks → `CI`**
 

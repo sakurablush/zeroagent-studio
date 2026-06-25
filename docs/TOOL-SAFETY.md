@@ -147,6 +147,7 @@ We show every engine and cloud tool — nothing is hidden to bait you into paid 
 | Palette item **locked** (dashed, 🔒) | Cannot drag until requirement met (API key or browser feature) |
 | Inspector **Setup required** | Explains what is missing; **Privacy & keys** opens the panel |
 | Agent badge **🔒 OR** / **🔒 Groq** | Engine selected but not configured on this device |
+| Toolbar **lock** on selected block | Canvas lock — block cannot move, resize, delete, or rewire until unlocked |
 | Model dropdown disabled | Fix the engine setup first |
 
 This is education, not upsell: a free OpenRouter key is recommended for speed; Transformers.js always works without a key if you prefer local inference.

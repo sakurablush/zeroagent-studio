@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -19,21 +19,15 @@ permissions:
 jobs:
   release:
     name: GitHub Release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Align npm with packageManager field
-        run: npm i -g npm@10.9.2
+      - name: Setup Node.js toolchain
+        uses: ./.github/actions/setup-node
 
       - name: Verify tag matches package.json version
         if: github.event_name == 'push'
@@ -44,9 +38,6 @@ jobs:
             echo "package.json version ($PKG_VERSION) does not match tag ($TAG_VERSION)"
             exit 1
           fi
-
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
 
       - name: Quality gate
         run: npm run ci

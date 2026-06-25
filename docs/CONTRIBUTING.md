@@ -72,7 +72,7 @@ Update together when changing guided flows:
 
 | Artifact | Path |
 | -------- | ---- |
-| Quest steps | `src/lib/tutorialQuests.ts` |
+| Quest steps | `src/lib/quests/` (re-exported from `src/lib/tutorialQuests.ts`) |
 | Auto-advance rules | `src/lib/tutorialValidators.ts` |
 | In-app manual | `src/components/guide/GuidePage.tsx` |
 | Repo overview | `README.md` |
@@ -91,7 +91,8 @@ Update together when changing guided flows:
 3. Tests cover new branches and edge cases.
 4. Guide / README updated if behavior or copy changed.
 5. No `package-lock.json` drift without intentional dependency changes.
-6. Fill out the [PR template](../.github/pull_request_template.md).
+6. If `package-lock.json` changed, confirm **Dependency review** passes on the PR.
+7. Fill out the [PR template](../.github/pull_request_template.md).
 
 Maintainers use [CODEOWNERS](../.github/CODEOWNERS) for review signals.
 Merge requires the **CI** workflow to pass (enable branch protection on `main`).

@@ -26,7 +26,7 @@ Looking for the **visual AI agent builder** itself? Open the [live app](https://
 | Doc | Description |
 | --- | ----------- |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | GitHub Pages and other static hosts |
-| [CI-AND-AUTOMATION.md](CI-AND-AUTOMATION.md) | Workflows, Dependabot, labels |
+| [CI-AND-AUTOMATION.md](CI-AND-AUTOMATION.md) | Workflows, Dependabot, CodeQL, dependency review, labels |
 | [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) | Pre-publish checklist for `main` |
 
 ## Community

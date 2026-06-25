@@ -14,6 +14,7 @@
 
 - [ ] `npm run ci` passes locally
 - [ ] New or updated unit tests where behavior changed
+- [ ] Dependency review check passes (if `package-lock.json` changed)
 - [ ] Manual testing notes (browser, quest flow, import/export, etc.):
 
 ## Checklist

@@ -11,13 +11,14 @@ Use this before tagging a release or announcing a major update on `main`.
 ## Documentation
 
 - [ ] [CHANGELOG.md](../CHANGELOG.md) updated under `[Unreleased]` or new version section
-- [ ] [docs/SECURITY.md](SECURITY.md) and [docs/TOOL-SAFETY.md](TOOL-SAFETY.md) still accurate if storage, network, inspector notices, **privacy panel**, or **locked setup UX** changed
+- [ ] [docs/SECURITY.md](SECURITY.md) and [docs/TOOL-SAFETY.md](TOOL-SAFETY.md) still accurate if storage, network, inspector notices, **privacy panel**, **canvas lock**, or **locked setup UX** changed
 
 ## GitHub
 
 - [ ] **CI** workflow green on `main`
 - [ ] **Deploy** workflow published the latest `dist/` to Pages
 - [ ] **CodeQL** has no unaddressed critical findings
+- [ ] **Dependency review** is clean on the release PR (if dependencies changed)
 - [ ] Branch protection requires **CI** before merge (recommended)
 
 ## After tagging

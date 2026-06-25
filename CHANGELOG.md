@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Brain onboarding copy** — OpenRouter recommended for most users; Transformers.js described as the no-key local path with first-run download.
+- **CI & security automation** — CodeQL Action v4 (`javascript-typescript`), shared `.github/actions/setup-node`, PR dependency review, Dependabot for GitHub Actions, `ubuntu-24.04` runners, Pages deploy `@v5`.
+- **Guide & docs** — eight guided quests, canvas lock, OpenRouter-first quick start, and maintainer docs aligned with workflows.
 - **Privacy startup notice** — retention badges and key persistence note aligned with the data inventory panel.
 - **Text Output UX** — Run capture disabled until upstream is wired; canvas shows latest capture snippet; sink trigger validates Text Output tool type.
 - **Sink scope** — Run capture runs tool-only upstream chains (excludes Chat/Agent); avoids empty or repeated agent calls.

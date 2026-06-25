@@ -21,24 +21,15 @@ permissions:
 jobs:
   ci:
     name: Lint · Typecheck · Test · Build · Audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Align npm with packageManager field
-        run: npm i -g npm@10.9.2
-
-      - name: Install dependencies (clean, reproducible)
-        run: npm ci --no-audit --no-fund
+      - name: Setup Node.js toolchain
+        uses: ./.github/actions/setup-node
 
       # Single source of truth: package.json `ci` script (audit → lint → typecheck →
       # test:coverage at 100% → build). Keep this workflow and the PR template aligned.

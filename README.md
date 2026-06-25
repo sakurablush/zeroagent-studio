@@ -9,7 +9,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=15161f)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-[![tests](https://img.shields.io/badge/tests-896_%7C_100%25_cov-10b981?style=flat-square)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-1017_%7C_100%25_cov-10b981?style=flat-square)](https://github.com/sakurablush/zeroagent-studio/actions/workflows/ci.yml)
 [![telemetry](https://img.shields.io/badge/telemetry-none-8b5cf6?style=flat-square)](#privacy-in-plain-language)
 
 **Draw AI agent workflows in your browser — like a flowchart, except the boxes can read your files, fetch a web page, listen to your voice, and think.**
@@ -34,7 +34,7 @@ We built this as a **static site** — no backend that sees your chats, keys, or
 | **Custom Script** | Sandboxed Web Worker — no network, no `import`, no filesystem. |
 | **Web Scraper** | Blocks localhost and private IPs (SSRF guard). You choose every URL. |
 | **Export** | `.zeroagent.json` redacts key-like strings in block config. Settings keys are never included. |
-| **Supply chain** | `npm audit` (moderate+) in CI, Dependabot, weekly CodeQL on the repo. |
+| **Supply chain** | `npm audit` (moderate+) in CI, Dependabot (npm + Actions), PR dependency review, weekly CodeQL on the repo. |
 | **License** | MIT — fork, rename, host on your own Pages, give it away. |
 
 Details for humans: [docs/SECURITY.md](docs/SECURITY.md) · risky tools: [docs/TOOL-SAFETY.md](docs/TOOL-SAFETY.md) · report issues: [SECURITY.md](SECURITY.md).
@@ -159,6 +159,7 @@ See **Guide → Tools explained** in the app for per-tool details. Curated **JSO
 | **Export** | Header | Downloads `.zeroagent.json` — portable backup or share. |
 | **Import** | Header | Opens a file picker; validates format and confirms before replacing the canvas. |
 | **New** | Header | Clears the canvas after confirmation when work exists. |
+| **Canvas lock** | Selected block toolbar | Lock icon freezes move, resize, delete, and wire changes until unlocked; saved with workflows. |
 | **Privacy & keys** | Header → Privacy & keys | Optional cloud keys and data controls. Default: forgotten when you close the browser. |
 
 Starting an **Example**, a **Quest**, or **Import** also warns when it would discard your current flow.
@@ -188,7 +189,7 @@ Keys are never sent to ZeroAgent — only directly to OpenRouter, Groq, or Googl
 | **Release checklist** | Maintainers | [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) |
 | **Changelog** | Release history | [CHANGELOG.md](CHANGELOG.md) |
 
-GitHub Actions: **CI** on every PR, **Deploy** to Pages on `main`, **CodeQL** weekly. No npm publish — this is a static app only.
+GitHub Actions: **CI** on every PR, **Deploy** to Pages on `main`, **CodeQL** + **Dependency review** on PRs, weekly security scans. No npm publish — this is a static app only.
 
 ---
 
@@ -263,7 +264,7 @@ src/
                 tutorial quests/validators, brain resolver
   orchestrator/ Workflow runner (executes your graph in order)
 docs/           Maintainer documentation (architecture, security, deployment, CI)
-.github/        Workflows — CI, Pages deploy, CodeQL, Dependabot, issue templates
+.github/        Workflows — CI, Pages deploy, CodeQL, dependency review, Dependabot, issue templates
 ```
 
 ### Adding tools
@@ -291,13 +292,15 @@ Vite · React · TypeScript · React Flow · Zustand · Dexie · WebLLM · Trans
 
 ### AI agent skills (Cursor, Kilo & more)
 
-Portable workflow guides live in [`.cursor/skills/`](.cursor/skills/) — `pre-commit-ci`, `ship-patch`, `add-brain-provider`, `add-browser-tool`, and others.
+Two parallel sets of agent playbooks stay in sync — Cursor rules and
+skills in [`.cursor/`](.cursor/), Kilo mirror in [`.kilo/`](.kilo/).
 
-| Tool | How to use these skills |
-|------|-------------------------|
-| **Cursor** | Skills in `.cursor/skills/`; rules in [`.cursor/rules/`](.cursor/rules/). |
-| **Kilo Code** | Symlink or point `kilo.jsonc` at `.cursor/skills`. |
-| **Other agents** | Copy folders or set custom skill paths per tool docs. |
+| Tool | Where to look |
+|------|---------------|
+| **Cursor** | Skills in [`.cursor/skills/`](.cursor/skills/); rules in [`.cursor/rules/`](.cursor/rules/). |
+| **Kilo Code** | Central config [`.kilo/kilo.jsonc`](.kilo/kilo.jsonc); rules in [`.kilo/rules/`](.kilo/rules/); skills in [`.kilo/skills/`](.kilo/skills/); personas in [`.kilo/agents/`](.kilo/agents/); slash commands in [`.kilo/command/`](.kilo/command/). |
+| **Other agents** | Read [AGENTS.md](AGENTS.md) — the single landing page for every coding assistant. |
+| **All tools** | Ignore files in [`.cursorignore`](.cursorignore), [`.kilocodeignore`](.kilocodeignore), and [`.kilo/kilo.jsonc`](.kilo/kilo.jsonc) `permission.read/edit` keep secrets and ephemeral state out of context. |
 
 ---
 
