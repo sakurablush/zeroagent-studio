@@ -87,8 +87,8 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@huggingface/transformers": "^4.2.0",
-    "@mlc-ai/web-llm": "^0.2.79",
+    "@huggingface/transformers": "^4.3.0",
+    "@mlc-ai/web-llm": "^0.2.85",
     "@xyflow/react": "^12.11.1",
     "browser-fs-access": "^0.38.0",
     "dexie": "^4.0.11",
